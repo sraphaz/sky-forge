@@ -20,7 +20,6 @@ const demo = (await loadExample()) ? projectPages.iautos! : null;
 
   <main id="main-content">
     <header class="mk-hero">
-      <canvas id="landing-particles" class="mk-hero-canvas" aria-hidden="true" />
       <div class="mk-hero-inner">
         <div>
           <h1 class="mk-hero-title">Seu código mostra mais do que estrelas.</h1>
@@ -82,18 +81,9 @@ const demo = (await loadExample()) ? projectPages.iautos! : null;
 </LandingLayout>
 
 <script>
-  import { initLandingParticles } from "../scripts/landing-particles";
   import { SkyCard } from "../../../../packages/ui/src/sky-card.ts";
   import { demoCard } from "../avaliar/demo";
 
   const hero = document.getElementById("hero-card");
   if (hero) void new SkyCard(hero, demoCard("architect")).update(demoCard("architect"), 1500);
-
-  function boot() {
-    const canvas = document.getElementById("landing-particles") as HTMLCanvasElement | null;
-    if (!canvas) return;
-    initLandingParticles(canvas);
-  }
-  boot();
-  document.addEventListener("astro:page-load", boot);
 </script>
