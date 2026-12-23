@@ -199,17 +199,21 @@ export const produtoOptions = [
   },
 ];
 
-export type MarketingNavId = "landing" | "avaliar" | "produto" | "galeria" | "design" | "evolucao";
+export type MarketingNavId = "none" | "metodo" | "landing" | "avaliar" | "produto" | "galeria" | "design" | "evolucao";
 
 export const marketingNav: { id: MarketingNavId; href: string; label: string }[] = [
   { id: "avaliar", href: "/avaliar/", label: "Ver sua carta" },
   { id: "produto", href: "/produto/", label: "Planejar uma ideia" },
+  { id: "metodo", href: "/metodo/", label: "Propósito" },
   { id: "galeria", href: "/galeria/", label: "Projetos" },
 ];
 
 /** Páginas de bastidor: continuam no ar, no rodapé. */
 export const footerNav = [
   { href: "/avaliar/metodo/", label: "Como as notas funcionam" },
+  { href: "/agentes/", label: "Agentes" },
+  { href: "/sobre/", label: "Sobre" },
+  { href: "/hub/", label: "Hub de projetos" },
   { href: "/design-system/", label: "Design system" },
   { href: "/evolucao/", label: "Evolução do projeto" },
 ];

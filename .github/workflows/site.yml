@@ -1,0 +1,60 @@
+name: Site
+on:
+  push:
+    paths: ["packages/**", "apps/showcase/**", "methodology/**", "docs/humanity/**", ".github/actions/**", ".github/workflows/site.yml"]
+  pull_request:
+    paths: ["packages/**", "apps/showcase/**", "methodology/**", "docs/humanity/**", ".github/actions/**", ".github/workflows/site.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: packages/engine/package-lock.json
+      - run: npm ci && npm run typecheck && npm test
+        working-directory: packages/engine
+      # Leitura de um perfil público pela API de verdade. Depende da rede, por isso avisa em vez de barrar.
+      - name: Seção de README com a API real do GitHub
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SKY_USER: ${{ github.repository_owner }}
+          SKY_SHOW: strip,card,seal,text
+          SKY_OUT: /tmp/perfil
+        run: mkdir -p /tmp/perfil && node packages/engine/bin/sky-readme.ts && cat /tmp/perfil/README.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: secao-readme
+          path: /tmp/perfil
+          if-no-files-found: ignore
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/showcase
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/showcase/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile && pnpm exec astro build
+      # O teste usa os repositórios fictícios de calibração do motor.
+      - run: npm ci
+        working-directory: packages/engine
+      - run: pnpm exec playwright install --with-deps chromium && pnpm test:e2e

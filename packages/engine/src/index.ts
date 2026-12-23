@@ -11,3 +11,4 @@ export { reconcile, recommend, impactClaims } from "./consistency.ts";
 export { assess, ENGINE_VERSION, type RunOptions, type StageId } from "./orchestrator.ts";
 export * from "./recognition.ts";
 export * from "./together.ts";
+export * from "./humanity.ts";

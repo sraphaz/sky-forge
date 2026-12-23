@@ -8,11 +8,12 @@
 - **Metodologia SAF v1.0.0**, provisória: 8 dimensões e 42 critérios; convive com os Índices SKY (ADR-0008)
 - **Plataforma** (`apps/platform`): perfis, rankings, análises profundas, organizações, créditos e cobrança em sandbox, em português e inglês
 - **Site**: página "Ver sua carta" lê qualquer perfil público no navegador, com carta celeste e imagem para baixar, e mostra o que dois perfis somam (ADR-0014)
+- **Temas e esquema Sky na carta**: assunto dos projetos com profundidade, cinco lentes com faixa provável e desafios da humanidade (ADR-0015); pontos fortes e fracos
 - **README do perfil**: ação do GitHub que mantém faixa, carta, selo e texto com provas em dia (ver `docs/platform/README_PERFIL.md`)
 - **Visual e linguagem** do site e da plataforma unificados; ver `docs/platform/COMPARATIVO.md` e `docs/platform/LINGUAGEM.md`
 - Contas de agentes de IA deixam de contar como coautoras
-- ADRs 0008 a 0014, API documentada, CI próprio
-- Funil, CLI PowerShell, hub de projetos e plugins sem alteração de comportamento
+- ADRs 0008 a 0015, API documentada, CI próprio
+- Funil, CLI PowerShell e plugins sem alteração de comportamento
 
 ## [1.7.0] — 2026-07-04
 

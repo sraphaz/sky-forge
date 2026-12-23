@@ -42,11 +42,12 @@ const md = (s: string) => s.replace(/[\r\n]+/g, " ").replace(/&/g, "&amp;").repl
 const link = (u: string) => (/^https:\/\/github\.com\//.test(u) ? current(u).replace(/[()\s<>"]/g, (c) => `%${c.charCodeAt(0).toString(16)}`) : SITE);
 const attr = (s: string) => esc(s).replace(/--/g, "&#45;&#45;");
 
-export function readmeBlock(d: CardData, proofs: Proof[], pieces: Piece[], dir: string, lang: CardLang = "pt"): string {
+export function readmeBlock(d: CardData, proofs: Proof[], pieces: Piece[], dir: string, lang: CardLang = "pt", about: string[] = []): string {
   const en = lang === "en", page = `${SITE}?u=${encodeURIComponent(d.login)}`, alt = attr(altText(d, lang)), out: string[] = [START];
   if (pieces.includes("strip")) out.push(`<a href="${page}"><picture><source media="(prefers-color-scheme: light)" srcset="./${dir}/strip-light.svg"><img src="./${dir}/strip.svg" alt="${alt}" width="100%"></picture></a>`);
   if (pieces.includes("card")) out.push(`<a href="${page}"><img src="./${dir}/card.svg" alt="${alt}" width="300"></a>`);
   if (pieces.includes("seal")) out.push(`<a href="${page}"><img src="./${dir}/seal.svg" alt="${attr(`Skyforge: ${d.tier.name}, ${en ? "level" : "nível"} ${d.level}`)}" height="28"></a>`);
+  if (pieces.includes("text") && about.length) out.push(`${en ? "My projects are about" : "Meus projetos tratam de"} ${about.map(md).join(", ").replace(/, ([^,]*)$/, en ? " and $1" : " e $1")}.`);
   if (pieces.includes("text") && proofs.length) out.push(`### ${en ? "What my projects show" : "O que meus projetos mostram"}`, proofs.map((p) => `- **${md(p.skill)}**: ${p.items.map((i) => `${md(i.name.charAt(0).toLowerCase() + i.name.slice(1))} (${`[${md(i.project)}](${link(i.url)})`})`).join(", ")}`).join("\n"));
   out.push(`<sub>${en ? "Read from my public projects by" : "Lido dos meus projetos públicos pelo"} <a href="${page}">Skyforge</a>. ${en ? "Scores describe the projects, not the person." : "As notas falam dos projetos, não da pessoa."}</sub>`, END);
   return out.join("\n\n");

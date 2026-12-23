@@ -1,11 +1,12 @@
 import { assess } from "../orchestrator.ts";
 import { attribute, attributable, competences, level, xpEvents, type Progression, type Role } from "../recognition.ts";
+import { readPurpose, type Purpose } from "../humanity.ts";
 import { Snapshot } from "../snapshot.ts";
 import type { Assessment, Confidence, Methodology } from "../types.ts";
 import { loadProfile, loadRepo, UserError } from "./github.ts";
 
 /** Leitura de um perfil público, igual no site e na ação que atualiza o README. */
-export interface ProjectResult { name: string; url: string; description: string | null; role: Role; share: number | null; assessment: Assessment }
+export interface ProjectResult { name: string; url: string; description: string | null; role: Role; share: number | null; assessment: Assessment; purpose: Purpose }
 export interface Totals { competences: { id: string; score: number; projects: number; confidence: Confidence }[]; level: number; tier: string; xp: number; floor: number; next: number | null; achievements: { name: string; rule: string; project: string | null }[]; evidence: number }
 export interface ProfileInfo { login: string; name: string; avatarUrl: string; forks: number; total: number; others: number; projects: string[]; profileRepo: string | null }
 export type ReadEvent =
@@ -38,7 +39,7 @@ export async function readPortfolio(login: string, o: { methodology: Methodology
       const x = await loadRepo(r, (d, t) => { if (d % 5 === 0 || d === t) post({ type: "reading", project: name, done: d, total: t }); });
       const snap = new Snapshot({ ...r.facts, history: { contributors: x.contributors } }, x.sha, x.files, x.truncated, true);
       const a = await assess(snap, { methodology: o.methodology, depth: "index" }), at = attribute(u.login, { owner: u.login, isFork: false, contributors: x.contributors });
-      p.projects.push({ name, url: r.facts.url, description: r.facts.description, role: at.role, share: at.share, assessment: lean(a) });
+      p.projects.push({ name, url: r.facts.url, description: r.facts.description, role: at.role, share: at.share, assessment: lean(a), purpose: readPurpose(snap, a) });
       p.totals = totals(p.projects, o.progression);
       post({ type: "project", project: p.projects.at(-1)!, totals: p.totals });
     } catch (e) {

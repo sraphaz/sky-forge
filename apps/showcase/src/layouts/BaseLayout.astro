@@ -1,12 +1,15 @@
 ---
+import "@fontsource-variable/familjen-grotesk/index.css";
+import "@fontsource-variable/atkinson-hyperlegible-next/index.css";
+import "../styles/landing.css";
 import "../styles/global.css";
-import SiteFooter from "../components/SiteFooter.astro";
-import PlatformNav from "../components/PlatformNav.astro";
+import MarketingFooter from "../components/marketing/MarketingFooter.astro";
+import MarketingNav from "../components/marketing/MarketingNav.astro";
 
 interface Props {
   title: string;
   description?: string;
-  navActive?: import("../components/PlatformNav.astro").HubNavId;
+  navActive?: "projetos" | "agentes" | "metodo" | "sobre";
 }
 
 const {
@@ -22,28 +25,27 @@ const {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#f7f9fc" />
+    <meta name="theme-color" content="#1f2426" />
     <title>{title} · Skyforge</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Mulish:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
     <script is:inline>
       (function () {
         try {
-          if (localStorage.getItem("sf-theme") === "dark") {
-            document.documentElement.setAttribute("data-theme", "dark");
+          if (localStorage.getItem("sf-mk-theme") === "light") {
+            document.documentElement.setAttribute("data-mk-theme", "light");
           }
         } catch (_) {}
       })();
     </script>
   </head>
-  <body>
+  <body class="mk-site hub-site">
     <a class="skip-link" href="#main-content">Ir para o conteúdo</a>
-    <PlatformNav active={navActive} />
+    <MarketingNav active={navActive === "metodo" ? "metodo" : navActive === "projetos" ? "galeria" : "none"} />
     <slot />
-    <SiteFooter />
+    <MarketingFooter />
   </body>
 </html>
+
+<script>
+  import { initMarketingThemeToggle } from "../scripts/landing-particles";
+  initMarketingThemeToggle();
+</script>

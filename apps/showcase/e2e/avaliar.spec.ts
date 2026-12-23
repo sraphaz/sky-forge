@@ -32,6 +32,7 @@ test("da capa à carta: busca, leitura, evidência e imagem", async ({ page, con
   await expect(page.locator("#r-name")).toContainText("Ana", { timeout: 20_000 });
   await expect(page.locator("#r-projects > details")).toHaveCount(2);
   await expect(page.locator("#r-projects")).toContainText("Autoria");   // o agente de IA não vira coautor
+  await expect(page.locator("#r-strong li").first()).toBeVisible(); await expect(page.locator("#r-sky details")).toHaveCount(2); await expect(page.locator("#r-themes")).not.toBeEmpty();
   await page.locator("#r-projects .crits details").first().locator("summary").click();
   await expect(page.locator("#r-projects .evid a").first()).toHaveAttribute("href", /^https:\/\/github\.com\/ana\//);
   await page.getByRole("button", { name: "Ver o verso" }).click(); await expect(page.locator(".sky-back")).toContainText("Não é uma nota da pessoa");
@@ -63,11 +64,12 @@ test("falha parcial avisa e não fica guardada como completa", async ({ page, co
   down = false; await page.reload(); await expect(page.locator("#r-projects > details")).toHaveCount(2, { timeout: 20_000 });
 });
 test("páginas de entrada: temas, movimento reduzido e largura", async ({ page }) => {
+  test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const path of ["/", "/avaliar/", "/avaliar/metodo/", "/produto/", "/galeria/", "/design-system/", "/evolucao/"]) for (const theme of ["dark", "light"]) {
+  for (const path of ["/", "/avaliar/", "/avaliar/metodo/", "/produto/", "/galeria/", "/design-system/", "/evolucao/", "/hub/", "/metodo/", "/sobre/", "/agentes/", "/projects/iautos/"]) for (const theme of ["dark", "light"]) {
     await page.goto(`/sky-forge${path}`); await page.evaluate((t) => localStorage.setItem("sf-mk-theme", t), theme); await page.reload();
     expect(await wide(page), path).toBeLessThanOrEqual(0);
-    if (["/", "/avaliar/", "/avaliar/metodo/"].includes(path)) await axe(page);
+    if (["/", "/avaliar/", "/avaliar/metodo/", "/hub/", "/metodo/"].includes(path)) await axe(page);
   }
   await page.goto("/sky-forge/avaliar/"); await page.getByRole("radio", { name: "Arquiteto" }).check(); await expect(page.locator("#demo-card")).toContainText("nível 58");
 });

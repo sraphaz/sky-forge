@@ -21,10 +21,10 @@ Fases 1 a 5 da missão em ambiente de demonstração. Ver [RELATORIO](RELATORIO.
 | ID | Item | Critério de aceite |
 |---|---|---|
 | S-01 | Conferir a carta com a API real do GitHub depois de publicar | Três perfis lidos sem erro, inclusive um grande |
-| S-02 | Entrar com GitHub para ampliar o limite de consultas | Leitura de 24 projetos sem token manual |
+| S-02 | Entrar com GitHub e com Google | GitHub amplia o limite, lê mais projetos e permite autorizar repositórios privados um a um. Google cria a conta, e a pessoa vincula o GitHub depois. Exige a plataforma hospedada e os aplicativos registrados em nome do dono: o GitHub Pages não guarda segredo |
 | S-03 | Instalar a seção de README em um perfil real depois do merge | Seção criada, atualizada na semana seguinte e removida sem deixar resto |
 | S-04 | Site em inglês | Todas as páginas públicas com os dois idiomas |
-| S-05 | Levar a nova identidade e linguagem ao hub de projetos | Mesmos tokens, fontes e glossário |
+| S-06 | Interpretar temas e propósito com IA | Concordância com leitura humana medida em 20 projetos |
 
 ## Antes de cobrar
 

@@ -4,6 +4,8 @@ import MarketingNav from "../../components/marketing/MarketingNav.astro";
 import MarketingFooter from "../../components/marketing/MarketingFooter.astro";
 import ProfileSearch from "../../components/marketing/ProfileSearch.astro";
 import "../../styles/avaliar.css";
+import rawCatalog from "../../../../../docs/humanity/challenges-catalog.yaml?raw";
+import { parse } from "yaml";
 import raw from "../../../../../methodology/saf/v1.0.0.yaml?raw";
 import { parseMethodology } from "../../../../../packages/engine/src/methodology.ts";
 import { COMPETENCES } from "../../../../../packages/engine/src/recognition.ts";
@@ -11,7 +13,8 @@ import { renderCard } from "../../../../../packages/ui/src/card.ts";
 import { demoCard, TIERS } from "../../avaliar/demo";
 import { withBase } from "../../lib/paths";
 const m = parseMethodology(raw);
-const meta = JSON.stringify({ critsEn: Object.fromEntries(m.criteria.map((c) => [c.id, c.name.en])), comps: Object.fromEntries(COMPETENCES.map((c) => [c.id, c.criteria])), dims: Object.fromEntries(m.dimensions.map((d) => [d.id, d.name.pt])), crits: Object.fromEntries(m.criteria.filter((c) => c.depth === "index").map((c) => [c.id, { name: c.name.pt, rubric: c.rubric.pt }])) }).replace(/</g, "\\u003c");
+const catalog = parse(rawCatalog) as { challenges: { id: string; connection_prompts: string[] }[] };
+const meta = JSON.stringify({ challenges: Object.fromEntries(catalog.challenges.map((c) => [c.id, c.connection_prompts])), critsEn: Object.fromEntries(m.criteria.map((c) => [c.id, c.name.en])), comps: Object.fromEntries(COMPETENCES.map((c) => [c.id, c.criteria])), dims: Object.fromEntries(m.dimensions.map((d) => [d.id, d.name.pt])), crits: Object.fromEntries(m.criteria.filter((c) => c.depth === "index").map((c) => [c.id, { name: c.name.pt, rubric: c.rubric.pt }])) }).replace(/</g, "\\u003c");
 const n = m.criteria.filter((c) => c.depth === "index").length;
 ---
 <LandingLayout title="Veja sua carta" description="Digite um usuário do GitHub e veja sete competências, com os arquivos que as sustentam.">
@@ -46,9 +49,13 @@ const n = m.criteria.filter((c) => c.depth === "index").length;
       </div>
       <div class="r-main">
         <h1 id="r-name" tabindex="-1"></h1><p class="mk-hero-lead" id="r-lead"></p>
+        <section aria-labelledby="h-about"><h2 id="h-about">Do que tratam os projetos</h2><p class="mk-body">Os assuntos de cada projeto e até onde eles chegam: na apresentação, no conteúdo ou no código.</p><div id="r-themes"></div></section>
+        <section aria-labelledby="h-bal"><h2 id="h-bal">Pontos fortes e pontos fracos</h2><div class="j-two"><div><h3 class="up">Fortes</h3><div id="r-strong"></div></div><div><h3 class="down">Fracos, e como melhorar</h3><div id="r-weak"></div></div></div></section>
+        <section aria-labelledby="h-sky"><h2 id="h-sky">Para quem e para quê, pelo esquema Sky</h2><p class="mk-body">As cinco lentes do Skyforge sobre o bem que um projeto pode fazer. Aqui a leitura é automática, então mostra uma faixa provável, e não uma nota: só quem cria pode confirmar.</p>
+          <p class="lens-key"><span><i class="b"></i>o tema chega ao código</span><span><i class="a"></i>aparece só como intenção</span><span><i></i>sem sinal no que foi lido</span></p>
+          <div id="r-sky" class="projs"></div><p class="fine"><a href={withBase("/metodo/")}>Como funcionam os Índices Sky</a></p></section>
         <section aria-labelledby="h-path"><h2 id="h-path">Trajetória</h2><div id="r-path"></div><p class="fine">Prévia feita só com os projetos lidos agora. Estrelas, seguidores e pagamento não dão pontos.</p></section>
         <section aria-labelledby="h-comp"><h2 id="h-comp">As sete competências</h2><ul id="r-comp" class="comp"></ul></section>
-        <section aria-labelledby="h-next"><h2 id="h-next">O que melhorar primeiro</h2><div id="r-next"></div></section>
         <section aria-labelledby="h-ach"><h2 id="h-ach">Conquistas</h2><ul id="r-ach" class="ach"></ul></section>
         <section aria-labelledby="h-proj"><h2 id="h-proj">Projeto por projeto</h2><div id="r-projects" class="projs"></div></section>
         <section aria-labelledby="h-rm" class="rm"><h2 id="h-rm">Leve para o seu README do GitHub</h2>

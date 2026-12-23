@@ -6,6 +6,9 @@ import ProfileSearch from "../components/marketing/ProfileSearch.astro";
 import "../styles/avaliar.css";
 import { renderCard } from "../../../../packages/ui/src/card.ts";
 import { demoCard } from "../avaliar/demo";
+import rawCatalog from "../../../../docs/humanity/challenges-catalog.yaml?raw";
+import { parse } from "yaml";
+import { CHALLENGE_NAMES } from "../../../../packages/engine/src/humanity.ts";
 import {
   landingPrinciples,
   landingSteps,
@@ -15,6 +18,7 @@ import {
   landscapeRoadmap,
 } from "../lib/landing-content";
 import { withBase } from "../lib/paths";
+const challenges = (parse(rawCatalog) as { challenges: { id: string; title: string; connection_prompts: string[] }[] }).challenges;
 ---
 
 <LandingLayout title="Seu código mostra mais do que estrelas">
@@ -44,7 +48,7 @@ import { withBase } from "../lib/paths";
       <div class="mk-container read-strip">
         <div>
           <h2 class="mk-h2">Veja onde você já é forte e o que melhorar primeiro</h2>
-          <p class="mk-body">Além da carta, você recebe três próximos passos, escolhidos pelo que mais melhora seus projetos. Também dá para juntar dois perfis e ver o que um pode levar ao outro. É grátis e não pede conta.</p>
+          <p class="mk-body">Além da carta, você vê os pontos fortes e fracos, os temas dos seus projetos e por onde começar a melhorar. Dá para levar o resultado ao README do seu perfil. Também dá para juntar dois perfis e ver o que um pode levar ao outro. É grátis e não pede conta.</p>
           <a class="mk-btn mk-btn-primary" href={withBase("/avaliar/")}>Ver minha carta</a>
         </div>
         <div>
@@ -52,6 +56,23 @@ import { withBase } from "../lib/paths";
           <p class="mk-body">Para quem vai investir, contratar ou assumir um projeto: todos os arquivos lidos, riscos explicados e um plano de melhoria em ordem de prioridade.</p>
           <a class="mk-btn mk-btn-secondary" href={withBase("/avaliar/metodo/")}>Ver como as notas funcionam</a>
         </div>
+      </div>
+    </section>
+
+    <section id="humanidade" class="mk-section mk-container human">
+      <div>
+        <h2 class="mk-h2">Que parte do mundo o seu projeto melhora?</h2>
+        <p class="mk-body">O Skyforge lê do que os projetos tratam e sugere ligações com oito desafios da humanidade. Escolha um e veja as perguntas que ele faz.</p>
+        <p class="mk-body">São sugestões. Você confirma, muda ou recusa, e nenhuma vira nota sozinha.</p>
+        <a class="mk-btn mk-btn-secondary" href={withBase("/metodo/")}>Conhecer os Índices Sky</a>
+      </div>
+      <div class="human-pick">
+        {challenges.map((c, i) => (
+          <details name="desafio" open={i === 0}>
+            <summary>{CHALLENGE_NAMES[c.id]!.pt}</summary>
+            <ul>{c.connection_prompts.map((q) => <li>{q}</li>)}</ul>
+          </details>
+        ))}
       </div>
     </section>
 

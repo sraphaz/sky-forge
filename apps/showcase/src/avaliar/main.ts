@@ -2,6 +2,7 @@ import displayFont from "@fontsource-variable/familjen-grotesk/files/familjen-gr
 import textFont from "@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url";
 import type { CriterionResult } from "../../../../packages/engine/src/types.ts";
 import { esc, renderCard, type CardData, type TierId } from "../../../../packages/ui/src/card.ts";
+import { CHALLENGE_NAMES, LENS_NAMES, THEME_NAMES, type LensId } from "../../../../packages/engine/src/humanity.ts";
 import { AS_STRENGTH, together, type Holder } from "../../../../packages/engine/src/together.ts";
 import { renderUnion } from "../../../../packages/ui/src/union.ts";
 import { demoCard, STARS, TIERS } from "./demo";
@@ -11,7 +12,7 @@ import { renderSeal, renderStrip, workflowFile, type Piece, type Proof } from ".
 import { calm, cardPng, portrait, SkyCard } from "../../../../packages/ui/src/sky-card.ts";
 import type { FromWorker, Portfolio, ProjectResult, Totals } from "./types";
 
-interface Meta { critsEn: Record<string, string>; comps: Record<string, string[]>; dims: Record<string, string>; crits: Record<string, { name: string; rubric: string[] }> }
+interface Meta { challenges: Record<string, string[]>; critsEn: Record<string, string>; comps: Record<string, string[]>; dims: Record<string, string>; crits: Record<string, { name: string; rubric: string[] }> }
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const meta: Meta = JSON.parse($("saf-meta").textContent!);
 const CONF = { high: "alta", medium: "média", low: "baixa" } as const;
@@ -23,7 +24,44 @@ const show = (id: "idle" | "scan" | "result" | "pair" | "problem") => { for (con
 const say = (t: string) => { $("live").textContent = t; };
 const safeUrl = (u?: string) => (u && /^https:\/\/github\.com\//.test(u) ? u : null);
 
-const HOUR = 3_600_000, key = (l: string) => `sky-avaliar:1:${l.toLowerCase()}`;
+const DEPTH = ["", "só na apresentação", "desenvolvido no conteúdo", "presente no código"];
+const dots = (n: number, of: number, label: string) => `<span class="pips" role="img" aria-label="${label}">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? "f" : ""}"></i>`).join("")}</span>`;
+/** Assuntos do portfólio: quantos projetos tratam de cada um e até onde ele chega. */
+function subjects(p: Portfolio) {
+  const m = new Map<string, { id: string; depth: number; weight: number; projects: { name: string; depth: number; terms: string[] }[] }>();
+  for (const x of p.projects) for (const [i, t] of x.purpose.themes.entries()) { const c = m.get(t.id) ?? { id: t.id, depth: 0, weight: 0, projects: [] }; c.depth = Math.max(c.depth, t.depth); c.weight += t.depth * (3 - i); c.projects.push({ name: x.name, depth: t.depth, terms: t.terms }); m.set(t.id, c); }
+  return [...m.values()].sort((a, b) => b.weight - a.weight).slice(0, 6);
+}
+function themesHtml(p: Portfolio): string {
+  const l = subjects(p);
+  return l.length ? `<ul class="themes">${l.map((t) => `<li><div class="th-h"><strong>${THEME_NAMES[t.id]!.pt}</strong>${dots(t.depth, 3, DEPTH[t.depth]!)}<span class="fine">${DEPTH[t.depth]}</span></div><p>${t.projects.map((x) => `${esc(x.name)} <span class="fine">(${x.terms.map(esc).join(", ")})</span>`).join("; ")}</p></li>`).join("")}</ul>` : '<p class="mk-body">Os projetos lidos não explicam o próprio assunto no README. Uma frase de apresentação em cada um já resolve.</p>';
+}
+const LENS_ASK: Record<LensId, string> = { SPI: "Que grupo ganha renda, acesso ou autonomia com este projeto, e como você vai saber?", HCE: "Quem usa sai mais capaz e mais consciente do que entrou?", GAP: "Que parte do projeto responde a esse desafio?", CWB: "Que vínculo entre pessoas este projeto fortalece?", UXD: "Quem ainda não consegue usar, e o que falta para conseguir?" };
+function skyHtml(p: Portfolio): string {
+  return p.projects.map((x, i) => {
+    const s = x.purpose, on = s.sky.filter((l) => l.band), ch = s.connections[0], ask = ch ? meta.challenges[ch.id]?.[0] : on[0] ? LENS_ASK[on[0].id] : null;
+    return `<details class="proj sky-p"${i ? "" : " open"}><summary><span class="proj-top"><strong>${esc(x.name)}</strong><span>${on.length ? on.map((l) => LENS_NAMES[l.id].pt.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " e $1") : "sem sinais no que foi publicado"}</span></span><span class="lens-row" aria-hidden="true">${s.sky.map((l) => `<i class="${l.band === "40–59" ? "b" : l.band ? "a" : ""}"></i>`).join("")}</span></summary><div class="proj-body">
+${s.statement ? `<blockquote>${esc(s.statement)}${safeUrl(s.url ?? undefined) ? ` <a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer nofollow">Ver no README</a>` : ""}</blockquote>` : '<p class="mk-body">O projeto não declara para que existe.</p>'}
+<ul class="lens">${s.sky.map((l) => `<li class="${l.band ? "" : "off"}"><strong>${LENS_NAMES[l.id].pt}</strong><span>${l.band ? `faixa provável ${l.band}` : "sem sinal"}</span>${l.terms.length ? `<small>${l.id === "GAP" ? "Pode tocar em: " : l.id === "UXD" ? "Práticas em: " : "Pelo que diz: "}${l.terms.map(esc).join(", ")}</small>` : ""}</li>`).join("")}</ul>
+${ask ? `<p class="ask"><strong>Para confirmar:</strong> ${esc(ask)}</p>` : ""}</div></details>`;
+  }).join("");
+}
+const why = (c: CriterionResult) => esc(c.rationale.pt.replace(/ Leitura por amostra:.*$/, ""));
+/** Fortes e fracos por critério, juntando todos os projetos próprios. */
+function balance(p: Portfolio): { strong: string; weak: string } {
+  const own = p.projects.filter((x) => x.role === "author" || x.role === "maintainer"), by = new Map<string, { id: string; s: { score: number; x: ProjectResult; c: CriterionResult }[] }>();
+  for (const x of own) for (const c of x.assessment.criteria) if (c.status === "scored") { const b = by.get(c.criterionId) ?? { id: c.criterionId, s: [] }; b.s.push({ score: c.score!, x, c }); by.set(c.criterionId, b); }
+  const all = [...by.values()].map((b) => ({ ...b, avg: b.s.reduce((n, i) => n + i.score, 0) / b.s.length, w: b.s[0]!.c.weight, good: b.s.filter((i) => i.score >= 3), low: b.s.filter((i) => i.score <= 1) }));
+  const strong = all.filter((b) => b.avg >= 2.75 && b.good.length).sort((a, b) => b.avg * b.w * Math.sqrt(b.s.length) - a.avg * a.w * Math.sqrt(a.s.length)).slice(0, 5), used = new Set(strong.map((b) => b.id));
+  const weak = all.filter((b) => b.avg < 2.5 && !used.has(b.id)).sort((a, b) => (4 - b.avg) * b.w * Math.sqrt(b.s.length) - (4 - a.avg) * a.w * Math.sqrt(a.s.length)).slice(0, 5);
+  const of = (n: number, t: number) => (t === 1 ? "no projeto lido" : `em ${n} de ${t} projetos`);
+  return {
+    strong: strong.length ? `<ul class="bal">${strong.map((b) => { const t = [...b.good].sort((x, y) => y.score - x.score)[0]!, u = safeUrl(t.c.evidence.find((e) => safeUrl(e.url))?.url); return `<li><strong>${esc(AS_STRENGTH[b.id]?.pt ?? meta.crits[b.id]!.name)}</strong><p>${why(t.c)}</p><span class="fine">Bom ${of(b.good.length, b.s.length)}. ${u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer nofollow">Ver em ${esc(t.x.name)}</a>` : ""}</span></li>`; }).join("")}</ul>` : '<p class="mk-body">Ainda não há um ponto bem demonstrado na maioria dos projetos.</p>',
+    weak: weak.length ? `<ul class="bal weak">${weak.map((b) => { const t = [...b.s].sort((x, y) => x.score - y.score)[0]!, fix = t.x.assessment.recommendations.find((r) => r.criterionId === b.id); return `<li><strong>${esc(meta.crits[b.id]!.name)}</strong><p>${why(t.c)} <span class="fine">Em ${esc(t.x.name)}.</span></p>${fix ? `<p class="fix">${esc(fix.text.pt)} <span class="fine">Esforço ${{ S: "pequeno", M: "médio", L: "grande" }[fix.effort]}.</span></p>` : ""}</li>`; }).join("")}</ul>` : '<p class="mk-body">Nenhum ponto claramente fraco nos projetos lidos.</p>',
+  };
+}
+
+const HOUR = 3_600_000, key = (l: string) => `sky-avaliar:2:${l.toLowerCase()}`;
 const recall = (l: string): Portfolio | null => { try { const p = JSON.parse(sessionStorage.getItem(key(l)) ?? "null") as Portfolio | null; return p && Date.now() - p.at < HOUR ? p : null; } catch { return null; } };
 const keep = (p: Portfolio) => { try { sessionStorage.setItem(key(p.info.login), JSON.stringify(p)); } catch { /* sem espaço: lê de novo da próxima vez */ } };
 
@@ -95,11 +133,6 @@ function proof(p: Portfolio, id: string): string {
   return `<details class="proof"><summary>Ver os arquivos</summary><ul>${best.map(({ c, name }) => { const e = c.evidence.find((x) => safeUrl(x.url)), u = safeUrl(e?.url); return `<li><span>${esc(meta.crits[k(c)]!.name)}</span>${pips(c)}<small>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer nofollow">${esc(name)}${e!.path ? `, ${esc(e!.path)}` : ""}</a>` : esc(name)}</small></li>`; }).join("")}</ul></details>`;
 }
 const k = (c: CriterionResult) => c.criterionId;
-function steps(p: Portfolio): string {
-  const all = p.projects.filter((x) => x.role === "author" || x.role === "maintainer").flatMap((x) => x.assessment.recommendations.slice(0, 4).map((r) => ({ ...r, project: x.name }))).sort((a, b) => a.priority - b.priority || b.gain - a.gain);
-  const seen = new Set<string>(), top = all.filter((r) => !seen.has(r.criterionId) && seen.add(r.criterionId)).slice(0, 3);
-  return top.length ? `<ol class="next">${top.map((r) => `<li><strong>${esc(meta.crits[r.criterionId]!.name)}</strong><p>${esc(r.text.pt)}</p><span class="fine">Em ${esc(r.project)}, esforço ${{ S: "pequeno", M: "médio", L: "grande" }[r.effort]}</span></li>`).join("")}</ol>` : `<p class="mk-body">Nenhuma recomendação para os projetos de autoria própria lidos.</p>`;
-}
 function back(p: Portfolio): string {
   return `<div class="back"><h3>O que sustenta esta carta</h3><dl>${STARS.map((s) => { const c = p.totals.competences.find((x) => x.id === s.id); return `<div><dt>${s.full}</dt><dd>${c ? `${c.projects} ${c.projects === 1 ? "projeto" : "projetos"}, confiança ${CONF[c.confidence]}` : "sem evidência suficiente"}</dd></div>`; }).join("")}</dl><p>Cada nota é a média dos três melhores projetos de autoria própria. Não é uma nota da pessoa.</p></div>`;
 }
@@ -119,6 +152,8 @@ function readme() {
   if (pieces.includes("card")) html.push(`<div class="rm-card">${renderCard(d, { lang, id: "rmc" })}</div>`);
   if (pieces.includes("seal")) html.push(`<div>${renderSeal(d, { lang })}</div>`);
   if (pieces.includes("text")) html.push(`<h3>${lang === "en" ? "What my projects show" : "O que meus projetos mostram"}</h3><ul>${proofs.map((x) => `<li><strong>${esc(x.skill)}</strong>: ${x.items.map((i) => `${esc(i.name.charAt(0).toLowerCase() + i.name.slice(1))} (${safeUrl(i.url) ? `<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer nofollow">${esc(i.project)}</a>` : esc(i.project)})`).join(", ")}</li>`).join("")}</ul>`);
+  const about = subjects(p).slice(0, 3).map((t) => THEME_NAMES[t.id]![lang].toLowerCase());
+  if (pieces.includes("text") && about.length) html.splice(html.length - 1, 0, `<p>${lang === "en" ? "My projects are about" : "Meus projetos tratam de"} ${esc(about.join(", ").replace(/, ([^,]*)$/, lang === "en" ? " and $1" : " e $1"))}.</p>`);
   $("rm-view").innerHTML = html.join("") || '<p class="mk-body">Escolha pelo menos uma peça.</p>';
   $("rm-user").textContent = `${login} / README.md`;
   const flow = workflowFile(pieces, lang), has = p.info.profileRepo;
@@ -135,7 +170,8 @@ function result(p: Portfolio, avatar: string | null) {
   document.title = `${p.info.name} · Skyforge`;
   $("r-name").textContent = p.info.name;
   const strong = [...t.competences].sort((a, b) => b.score - a.score).slice(0, 2).map((c) => STARS.find((s) => s.id === c.id)!.full.toLowerCase());
-  $("r-lead").textContent = strong.length ? `Nos ${p.projects.length} projetos lidos, os pontos mais fortes são ${strong.join(" e ")}.` : "Ainda não há o bastante, nos projetos lidos, para montar as competências.";
+  const about = subjects(p).slice(0, 3).map((t) => THEME_NAMES[t.id]!.pt.toLowerCase());
+  $("r-lead").textContent = (about.length ? `Projetos sobre ${and(about)}. ` : "") + (strong.length ? `Os pontos mais fortes são ${strong.join(" e ")}.` : "Ainda não há o bastante, nos projetos lidos, para montar as competências.");
   const el = $("r-card"); el.classList.remove("flipped"); el.innerHTML = `<div class="sky-flip"><div class="sky-face"></div><div class="sky-back">${back(p)}</div><span class="sky-shine" aria-hidden="true"></span></div>`; el.querySelector<HTMLElement>(".sky-back")!.inert = true;
   const card = new SkyCard(el, data); current = { card, p };
   $("r-flip").setAttribute("aria-pressed", "false"); $("r-flip").textContent = "Ver o verso";
@@ -143,7 +179,9 @@ function result(p: Portfolio, avatar: string | null) {
   const tier = TIERS.findIndex((x) => x.id === t.tier), nx = t.next;
   $("r-path").innerHTML = `<div class="path-now"><strong>${TIERS[tier]!.name}, nível ${t.level}</strong><span class="fine">${nx ? `faltam ${nx - t.xp} pontos para o nível ${t.level + 1}` : "nível máximo"}</span></div><span class="track big" aria-hidden="true"><i style="--w:${nx ? Math.round(((t.xp - t.floor) / (nx - t.floor)) * 100) : 100}%"></i></span><ol class="tiers">${TIERS.map((x, i) => `<li class="${i === tier ? "is" : i < tier ? "was" : ""}"${i === tier ? ' aria-current="step"' : ""}>${x.name}<small>${x.from}</small></li>`).join("")}</ol>`;
   $("r-ach").innerHTML = t.achievements.map((a) => `<li class="${a.project ? "won" : ""}"><span class="seal" aria-hidden="true"></span><div><strong>${esc(a.name)}</strong><p>${esc(a.rule)}</p><span class="fine">${a.project ? `Demonstrada em ${esc(a.project)}` : "Ainda não demonstrada"}</span></div></li>`).join("");
-  $("r-next").innerHTML = steps(p); $("r-projects").innerHTML = p.projects.map(project).join("");
+  const bal = balance(p); $("r-strong").innerHTML = bal.strong; $("r-weak").innerHTML = bal.weak; $("r-themes").innerHTML = themesHtml(p); $("r-sky").innerHTML = skyHtml(p);
+  try { localStorage.setItem("sky-login", p.info.login); } catch { /* sem armazenamento */ }
+  $("r-projects").innerHTML = p.projects.map(project).join("");
   const n: string[] = [];
   if (p.info.others) n.push(`Foram lidos os ${p.projects.length} projetos próprios mais recentes. Outros ${p.info.others} ficaram fora.`);
   if (p.info.forks) n.push(`${p.info.forks} forks não contam como obra da pessoa.`);
@@ -184,7 +222,7 @@ async function read(login: string, mine: number, position = ""): Promise<{ p: Po
 async function start() {
   const mine = ++turn; reader?.terminate(); reader = null;
   const q = new URLSearchParams(location.search), raw = q.get("u"), other = q.get("com");
-  if (!raw) { document.title = document.documentElement.dataset.title!; show("idle"); return; }
+  if (!raw) { document.title = document.documentElement.dataset.title!; try { const l = localStorage.getItem("sky-login"); if (l) $<HTMLInputElement>("q-idle").value ||= l; } catch { /* sem armazenamento */ } show("idle"); return; }
   const u = parseLogin(raw), v = other ? parseLogin(other) : null;
   for (const i of document.querySelectorAll<HTMLInputElement>("[data-login]")) i.value = u ?? raw;
   if (!u || (other && !v)) return problem("Isso não parece um nome de usuário do GitHub. Use só o nome, como em github.com/nome.");

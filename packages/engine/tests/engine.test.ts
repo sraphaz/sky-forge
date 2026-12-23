@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
@@ -7,7 +7,9 @@ import { assess, Budget, ProviderError, Snapshot, aggregate, attribute, estimate
 import { CASES, FakeModel, ROOT, crit, methodology, run, snap } from "./helpers.ts";
 
 const raw = readFileSync(join(ROOT, "methodology/saf/v1.0.0.yaml"), "utf8");
-const commercial = loadCommercial(ROOT);
+// A tabela comercial pertence à plataforma; o motor funciona sem ela.
+const paid = existsSync(join(ROOT, "commercial/v1.yaml"));
+const commercial = paid ? loadCommercial(ROOT) : null!;
 const all = (over: Record<string, Partial<CriterionResult>> = {}, base: Partial<CriterionResult> = {}) => methodology.criteria.map((c) => ({ criterionId: c.id, dimension: c.dimension, weight: c.weight, status: "scored", score: 4, confidence: "high", ...base, ...over[c.id] }) as CriterionResult);
 
 test("metodologia: 8 dimensões, pesos somam 100, validação recusa inconsistências", () => {
@@ -83,7 +85,7 @@ test("repositório privado não recebe link público nas evidências", async () 
 });
 
 // ── Avaliação semântica ────────────────────────────────────────────
-const price = (i: number, o: number) => usd(commercial, "claude-sonnet-5-6", i, o);
+const price = (i: number, o: number) => paid ? usd(commercial, "claude-sonnet-5-6", i, o) : (i * 3 + o * 15) / 1e6;
 const budget = (max = 2.5) => new Budget("claude-sonnet-5-6", max, price);
 const answer = (user: string, make: (id: string) => object) => ({ results: [...user.matchAll(/^([A-H]\d) — /gm)].map((m) => ({ criterion: m[1], rationale_pt: "ok", rationale_en: "ok", ...make(m[1]!) })) });
 const good = { status: "scored", score: 4, evidence: [{ path: "src/litros.ts", line: 3, quote: "if (!Number.isFinite(value)) throw new RangeError" }] };
@@ -152,7 +154,7 @@ test("vulnerabilidades: base indisponível é evidência insuficiente, não nota
 });
 
 // ── Custos, rankings e progressão ──────────────────────────────────
-test("estimativa é teto por classe de tamanho e recusa acima do limite", () => {
+test("estimativa é teto por classe de tamanho e recusa acima do limite", { skip: !paid }, () => {
   const s = estimate(commercial, methodology, 100 * 1024), xl = estimate(commercial, methodology, 20_000 * 1024);
   assert.equal(s.sizeClass, "S"); assert.equal(xl.sizeClass, "XL");
   assert.ok(s.maxUsd < xl.maxUsd && xl.maxUsd <= commercial.ai.max_run_usd);
