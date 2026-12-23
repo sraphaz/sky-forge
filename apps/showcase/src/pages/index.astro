@@ -10,8 +10,9 @@ import Star from "../components/Star.astro";
 import { CHALLENGE_NAMES } from "../../../../packages/engine/src/humanity.ts";
 import { landingPrinciples, landingSteps } from "../lib/landing-content";
 import { projectPages } from "../lib/project-pages";
+import { loadExample } from "../lib/registry";
 import { withBase } from "../lib/paths";
-const demo = projectPages.iautos!;
+const demo = (await loadExample()) ? projectPages.iautos! : null;
 ---
 
 <LandingLayout title="Seu código mostra mais do que estrelas">
@@ -44,7 +45,7 @@ const demo = projectPages.iautos!;
         <div class="door">
           <h2 class="mk-h2">Tenho uma ideia de aplicativo</h2>
           <p>Conte a ideia em uma conversa e saia com requisitos, arquitetura e fases prontos para construir. É grátis e funciona no seu computador, com o Cursor.</p>
-          <div class="pg-acts"><a class="mk-btn mk-btn-primary" href={withBase("/produto/")}>Planejar uma ideia</a><a class="mk-btn mk-btn-secondary" href={withBase("/projects/iautos/")}>Ver um plano pronto</a></div>
+          <div class="pg-acts"><a class="mk-btn mk-btn-primary" href={withBase("/produto/")}>Planejar uma ideia</a>{demo && <a class="mk-btn mk-btn-secondary" href={withBase("/projects/iautos/")}>Ver um plano pronto</a>}</div>
         </div>
       </section>
 
@@ -52,7 +53,7 @@ const demo = projectPages.iautos!;
         <h2>Da ideia ao plano, em sete etapas</h2>
         <p class="lead">O Skyforge organiza e pergunta. Você aprova antes de cada passo importante.</p>
         <ol class="steps-mini">{landingSteps.map((s, i) => <li><Star ring={!!s.approve} last={i === landingSteps.length - 1} /><strong>{s.title}</strong><span>{s.short}</span></li>)}</ol>
-        <a href={withBase("/produto/#etapas")}>Ver cada etapa com um exemplo real</a>
+        <a href={withBase("/produto/#etapas")}>{demo ? "Ver cada etapa com um exemplo real" : "Ver cada etapa"}</a>
       </section>
 
       <section class="pg-sec pg-two" id="humanidade">
@@ -65,10 +66,10 @@ const demo = projectPages.iautos!;
         <ul class="names">{Object.values(CHALLENGE_NAMES).map((c) => <li>{c.pt}</li>)}</ul>
       </section>
 
-      <section class="pg-sec pg-two" id="exemplo">
+      {demo && <section class="pg-sec pg-two" id="exemplo">
         <div><h2>Um plano de verdade: {demo.name}</h2></div>
         <div><p class="quiet">{demo.line}</p><a href={withBase("/projects/iautos/")}>Ver o plano do {demo.name}</a></div>
-      </section>
+      </section>}
 
       <section class="pg-sec pg-two" id="manifesto">
         <div><h2>Eleve o que está sendo proposto</h2></div>
