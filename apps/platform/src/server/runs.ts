@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { Budget, ENGINE_VERSION, Project, Snapshot, assess, classify, estimate, readTarball, usd, type Assessment, type Depth, type Estimate } from "@sky-forge/engine";
+import { attribute, Budget, ENGINE_VERSION, Project, Snapshot, assess, classify, estimate, readTarball, usd, type Assessment, type Depth, type Estimate } from "@sky-forge/engine";
 import { open, seal, sha256 } from "./crypto.ts";
 import { actorOf, audit, json, type Ctx, type Viewer } from "./context.ts";
 import { DAY, later, now, type Row } from "./db.ts";
 import { AppError, invalid, notFound, signIn } from "./errors.ts";
 import { requireAccount } from "./accounts.ts";
 import { GitHubClient, RateLimited } from "./github.ts";
-import { refreshRecognition } from "./portfolio.ts";
+import { refreshRecognition, revalidate } from "./portfolio.ts";
 
 const MAX_ATTEMPTS = 3, RUN_TIMEOUT = 10 * 60_000;
 
@@ -28,6 +28,8 @@ async function snapshot(ctx: Ctx, repo: Row, sha: string, deep: boolean, signal:
   let read;
   try { read = readTarball(gz); } catch { throw new AppError(413, "unreadable", "O conteúdo desse repositório passa do limite analisável.", "That repository's content exceeds the analyzable limit."); }
   const snap = new Snapshot({ fullName: repo.full_name, url: repo.url, description: repo.description, isPrivate: !!repo.is_private, isFork: !!repo.is_fork, archived: !!repo.archived, stars: repo.stars, licenseSpdx: repo.license, topics: json(repo.topics, []), homepage: repo.homepage, createdAt: repo.created_at, pushedAt: repo.pushed_at, history }, sha, read.files, read.truncated);
+  // Projetos fora dos mais recentes entram sem papel verificado; a própria análise traz o histórico que faltava.
+  if (!repo.is_private && history.contributors) { const a = attribute(repo.owner, { owner: repo.owner, isFork: !!repo.is_fork, contributors: history.contributors }); ctx.db.run("UPDATE contributions SET role = ?, share = ? WHERE login = ? AND repository = ? AND kind = 'owned'", a.role, a.share, repo.owner, repo.full_name); }
   const cls = classify(new Project(snap), new Date());
   ctx.db.run("INSERT INTO repository_snapshots VALUES (?,?,?,?,?,?,?) ON CONFLICT DO UPDATE SET collected_at = excluded.collected_at", repo.id, sha, snap.fingerprint, cls.sourceBytes, cls.kind, cls.stage, now());
   return snap;
@@ -274,7 +276,7 @@ export class Worker {
       this.#active.add(p);
     }
     if (Date.now() - this.#lastSchedule > 60_000) { this.#lastSchedule = Date.now(); runSchedules(this.#ctx).catch((e) => console.error("[agenda]", e)); }
-    if (Date.now() - this.#lastDaily > 6 * 3_600_000) { this.#lastDaily = Date.now(); retention(this.#ctx); }
+    if (Date.now() - this.#lastDaily > 6 * 3_600_000) { this.#lastDaily = Date.now(); retention(this.#ctx); void revalidate(this.#ctx).catch((e) => console.error("[revalidate]", e)); }
   }
   start() {
     // Um processo por banco (ADR-0010): quem estava em execução quando o servidor caiu volta para a fila.

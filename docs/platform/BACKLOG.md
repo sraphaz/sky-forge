@@ -22,7 +22,7 @@ Fases 1 a 5 da missão em ambiente de demonstração. Ver [RELATORIO](RELATORIO.
 |---|---|---|
 | S-01 | Conferir a carta com a API real do GitHub depois de publicar | Três perfis lidos sem erro, inclusive um grande |
 | S-02 | Entrar com GitHub para ampliar o limite de consultas | Leitura de 24 projetos sem token manual |
-| S-03 | Selo vivo no README | `/api/card/{login}.svg` hospedado e com atualização diária |
+| S-03 | Instalar a seção de README em um perfil real depois do merge | Seção criada, atualizada na semana seguinte e removida sem deixar resto |
 | S-04 | Site em inglês | Todas as páginas públicas com os dois idiomas |
 | S-05 | Levar a nova identidade e linguagem ao hub de projetos | Mesmos tokens, fontes e glossário |
 
@@ -30,7 +30,7 @@ Fases 1 a 5 da missão em ambiente de demonstração. Ver [RELATORIO](RELATORIO.
 
 | ID | Item | Critério de aceite |
 |---|---|---|
-| V-01 | Adaptador do provedor escolhido (ADR-0013) | Compra, recusa, renovação, cancelamento e reembolso no modo de teste do provedor |
+| V-01 | Adaptador do provedor escolhido (ADR-0013) | Compra, recusa, renovação, cancelamento, troca de plano (encerrar a cobrança antiga) e reembolso no modo de teste do provedor |
 | V-02 | Nota fiscal e e-mails de cobrança | Cada pagamento gera documento fiscal |
 | V-03 | Teste de preço com 10 pessoas | Decisão registrada em nova versão de `commercial/` |
 

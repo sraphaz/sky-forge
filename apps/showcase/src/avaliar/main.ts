@@ -1,15 +1,17 @@
 import displayFont from "@fontsource-variable/familjen-grotesk/files/familjen-grotesk-latin-wght-normal.woff2?url";
 import textFont from "@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url";
 import type { CriterionResult } from "../../../../packages/engine/src/types.ts";
-import { esc, type CardData, type TierId } from "../../../../packages/ui/src/card.ts";
+import { esc, renderCard, type CardData, type TierId } from "../../../../packages/ui/src/card.ts";
 import { AS_STRENGTH, together, type Holder } from "../../../../packages/engine/src/together.ts";
 import { renderUnion } from "../../../../packages/ui/src/union.ts";
 import { demoCard, STARS, TIERS } from "./demo";
-import { parseLogin } from "./github";
+import { parseLogin } from "../../../../packages/engine/src/reader/github.ts";
+import { SKILLS, TIER_NAMES } from "../../../../packages/ui/src/labels.ts";
+import { renderSeal, renderStrip, workflowFile, type Piece, type Proof } from "../../../../packages/ui/src/readme.ts";
 import { calm, cardPng, portrait, SkyCard } from "../../../../packages/ui/src/sky-card.ts";
 import type { FromWorker, Portfolio, ProjectResult, Totals } from "./types";
 
-interface Meta { comps: Record<string, string[]>; dims: Record<string, string>; crits: Record<string, { name: string; rubric: string[] }> }
+interface Meta { critsEn: Record<string, string>; comps: Record<string, string[]>; dims: Record<string, string>; crits: Record<string, { name: string; rubric: string[] }> }
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const meta: Meta = JSON.parse($("saf-meta").textContent!);
 const CONF = { high: "alta", medium: "média", low: "baixa" } as const;
@@ -29,18 +31,24 @@ const EMPTY: Totals = { competences: [], level: 1, tier: "explorer", xp: 0, floo
 const toCard = (login: string, name: string, avatar: string | null, projects: number, t: Totals): CardData => ({ login, name, avatar, tier: { id: t.tier as TierId, name: TIERS.find((x) => x.id === t.tier)!.name }, level: t.level, preview: true, projects, evidence: t.evidence, method: "SAF 1.0.0",
   stars: STARS.map((s) => { const c = t.competences.find((x) => x.id === s.id); return { id: s.id, label: s.label, score: c?.score ?? null, projects: c?.projects ?? 0 }; }) });
 
+/** Uma leitura por vez: começar outra, ou voltar no navegador, encerra a anterior. */
+let turn = 0, reader: Worker | null = null;
+class Stale extends Error {}
+const check = (t: number) => { if (t !== turn) throw new Stale(); };
+
 function scan(login: string, onAvatar: (d: CardData) => SkyCard, position = ""): Promise<{ p: Portfolio; avatar: string | null }> {
   const list = $("scan-list"), title = $("scan-title"), now = $("scan-now");
   list.innerHTML = ""; title.textContent = `${position}Procurando ${login}`; now.textContent = "";
   return new Promise((ok, no) => {
-    const w = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+    const w = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }), mine = turn;
+    reader = w;
     const p: Portfolio = { info: null!, projects: [], totals: EMPTY, at: Date.now() };
     let card: SkyCard, avatar: string | null = null, moving: Promise<void> = Promise.resolve();
     const row = (n: string) => list.querySelector<HTMLElement>(`[data-p="${CSS.escape(n)}"]`)!;
     w.onerror = () => { w.terminate(); no(new Error("Este navegador não conseguiu iniciar a leitura. Atualize a página ou tente outro navegador.")); };
     // Uma mensagem por vez: a carta só avança quando o retrato já chegou.
     let queue: Promise<unknown> = Promise.resolve();
-    w.onmessage = (e: MessageEvent<FromWorker>) => { queue = queue.then(() => handle(e.data)); };
+    w.onmessage = (e: MessageEvent<FromWorker>) => { queue = queue.then(() => (mine === turn ? handle(e.data) : undefined)); };
     async function handle(m: FromWorker) {
       switch (m.type) {
         case "profile": {
@@ -95,6 +103,31 @@ function back(p: Portfolio): string {
   return `<div class="back"><h3>O que sustenta esta carta</h3><dl>${STARS.map((s) => { const c = p.totals.competences.find((x) => x.id === s.id); return `<div><dt>${s.full}</dt><dd>${c ? `${c.projects} ${c.projects === 1 ? "projeto" : "projetos"}, confiança ${CONF[c.confidence]}` : "sem evidência suficiente"}</dd></div>`; }).join("")}</dl><p>Cada nota é a média dos três melhores projetos de autoria própria. Não é uma nota da pessoa.</p></div>`;
 }
 
+/** README do perfil: prévia fiel do que a ação do GitHub vai publicar. */
+function readme() {
+  if (!current) return;
+  const f = new FormData($<HTMLFormElement>("rm-form")), lang = f.get("lang") === "en" ? "en" : "pt", pieces = f.getAll("piece") as Piece[], { p, card } = current, login = p.info.login;
+  const d: CardData = { ...card.data, preview: false, tier: { id: card.data.tier.id, name: TIER_NAMES[card.data.tier.id][lang] }, stars: card.data.stars.map((s) => ({ ...s, label: SKILLS[s.id]![lang][0] })) };
+  const own = p.projects.filter((x) => x.role === "author" || x.role === "maintainer"), name = (id: string) => AS_STRENGTH[id]?.[lang] ?? (lang === "en" ? meta.critsEn[id]! : meta.crits[id]!.name);
+  const proofs: Proof[] = [...p.totals.competences].sort((a, b) => b.score - a.score).flatMap((c) => {
+    const items = meta.comps[c.id]!.flatMap((id) => own.flatMap((x) => x.assessment.criteria.filter((r) => r.criterionId === id && r.status === "scored" && r.score! >= 3).map((r) => ({ r, x, url: r.evidence.find((e) => e.url && e.path)?.url }))).filter((i) => i.url).sort((a, b) => b.r.score! - a.r.score!).slice(0, 1)).sort((a, b) => b.r.score! - a.r.score!).slice(0, 2);
+    return items.length ? [{ skill: SKILLS[c.id]![lang][1], score: c.score, items: items.map((i) => ({ name: name(i.r.criterionId), project: i.x.name, url: i.url! })) }] : [];
+  }).slice(0, 3);
+  const html: string[] = [];
+  if (pieces.includes("strip")) html.push(`<div class="rm-strip">${renderStrip(d, { lang, id: "rm" })}</div>`);
+  if (pieces.includes("card")) html.push(`<div class="rm-card">${renderCard(d, { lang, id: "rmc" })}</div>`);
+  if (pieces.includes("seal")) html.push(`<div>${renderSeal(d, { lang })}</div>`);
+  if (pieces.includes("text")) html.push(`<h3>${lang === "en" ? "What my projects show" : "O que meus projetos mostram"}</h3><ul>${proofs.map((x) => `<li><strong>${esc(x.skill)}</strong>: ${x.items.map((i) => `${esc(i.name.charAt(0).toLowerCase() + i.name.slice(1))} (${safeUrl(i.url) ? `<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer nofollow">${esc(i.project)}</a>` : esc(i.project)})`).join(", ")}</li>`).join("")}</ul>`);
+  $("rm-view").innerHTML = html.join("") || '<p class="mk-body">Escolha pelo menos uma peça.</p>';
+  $("rm-user").textContent = `${login} / README.md`;
+  const flow = workflowFile(pieces, lang), has = p.info.profileRepo;
+  $("rm-code").textContent = flow;
+  const add = $<HTMLAnchorElement>("rm-add"), make = $<HTMLAnchorElement>("rm-make");
+  $("rm-step-make").hidden = !!has; make.href = `https://github.com/new?name=${encodeURIComponent(login)}&visibility=public`; make.textContent = `Criar o repositório ${login}/${login}`;
+  add.href = `https://github.com/${login}/${login}/new/${encodeURIComponent(has ?? "main")}?filename=${encodeURIComponent(".github/workflows/skyforge.yml")}&value=${encodeURIComponent(flow)}`;
+  add.classList.toggle("off", !pieces.length); add.toggleAttribute("aria-disabled", !pieces.length);
+}
+
 let current: { card: SkyCard; p: Portfolio } | null = null;
 function result(p: Portfolio, avatar: string | null) {
   const data = toCard(p.info.login, p.info.name, avatar, p.projects.length, p.totals), t = p.totals;
@@ -116,7 +149,7 @@ function result(p: Portfolio, avatar: string | null) {
   if (p.projects.some((x) => x.assessment.limitations.some((l) => /amostra/.test(l.pt)))) n.push("Projetos grandes foram lidos por amostra, com confiança reduzida.");
   if (p.note) n.push(`A leitura parou antes do fim. ${p.note}`);
   $("r-notes").innerHTML = n.map((x) => `<li>${esc(x)}</li>`).join("");
-  $<HTMLInputElement>("with-input").value = "";
+  $<HTMLInputElement>("with-input").value = ""; readme();
   show("result"); el.classList.add("flare"); void card.update(data); say(`Leitura de ${p.info.name} concluída.`); $("r-name").focus({ preventScroll: true }); scrollTo({ top: 0 });
 }
 const and = (l: string[]) => l.join(", ").replace(/, ([^,]*)$/, " e $1");
@@ -139,15 +172,16 @@ function pair(x: Portfolio, y: Portfolio) {
 }
 function problem(m: string) { $("p-text").textContent = m; show("problem"); $("p-title").focus(); }
 
-async function read(login: string, position = ""): Promise<{ p: Portfolio; avatar: string | null }> {
+async function read(login: string, mine: number, position = ""): Promise<{ p: Portfolio; avatar: string | null }> {
   const had = recall(login);
-  if (had) return { p: had, avatar: await portrait(had.info.avatarUrl) };
+  if (had) { const avatar = await portrait(had.info.avatarUrl); check(mine); return { p: had, avatar }; }
   show("scan");
   const el = $("scan-card"); el.innerHTML = '<div class="sky-flip"><div class="sky-face"></div></div>';
   let card = new SkyCard(el, toCard(login, login, null, 0, EMPTY));
-  return scan(login, (d) => { void card.update(d, 1); return card; }, position);
+  const r = await scan(login, (d) => { void card.update(d, 1); return card; }, position); check(mine); return r;
 }
 async function start() {
+  const mine = ++turn; reader?.terminate(); reader = null;
   const q = new URLSearchParams(location.search), raw = q.get("u"), other = q.get("com");
   if (!raw) { document.title = document.documentElement.dataset.title!; show("idle"); return; }
   const u = parseLogin(raw), v = other ? parseLogin(other) : null;
@@ -155,9 +189,9 @@ async function start() {
   if (!u || (other && !v)) return problem("Isso não parece um nome de usuário do GitHub. Use só o nome, como em github.com/nome.");
   if (v && v.toLowerCase() === u.toLowerCase()) return problem("Os dois perfis são o mesmo. Escolha outra pessoa para ver o que vocês somam.");
   try {
-    const a = await read(u, v ? "1 de 2. " : "");
-    if (v) pair(a.p, (await read(v, "2 de 2. ")).p); else result(a.p, a.avatar);
-  } catch (e) { problem(e instanceof Error ? e.message : "Algo falhou. Tente de novo."); }
+    const a = await read(u, mine, v ? "1 de 2. " : "");
+    if (v) pair(a.p, (await read(v, mine, "2 de 2. ")).p); else result(a.p, a.avatar);
+  } catch (e) { if (!(e instanceof Stale) && mine === turn) problem(e instanceof Error ? e.message : "Algo falhou. Tente de novo."); }
 }
 const go = (u: string) => { history.pushState(null, "", u); void start(); };
 
@@ -170,6 +204,9 @@ $("r-png").addEventListener("click", async () => {
   try { const b = await cardPng(current.card.data, { display: displayFont, text: textFont }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `skyforge-${current.p.info.login}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10_000); toast("Imagem baixada"); } catch { toast("Não foi possível gerar a imagem"); }
 });
 $("r-link").addEventListener("click", async () => { if (!current) return; const u = new URL(link(current.p.info.login), location.href).href; try { await navigator.clipboard.writeText(u); toast("Link copiado"); } catch { prompt("Copie o link:", u); } });
+$("rm-form").addEventListener("change", readme);
+$("rm-add").addEventListener("click", (e) => { if ($("rm-add").classList.contains("off")) e.preventDefault(); });
+$("rm-copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("rm-code").textContent!); toast("Arquivo copiado"); } catch { getSelection()?.selectAllChildren($("rm-code")); } });
 $("j-link").addEventListener("click", async () => { try { await navigator.clipboard.writeText(location.href); toast("Link copiado"); } catch { prompt("Copie o link:", location.href); } });
 $("p-retry").addEventListener("click", () => void start());
 addEventListener("popstate", () => void start());

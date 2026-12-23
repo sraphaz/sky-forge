@@ -62,10 +62,16 @@ export class Billing {
       if (this.#db.get("SELECT 1 FROM entitlements WHERE account_id = ? AND repository_id = ? AND state = 'available'", accountId, want.repositoryId)) throw invalid("Você já tem uma análise paga e não usada para esse repositório.", "You already have an unused paid analysis for that repository.");
       amount = s.one_off_cents; repo = want.repositoryId; size = s.id;
     }
+    // Um pagamento em aberto por vez para a mesma coisa: reabrir devolve o mesmo pedido, e pagar duas vezes deixa de ser possível.
+    const open = this.#db.get("SELECT * FROM orders WHERE account_id = ? AND kind = ? AND state = 'pending' AND checkout_url IS NOT NULL AND (kind = 'subscription' OR repository_id = ?) ORDER BY created_at DESC LIMIT 1", accountId, want.kind, repo);
+    if (open) {
+      if (open.plan === plan && open.size_class === size && open.amount_cents === amount) return open.checkout_url;
+      if (Date.now() - Date.parse(open.created_at) < 30 * 60_000) throw invalid("Há outro pagamento em aberto. Conclua esse pagamento ou espere 30 minutos para começar um novo.", "Another payment is open. Complete it, or wait 30 minutes to start a new one.");
+    }
     const id = `ord_${token(12)}`;
     this.#db.run("INSERT INTO orders (id, account_id, kind, plan, repository_id, size_class, amount_cents, currency, commercial_version, provider, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)", id, accountId, want.kind, plan, repo, size, amount, c.currency, c.version, this.provider.id, now());
     const { url, ref } = await this.provider.createCheckout({ id, amountCents: amount, currency: c.currency, recurring: want.kind === "subscription" });
-    this.#db.run("UPDATE orders SET provider_ref = ? WHERE id = ?", ref, id);
+    this.#db.run("UPDATE orders SET provider_ref = ?, checkout_url = ? WHERE id = ?", ref, url, id);
     return url;
   }
   order(id: string, accountIds: number[]): Row { const o = this.#db.get("SELECT o.*, r.full_name FROM orders o LEFT JOIN repositories r ON r.id = o.repository_id WHERE o.id = ?", id); if (!o || !accountIds.includes(o.account_id)) throw notFound(); return o; }
@@ -120,7 +126,8 @@ export class Billing {
     this.entry(o.account_id, "grant", plan.credits, `${o.id}:${start}`);
   }
   #end(o: Row) {
-    this.#db.run("UPDATE subscriptions SET state = 'canceled' WHERE account_id = ? AND order_id = ?", o.account_id, o.id);
+    // Evento atrasado de um pedido antigo não mexe nos créditos da assinatura atual.
+    if (!this.#db.run("UPDATE subscriptions SET state = 'canceled' WHERE account_id = ? AND order_id = ? AND state != 'canceled'", o.account_id, o.id).changes) return;
     const left = this.balance(o.account_id);
     if (left > 0) this.entry(o.account_id, "expire", -left, `${o.id}:end`);
   }

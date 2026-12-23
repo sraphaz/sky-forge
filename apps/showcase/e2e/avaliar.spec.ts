@@ -37,6 +37,8 @@ test("da capa à carta: busca, leitura, evidência e imagem", async ({ page, con
   await page.getByRole("button", { name: "Ver o verso" }).click(); await expect(page.locator(".sky-back")).toContainText("Não é uma nota da pessoa");
   await page.getByRole("button", { name: "Ver a frente" }).click();
   const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Baixar imagem" }).click()]); expect(d.suggestedFilename()).toBe("skyforge-ana.png");
+  await expect(page.locator("#rm-view svg")).toHaveCount(1); await page.getByRole("checkbox", { name: "Selo" }).check(); await page.getByRole("radio", { name: "English" }).check(); await expect(page.locator("#rm-view")).toContainText("What my projects show");
+  const add = new URL((await page.locator("#rm-add").getAttribute("href"))!); expect(add.pathname).toBe("/ana/ana/new/main"); expect(add.searchParams.get("value")).toContain("show: strip,text,seal"); await expect(page.locator("#rm-make")).toContainText("ana/ana");
   expect(alerts).toBe(0); expect(foreign).toEqual([]); expect(await wide(page)).toBeLessThanOrEqual(0); await axe(page);
 });
 test("dois perfis: o que somam, com exemplos", async ({ page, context }) => {
@@ -47,6 +49,18 @@ test("dois perfis: o que somam, com exemplos", async ({ page, context }) => {
 });
 for (const [u, m] of [["ninguem", "não encontrou"], ["limite", /em (9|10|11) min/], ["nome inválido!", "não parece"]] as const) test(`erro com saída: ${u}`, async ({ page, context }) => {
   await github(context); await page.goto(`/sky-forge/avaliar/?u=${encodeURIComponent(u)}`); await expect(page.locator("#p-text")).toContainText(m); await axe(page);
+});
+test("voltar durante a leitura encerra a leitura antiga", async ({ page, context }) => {
+  await github(context, "Ana"); await page.goto("/sky-forge/avaliar/");
+  await page.route("https://raw.githubusercontent.com/**", async (r) => { await new Promise((k) => setTimeout(k, 250)); await r.fallback(); });
+  await page.locator("#q-idle").fill("ana"); await page.keyboard.press("Enter"); await expect(page.locator("#scan")).toBeVisible(); await page.goBack(); await expect(page.locator("#idle")).toBeVisible();
+  await page.waitForTimeout(4000); await expect(page.locator("#idle")).toBeVisible(); await expect(page.locator("#result")).toBeHidden();
+});
+test("falha parcial avisa e não fica guardada como completa", async ({ page, context }) => {
+  await github(context, "Ana"); let down = true;
+  await context.route("https://api.github.com/repos/ana/rascunho/contributors**", (r) => (down ? r.fulfill({ status: 502, json: {}, headers: cors }) : r.fallback()));
+  await page.goto("/sky-forge/avaliar/?u=ana"); await expect(page.locator("#r-notes")).toContainText("Não foi possível ler rascunho", { timeout: 20_000 });
+  down = false; await page.reload(); await expect(page.locator("#r-projects > details")).toHaveCount(2, { timeout: 20_000 });
 });
 test("páginas de entrada: temas, movimento reduzido e largura", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

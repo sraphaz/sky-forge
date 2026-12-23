@@ -11,7 +11,7 @@ import { renderCard } from "../../../../../packages/ui/src/card.ts";
 import { demoCard, TIERS } from "../../avaliar/demo";
 import { withBase } from "../../lib/paths";
 const m = parseMethodology(raw);
-const meta = JSON.stringify({ comps: Object.fromEntries(COMPETENCES.map((c) => [c.id, c.criteria])), dims: Object.fromEntries(m.dimensions.map((d) => [d.id, d.name.pt])), crits: Object.fromEntries(m.criteria.filter((c) => c.depth === "index").map((c) => [c.id, { name: c.name.pt, rubric: c.rubric.pt }])) }).replace(/</g, "\\u003c");
+const meta = JSON.stringify({ critsEn: Object.fromEntries(m.criteria.map((c) => [c.id, c.name.en])), comps: Object.fromEntries(COMPETENCES.map((c) => [c.id, c.criteria])), dims: Object.fromEntries(m.dimensions.map((d) => [d.id, d.name.pt])), crits: Object.fromEntries(m.criteria.filter((c) => c.depth === "index").map((c) => [c.id, { name: c.name.pt, rubric: c.rubric.pt }])) }).replace(/</g, "\\u003c");
 const n = m.criteria.filter((c) => c.depth === "index").length;
 ---
 <LandingLayout title="Veja sua carta" description="Digite um usuário do GitHub e veja sete competências, com os arquivos que as sustentam.">
@@ -51,6 +51,25 @@ const n = m.criteria.filter((c) => c.depth === "index").length;
         <section aria-labelledby="h-next"><h2 id="h-next">O que melhorar primeiro</h2><div id="r-next"></div></section>
         <section aria-labelledby="h-ach"><h2 id="h-ach">Conquistas</h2><ul id="r-ach" class="ach"></ul></section>
         <section aria-labelledby="h-proj"><h2 id="h-proj">Projeto por projeto</h2><div id="r-projects" class="projs"></div></section>
+        <section aria-labelledby="h-rm" class="rm"><h2 id="h-rm">Leve para o seu README do GitHub</h2>
+          <p class="mk-body">Escolha as peças e veja como fica. Depois de instalado, o próprio GitHub atualiza toda segunda-feira, sem custo e sem dar acesso ao Skyforge.</p>
+          <form id="rm-form">
+            <fieldset><legend>Peças</legend>
+              <label><input type="checkbox" name="piece" value="strip" checked /><span>Faixa</span></label>
+              <label><input type="checkbox" name="piece" value="text" checked /><span>Texto com provas</span></label>
+              <label><input type="checkbox" name="piece" value="card" /><span>Carta</span></label>
+              <label><input type="checkbox" name="piece" value="seal" /><span>Selo</span></label></fieldset>
+            <fieldset><legend>Idioma</legend>
+              <label><input type="radio" name="lang" value="pt" checked /><span>Português</span></label>
+              <label><input type="radio" name="lang" value="en" /><span>English</span></label></fieldset>
+          </form>
+          <div class="rm-paper"><p class="rm-user" id="rm-user"></p><div id="rm-view"></div></div>
+          <ol class="rm-steps">
+            <li id="rm-step-make">Seu perfil ainda não tem README. <a id="rm-make" target="_blank" rel="noopener"></a> e volte aqui.</li>
+            <li><a class="mk-btn mk-btn-primary" id="rm-add" target="_blank" rel="noopener">Adicionar ao meu README</a><p class="fine">Abre o GitHub com o arquivo pronto. Confira e clique em "Commit changes". A seção aparece em alguns minutos, no fim do README, e você pode mudá-la de lugar.</p></li>
+          </ol>
+          <details class="rm-more"><summary>Ver o arquivo que será adicionado</summary><div><pre><code id="rm-code"></code></pre><button class="mk-btn mk-btn-secondary" id="rm-copy" type="button">Copiar arquivo</button><p class="fine">Ele só pode alterar esse repositório: a seção do Skyforge no README e a pasta skyforge. Para parar, apague o arquivo.</p></div></details>
+        </section>
         <section aria-labelledby="h-with" class="with-box"><h2 id="h-with">Somar com outro perfil</h2><p class="mk-body">Descubra o que cada pessoa pode levar à outra, com exemplos dos próprios projetos.</p>
           <form id="with-form" class="search"><label class="sr" for="with-input">Outro usuário do GitHub</label><input id="with-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="outro usuário" required /><button class="mk-btn mk-btn-primary">Ver o que somam</button></form></section>
         <section aria-labelledby="h-lim"><h2 id="h-lim">O que esta carta não mostra</h2><ul id="r-notes" class="notes"></ul><p class="mk-body">A leitura é automática e olha só o que está público. Ela não mede o valor de quem fez. <a href={withBase("/avaliar/metodo/")}>Ver como as notas funcionam</a>.</p></section>

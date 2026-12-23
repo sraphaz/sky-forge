@@ -1,6 +1,6 @@
 import { EVALUATORS } from "./evaluators/index.ts";
 import { redactSecrets } from "./evaluators/technical.ts";
-import type { EvalContext, VulnerabilitySource } from "./evaluators/support.ts";
+import { insufficient, T, type EvalContext, type VulnerabilitySource } from "./evaluators/support.ts";
 import { impactClaims, recommend, reconcile } from "./consistency.ts";
 import { classify, Project } from "./project.ts";
 import { aggregate, scoreDimensions } from "./scoring.ts";
@@ -35,8 +35,9 @@ export async function assess(snap: Snapshot, o: RunOptions): Promise<Assessment>
   for (const c of applicable) {
     o.signal?.throwIfAborted();
     const run = EVALUATORS[c.id];
-    const f: Finding = run ? await run(ctx) : { status: "insufficient_evidence", rationale: NEEDS_MODEL, evidence: [], confidence: "low" };
+    let f: Finding = run ? await run(ctx) : { status: "insufficient_evidence", rationale: NEEDS_MODEL, evidence: [], confidence: "low" };
     if (f.status === "scored" && c.deterministic_cap != null) f.score = Math.min(f.score!, c.deterministic_cap);
+    if (p.snap.partial && p.readme && p.readme.text == null && README.has(c.id)) { f = insufficient(T("O README existe, mas não pôde ser lido.", "The README exists but could not be read.")); }
     // Procura por ocorrência em parte dos arquivos não prova ausência no resto.
     if (p.snap.partial && p.readShare < 0.98 && f.status === "scored" && SAMPLED.has(c.id)) {
       const n = p.source.filter((x) => x.text != null).length;
@@ -126,6 +127,7 @@ async function semanticStage(p: Project, cls: ReturnType<typeof classify>, appli
   await Promise.all(Array.from({ length: Math.min(o.concurrency ?? 3, queue.length) }, async () => { for (let g; (g = queue.shift()); ) await run(g); }));
 }
 
+const README = new Set(["D1", "D6", "E1", "E2", "E3", "E4", "F4", "F5", "H1", "H2"]);
 const SAMPLED = new Set(["A1", "A4", "A5", "B5", "C1", "C4", "C5", "F1", "F3", "G4"]);
 const NEEDS_MODEL: Text = { pt: "Este critério depende de avaliação semântica, que não foi executada.", en: "This criterion depends on semantic evaluation, which was not run." };
 const NOT_APPLICABLE: Partial<Record<Criterion["requires"], Text>> = {

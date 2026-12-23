@@ -16,7 +16,7 @@ Notas de 0 a 3 são leitura nossa: 0 não tem, 1 básico, 2 bom, 3 referência. 
 | 6 | Movimento com função | 3 | 2 | 1 | 3 | Site |
 | 7 | Dois perfis: disputa no GitScout, soma no Skyforge | 3 | 2 | 1 | 3 | Site |
 | 8 | Evolução ao longo do tempo | 3 | 1 | 2 | 2 | Plataforma |
-| 9 | Selo vivo no README | 3 | 3 | 0 | 2 | Plataforma |
+| 9 | README do perfil que se atualiza sozinho: faixa, carta, selo e texto com provas | 3 | 3 | 0 | 3 | GitHub da pessoa |
 | 10 | Rankings públicos | 3 | 3 | 2 | 2 | Plataforma |
 | 11 | Descobrir pessoas e projetos parecidos | 2 | 2 | 1 | 1 | Plataforma |
 | 12 | API, MCP e linha de comando | 1 | 3 | 1 | 1 | Plataforma |
@@ -37,6 +37,8 @@ Notas de 0 a 3 são leitura nossa: 0 não tem, 1 básico, 2 bom, 3 referência. 
 
 Todo movimento respeita a preferência por menos movimento do sistema.
 
+No README, a faixa acompanha o tema claro ou escuro de quem visita, e o texto continua legível sem as imagens.
+
 ## O que decidimos não copiar
 
 - **Nota geral da pessoa.** Avaliamos projetos. A carta não traz um número único.
@@ -47,7 +49,7 @@ Todo movimento respeita a preferência por menos movimento do sistema.
 ## Próximas etapas, em ordem
 
 1. **Publicar o site** com a carta. Depende só do merge.
-2. **Hospedar a plataforma.** Libera selo vivo, evolução no tempo e rankings. Depende de P-01, P-02 e P-06 do [BACKLOG](BACKLOG.md).
+2. **Hospedar a plataforma.** Libera evolução no tempo e rankings. Depende de P-01, P-02 e P-06 do [BACKLOG](BACKLOG.md).
 3. **Entrar com GitHub no site**, para ler mais projetos por hora e guardar a carta.
 4. **Cartas em inglês** no site; a plataforma já tem os dois idiomas.
 5. **Descoberta**: projetos com propósito parecido, em vez de pessoas parecidas.

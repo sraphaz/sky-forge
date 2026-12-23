@@ -1,7 +1,8 @@
 // Falsos positivos encontrados em repositórios públicos reais durante a calibração de 2026-12-23.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CASES, crit, run } from "./helpers.ts";
+import { assess, localFacts, Snapshot } from "../src/index.ts";
+import { CASES, crit, methodology, run } from "./helpers.ts";
 const base = CASES.smallExcellent!.files;
 const key = "AKIA" + "QWERTYUIOPASDFGH";
 
@@ -43,4 +44,9 @@ test("Next.js sem rotas de API é aplicação, não serviço", async () => {
 test("plugin de editor versionado não é código do projeto", async () => {
   const a = await run({ "src/a.ts": "export const a = 1;\n", ".obsidian/plugins/x/main.js": "module.exports = {};\n".repeat(500) });
   assert.equal(a.classification.sourceFiles, 1);
+});
+test("README que existe mas não foi lido não vira README ausente", async () => {
+  const files = Object.entries(CASES.smallExcellent!.files).map(([path, text]) => ({ path, size: text.length, text: path === "README.md" ? null : text }));
+  const a = await assess(new Snapshot(localFacts("ana/p"), "c".repeat(40), files, false, true), { methodology, depth: "index" });
+  for (const id of ["D1", "E1", "E2"]) assert.equal(crit(a, id).status, "insufficient_evidence", id);
 });

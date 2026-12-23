@@ -8,7 +8,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "start": "node dist/server/entry.mjs",
-    "demo": "SKY_MODE=demo SKY_DB_PATH=.data/demo.db HOST=127.0.0.1 PORT=4330 node dist/server/entry.mjs",
+    "demo": "node scripts/demo.mjs",
     "check": "astro check",
     "test": "node --test tests/*.test.ts",
     "test:e2e": "playwright test"

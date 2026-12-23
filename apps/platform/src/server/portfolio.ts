@@ -17,8 +17,25 @@ export function upsertRepo(ctx: Ctx, r: GhRepo): number {
     r.id, r.fullName, r.owner, r.description, r.url, +r.isPrivate, +r.isFork, +r.archived, r.language, r.stars, r.licenseSpdx, JSON.stringify(r.topics), r.homepage, r.defaultBranch, r.pushedAt, r.createdAt, now(), +(ctx.cfg.mode === "demo"));
   const id = ctx.db.get("SELECT id FROM repositories WHERE github_id = ?", r.id)!.id as number;
   // Ficou privado: tudo o que era público sobre ele sai do ar.
-  if (r.isPrivate) { ctx.db.run("DELETE FROM ranking_entries WHERE repository_id = ?", id); ctx.db.run("DELETE FROM assessments WHERE repository_id = ? AND account_id IS NULL", id); ctx.db.run("UPDATE assessment_runs SET published = 0 WHERE published = 1 AND assessment_id IN (SELECT id FROM assessments WHERE repository_id = ?)", id); }
+  if (r.isPrivate) withdraw(ctx, id);
   return id;
+}
+/** Deixou de ser público (ou sumiu) no GitHub: nada do que foi lido continua visível para terceiros. */
+export function withdraw(ctx: Ctx, id: number) {
+  ctx.db.run("UPDATE repositories SET is_private = 1, synced_at = ? WHERE id = ?", now(), id);
+  ctx.db.run("DELETE FROM ranking_entries WHERE repository_id = ?", id);
+  ctx.db.run("DELETE FROM assessments WHERE repository_id = ? AND account_id IS NULL", id);
+  ctx.db.run("UPDATE assessment_runs SET published = 0 WHERE published = 1 AND assessment_id IN (SELECT id FROM assessments WHERE repository_id = ?)", id);
+}
+/** Confere de tempos em tempos se o que está público aqui continua público no GitHub, mesmo sem ninguém buscar. */
+export async function revalidate(ctx: Ctx, limit = 20, maxAge = 24 * HOUR): Promise<number> {
+  const rows = ctx.db.all("SELECT id, full_name FROM repositories WHERE is_private = 0 AND synced_at < ? AND EXISTS (SELECT 1 FROM assessments a WHERE a.repository_id = repositories.id) ORDER BY synced_at LIMIT ?", new Date(Date.now() - maxAge).toISOString(), limit);
+  let gone = 0;
+  for (const r of rows) try { upsertRepo(ctx, await ctx.gh.repo(r.full_name)); if (ctx.db.get("SELECT is_private FROM repositories WHERE id = ?", r.id)?.is_private) gone++; } catch (e) {
+    if (!(e instanceof AppError) || e.status !== 404) break;      // limite ou falha do GitHub: tenta de novo na próxima rodada
+    withdraw(ctx, r.id); gone++;
+  }
+  return gone;
 }
 export const isSuppressed = (ctx: Ctx, login: string) => !!ctx.db.get("SELECT 1 FROM suppressed_logins WHERE login_hash = ?", sha256(login.toLowerCase()));
 
@@ -27,7 +44,11 @@ export async function indexProfile(ctx: Ctx, login: string, v: Viewer | null): P
   if (isSuppressed(ctx, login)) throw new AppError(410, "opted_out", "Esta pessoa pediu para não aparecer no Skyforge.", "This person asked not to appear on Skyforge.");
   const cur = ctx.db.get("SELECT * FROM portfolios WHERE login = ?", login);
   const mine = !!v && cur?.user_id === v.userId;
-  if (cur && Date.now() - Date.parse(cur.synced_at) < (mine ? HOUR / 6 : 6 * HOUR)) return cur.login;
+  if (cur && Date.now() - Date.parse(cur.synced_at) < (mine ? HOUR / 6 : 6 * HOUR)) {
+    // Falha passageira não deixa o projeto sem leitura até o cache vencer.
+    for (const f of ctx.db.all("SELECT a.repository_id, u.commit_sha FROM assessment_runs u JOIN assessments a ON a.id = u.assessment_id JOIN repositories r ON r.id = a.repository_id WHERE r.owner = ? AND r.is_private = 0 AND a.account_id IS NULL AND u.depth = 'index' AND u.state = 'failed' AND u.finished_at < ? AND u.rowid = (SELECT MAX(rowid) FROM assessment_runs WHERE assessment_id = a.id AND depth = 'index')", cur.login, new Date(Date.now() - HOUR / 6).toISOString())) enqueue(ctx, { repositoryId: f.repository_id, accountId: null, depth: "index", sha: f.commit_sha });
+    return cur.login;
+  }
   const u = await ctx.gh.user(login);
   const [repos, external] = await Promise.all([ctx.gh.repos(u.login), ctx.gh.external(u.login).catch(() => [])]);
   const own = repos.filter((r) => !r.isFork);
@@ -36,11 +57,17 @@ export async function indexProfile(ctx: Ctx, login: string, v: Viewer | null): P
   const contributors = new Map(details.map((d) => [d.r.fullName, d.h.contributors]));
   ctx.db.tx(() => {
     ctx.db.run(`INSERT INTO portfolios (login, name, avatar_url, bio, synced_at, is_demo) VALUES (?,?,?,?,?,?) ON CONFLICT(login) DO UPDATE SET login=excluded.login, name=excluded.name, avatar_url=excluded.avatar_url, bio=excluded.bio, synced_at=excluded.synced_at`, u.login, u.name, u.avatarUrl, u.bio, now(), +(ctx.cfg.mode === "demo"));
+    // Papel já verificado por uma análise anterior vale até ser verificado de novo.
+    const known = new Map(ctx.db.all("SELECT repository, role, share FROM contributions WHERE login = ? AND kind = 'owned'", u.login).map((c) => [String(c.repository).toLowerCase(), c]));
     ctx.db.run("DELETE FROM contributions WHERE login = ?", u.login);
+    // A lista do GitHub é a verdade: o que era público e não veio mais foi fechado ou removido.
+    const seen = new Set(repos.map((r) => r.id));
+    if (repos.length < 300) for (const g of ctx.db.all("SELECT id, github_id FROM repositories WHERE owner = ? AND is_private = 0", u.login)) if (!seen.has(g.github_id)) withdraw(ctx, g.id);
     for (const r of repos) {
       upsertRepo(ctx, r);
       const a = attribute(u.login, { owner: r.owner, isFork: r.isFork, ...(contributors.get(r.fullName) ? { contributors: contributors.get(r.fullName)! } : {}) });
-      ctx.db.run("INSERT INTO contributions VALUES (?,?,'owned',?,?,NULL,?)", u.login, r.fullName, a.role, a.share, r.url);
+      const old = a.role === "unverified" && !contributors.has(r.fullName) ? known.get(r.fullName.toLowerCase()) : undefined;
+      ctx.db.run("INSERT INTO contributions VALUES (?,?,'owned',?,?,NULL,?)", u.login, r.fullName, old?.role ?? a.role, old?.share ?? a.share, r.url);
     }
     for (const e of external.slice(0, 30)) ctx.db.run("INSERT INTO contributions VALUES (?,?,'external','contributor',NULL,?,?) ON CONFLICT DO NOTHING", u.login, e.repository, e.mergedPulls, e.url);
     for (const d of details) enqueue(ctx, { repositoryId: ctx.db.get("SELECT id FROM repositories WHERE full_name = ?", d.r.fullName)!.id, accountId: null, depth: "index", sha: d.sha });
@@ -48,6 +75,18 @@ export async function indexProfile(ctx: Ctx, login: string, v: Viewer | null): P
   });
   refreshRecognition(ctx, u.login);
   return u.login;
+}
+
+/** Busca direta por um repositório de organização: não há perfil pessoal, só o projeto. */
+export async function indexRepository(ctx: Ctx, fullName: string, v: Viewer | null): Promise<string> {
+  const cur = ctx.db.get("SELECT full_name, synced_at FROM repositories WHERE full_name = ? AND is_private = 0", fullName);
+  if (cur && Date.now() - Date.parse(cur.synced_at) < 6 * HOUR) return cur.full_name;
+  const r = await ctx.gh.repo(fullName);
+  if (r.isPrivate) throw notFound();
+  const sha = await ctx.gh.head(r.fullName, r.defaultBranch);
+  enqueue(ctx, { repositoryId: upsertRepo(ctx, r), accountId: null, depth: "index", sha });
+  audit(ctx.db, v ? `user:${v.userId}` : "anon", "repository.indexed", `repo:${r.id}`);
+  return r.fullName;
 }
 
 export function profile(ctx: Ctx, login: string, v: Viewer | null) {
@@ -107,12 +146,14 @@ export function ranking(ctx: Ctx, theme: string) {
   const cohorts = [...Map.groupBy(rows, (r) => r.cohort)].map(([id, list]) => ({ id, open: list.length >= ctx.methodology.rankings.min_cohort, entries: rank(list) }));
   return { theme: t, cohorts: cohorts.sort((a, b) => b.entries.length - a.entries.length) };
 }
+/** Problema ou público declarado (E1, E2) e implementação coerente com ele (E3). */
+const purposeful = (a: Assessment) => { const s = (id: string) => a.criteria.find((c) => c.criterionId === id)?.score ?? 0; return Math.max(s("E1"), s("E2")) >= 2 && s("E3") >= 2; };
 /** Projetos com público ou comunidade declarados, sem ordenar por popularidade. */
 export function discover(ctx: Ctx, q: { kind?: string; term?: string; purpose?: boolean }) {
   const rows = ctx.db.all("SELECT r.*, s.kind, s.stage, p.login FROM repositories r JOIN portfolios p ON p.login = r.owner JOIN repository_snapshots s ON s.repository_id = r.id WHERE r.is_private = 0 AND r.is_fork = 0 AND p.visibility = 'public' AND p.user_id IS NOT NULL AND s.collected_at = (SELECT MAX(collected_at) FROM repository_snapshots WHERE repository_id = r.id) ORDER BY r.pushed_at DESC LIMIT 300");
   const term = q.term?.trim().toLowerCase().slice(0, 80);
   return rows.filter((r) => (!q.kind || r.kind === q.kind) && (!term || `${r.full_name} ${r.description ?? ""} ${r.topics}`.toLowerCase().includes(term)))
-    .map((r) => ({ ...r, full_name: r.full_name as string, owner: r.owner as string, description: r.description as string | null, pushed_at: r.pushed_at as string | null, report: latestReport(ctx, r.id, null, "index") })).filter((r) => r.report && (!q.purpose || r.report.impact.some((i) => i.stage !== "declared")));
+    .map((r) => ({ ...r, full_name: r.full_name as string, owner: r.owner as string, description: r.description as string | null, pushed_at: r.pushed_at as string | null, report: latestReport(ctx, r.id, null, "index") })).filter((r) => r.report && (!q.purpose || purposeful(r.report)));
 }
 
 export function forgetProfile(ctx: Ctx, login: string) {

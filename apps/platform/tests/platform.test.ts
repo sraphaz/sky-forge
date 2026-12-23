@@ -7,7 +7,8 @@ import { SandboxProvider } from "../src/server/billing.ts";
 import { open, seal } from "../src/server/crypto.ts";
 import { Db } from "../src/server/db.ts";
 import { GitHubClient, RateLimited, parseTarget } from "../src/server/github.ts";
-import { indexProfile, profile, ranking } from "../src/server/portfolio.ts";
+import { AppError } from "../src/server/errors.ts";
+import { indexProfile, indexRepository, profile, ranking, revalidate } from "../src/server/portfolio.ts";
 import { cancelRun, dispute, getRun, history, latestReport, publishRun, quote, reportOf, resolveDispute, retention, runSchedules, schedule, startDeep, startIndex } from "../src/server/runs.ts";
 import { ROOT, orderOf, pay, setup } from "./helpers.ts";
 
@@ -322,4 +323,34 @@ test("cliente GitHub: ETag, limite de consultas, token mínimo e nada privado em
   assert.deepEqual([h.contributors, h.issues], [[], undefined], "sem permissão de issues a análise continua");
   mode = "limit";
   await assert.rejects(gh.user("bia"), (e) => e instanceof RateLimited && e.waitMs > 60_000);
+});
+test("cobrança: reabrir o mesmo pagamento e evento atrasado de pedido antigo", async () => {
+  const s = await claimed(); const { acc } = s.people["demo-ana"]!, b = s.ctx.billing;
+  const first = await b.checkout(acc, { kind: "subscription", plan: "builder" });
+  assert.equal(await b.checkout(acc, { kind: "subscription", plan: "builder" }), first, "mesmo pedido, não um segundo");
+  pay(s.ctx, orderOf(first)); pay(s.ctx, orderOf(first), "subscription.canceled");
+  const second = orderOf(await b.checkout(acc, { kind: "subscription", plan: "builder" })); assert.notEqual(second, orderOf(first)); pay(s.ctx, second);
+  assert.equal(b.balance(acc), 60);
+  pay(s.ctx, orderOf(first), "payment.refunded"); pay(s.ctx, orderOf(first), "subscription.canceled");
+  assert.equal(b.balance(acc), 60, "créditos novos intactos"); assert.equal(b.plan(acc).id, "builder");
+});
+test("privacidade: repositório que deixa de ser público sai do ar ao atualizar e na conferência periódica", async () => {
+  const s = await claimed(), id = s.repoId("demo-ana/horta-do-bairro"), { db } = s.ctx;
+  const visible = () => db.get("SELECT is_private FROM repositories WHERE id = ?", id)!.is_private === 0 && !!db.get("SELECT 1 FROM assessments WHERE repository_id = ? AND account_id IS NULL", id);
+  assert.ok(visible());
+  const repos = s.gh.repos.bind(s.gh), repo = s.gh.repo.bind(s.gh);
+  s.gh.repos = async (l) => (await repos(l)).filter((r) => r.fullName !== "demo-ana/horta-do-bairro");
+  db.run("UPDATE portfolios SET synced_at = '2020-01-01T00:00:00Z'"); await indexProfile(s.ctx, "demo-ana", null);
+  assert.ok(!visible()); assert.ok(!db.get("SELECT 1 FROM ranking_entries WHERE repository_id = ?", id));
+  s.gh.repos = repos; db.run("UPDATE portfolios SET synced_at = '2020-01-01T00:00:00Z'"); await indexProfile(s.ctx, "demo-ana", null); await s.worker.drain(); assert.ok(visible(), "voltou a ser público");
+  s.gh.repo = async (f) => { if (f === "demo-ana/horta-do-bairro") throw new AppError(404, "github_not_found", "", ""); return repo(f); };
+  db.run("UPDATE repositories SET synced_at = '2020-01-01T00:00:00Z' WHERE id = ?", id); assert.equal(await revalidate(s.ctx), 1); assert.ok(!visible());
+});
+test("busca: repositório de organização e nova tentativa depois de falha", async () => {
+  const s = setup(); const name = await indexRepository(s.ctx, "demo-ana/horta-do-bairro", null); await s.worker.drain();
+  assert.equal(name, "demo-ana/horta-do-bairro"); assert.ok(s.ctx.db.get("SELECT 1 FROM assessment_runs WHERE state = 'succeeded'"));
+  await indexProfile(s.ctx, "demo-bia", null); await s.worker.drain();
+  const run = s.ctx.db.get("SELECT u.id FROM assessment_runs u JOIN assessments a ON a.id = u.assessment_id JOIN repositories r ON r.id = a.repository_id WHERE r.owner = 'demo-bia' LIMIT 1")!;
+  s.ctx.db.run("UPDATE assessment_runs SET state = 'failed', finished_at = '2020-01-01T00:00:00Z' WHERE id = ?", run.id);
+  await indexProfile(s.ctx, "demo-bia", null); assert.ok(s.ctx.db.get("SELECT 1 FROM assessment_runs WHERE state = 'queued'"));
 });

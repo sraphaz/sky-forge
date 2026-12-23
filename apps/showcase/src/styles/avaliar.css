@@ -75,3 +75,10 @@
 #j-open .next { list-style: none; padding: 0; margin-top: .8rem; } #j-open .next li { padding-left: 0; }
 @media (max-width: 900px) { .j-top { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 480px) { .with-box .search { flex-direction: column; align-items: stretch; } }
+#rm-form { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; margin: 1.2rem 0; } #rm-form fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; } #rm-form legend { padding: 0; margin-bottom: .45rem; color: var(--text2); font-size: .92rem; }
+#rm-form label { position: relative; } #rm-form input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } #rm-form span { display: block; padding: .5rem .85rem; border: 1px solid var(--line); border-radius: 9px; font-size: .92rem; color: var(--text2); }
+#rm-form input:checked + span { background: var(--bg2); color: var(--text); border-color: var(--acc2); box-shadow: inset 0 -2px var(--acc2); } #rm-form input:focus-visible + span { outline: 3px solid var(--acc2); outline-offset: 2px; }
+.rm-paper { padding: 1rem 1.4rem 1.4rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg1); } .rm-user { margin: 0 0 1rem; font-size: .86rem; color: var(--text3); overflow-wrap: anywhere; } #rm-view > * + * { margin-top: 1rem; } #rm-view svg { max-width: 100%; height: auto; display: block; } .rm-card { width: 260px; max-width: 100%; }
+#rm-view h3 { margin-bottom: 0; padding-bottom: .4rem; border-bottom: 1px solid var(--line); font-size: 1.2rem; } #rm-view ul { margin: .8rem 0 0; padding-left: 1.2rem; line-height: 1.6; }
+.rm-steps { padding: 0; margin: 1.4rem 0; list-style: none; } .rm-steps li + li { margin-top: 1rem; } .rm-steps .fine { max-width: 40rem; } #rm-add.off { opacity: .45; cursor: not-allowed; }
+.rm-more { border-block: 1px solid var(--line); } .rm-more summary { padding: .8rem 0; } .rm-more pre { max-width: 100%; overflow: auto; margin: 0 0 1rem; padding: 1rem; border-radius: 10px; background: #171b1d; color: #edf0ec; font: .86rem/1.55 var(--mono); }
