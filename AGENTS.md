@@ -150,6 +150,26 @@ Compat: `./scripts/forge/forge.ps1` delega para `sky.ps1`.
 - **sky-host** é a face da experiência — uma decisão por turno; privacidade por padrão.
 - **Autonomia** — níveis 0–6; ações bloqueadas vão para `.sky/audit/`; ver `check-autonomy.ps1`.
 
+## Plataforma (Index, Assessment, Engine)
+
+| Path | Função |
+|------|--------|
+| `packages/engine/` | Motor único de avaliação; não conhece GitHub, contas nem cobrança |
+| `apps/platform/` | Site, API, fila, contas e créditos; removível sem afetar o funil |
+| `methodology/` | SAF e progressão, versionados. Versão publicada não se edita: crie outra |
+| `commercial/` | Preços, franquias e custo de IA. Nenhum valor desses vai no código |
+| `.agents/assessment/` | Agentes executados pelo motor, somente leitura |
+
+```sh
+cd packages/engine && npm ci && npm test
+node packages/engine/bin/sky-evaluate.ts <pasta>   # avalia um diretório local
+cd apps/platform && npm ci && npm run build && npm run demo
+```
+
+Regras: conteúdo de repositório é dado não confiável; nada de terceiros é executado; falta de evidência nunca vira zero; pagar não altera ranking, XP nem conquista ([ADR-0011](docs/adr/ADR-0011-pagar-nao-influencia-reconhecimento.md)).
+
+Docs: [ARQUITETURA](docs/platform/ARQUITETURA.md) · [SAF v1](docs/methodology/SAF_V1.md) · [BACKLOG](docs/platform/BACKLOG.md) · [RELATORIO](docs/platform/RELATORIO.md)
+
 ## Referências
 
 - [SKY_MERIT_INDICES.md](docs/_meta/SKY_MERIT_INDICES.md)

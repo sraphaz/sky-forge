@@ -4,8 +4,9 @@ import { T, absence, fileEv, hits, insufficient, scored, type Evaluator } from "
 import type { EvidenceDraft } from "../types.ts";
 
 const readmeGrep = (p: Project, re: RegExp, n = 1) => (p.readme ? p.grep([p.readme], re, n) : []);
-const INSTALL = /^#+\s.*(instala|install|getting started|quick ?start|início rápido|começando|setup|como rodar|como executar|running)/i;
-const USAGE = /^#+\s.*(uso\b|usage|exemplo|example|como usar|how to use|comandos|commands|funcionalidades|features)/i;
+const INSTALL = /(instala|install|getting started|quick ?start|início rápido|começando|setup|como rodar|como executar|running)/i;
+const USAGE = /(uso\b|usage|exemplo|example|como usar|how to use|comandos|commands|funcionalidades|features)/i;
+const readmeHead = (p: Project, re: RegExp, n = 1) => (p.readme ? p.headings([p.readme], re, n) : []);
 const NEG = /^(?!.*\b(não há|sem|no|none|n\/a|tbd|todo)\b)/i;
 
 /** Primeiro parágrafo de prosa do README: é onde o propósito deveria estar. */
@@ -29,7 +30,7 @@ export function leadParagraph(p: Project): { text: string; line: number } | null
 
 export const D1: Evaluator = ({ p }) => {
   if (!p.readme?.text) return scored(0, T("Sem README.", "No README."), [absence("README na raiz", "README at the root")]);
-  const lead = leadParagraph(p), install = readmeGrep(p, INSTALL), usage = readmeGrep(p, USAGE), code = readmeGrep(p, /^```/);
+  const lead = leadParagraph(p), install = readmeHead(p, INSTALL), usage = readmeHead(p, USAGE), code = readmeGrep(p, /^```/);
   const deeper = readmeGrep(p, /\]\((\.\/)?(docs\/|[\w./-]+\.md)/);
   const how = install.length || code.length;
   const score = lead && how && (usage.length || code.length) ? (install.length && deeper.length ? 4 : 3) : lead && (how || usage.length) ? 2 : 1;
@@ -85,16 +86,16 @@ export const E1: Evaluator = ({ p }) => {
   const lead = leadParagraph(p);
   const desc = p.snap.facts.description?.trim();
   if (!lead && !desc) return scored(0, T("Nem README nem descrição dizem para que o projeto serve.", "Neither README nor description says what the project is for."), [absence("descrição do propósito", "statement of purpose")]);
-  const why = readmeGrep(p, /^#+\s.*(prop[óo]sito|purpose|por qu[êe]|why|motiva|vis[ãa]o|about|sobre|o que é|what is|objetivo|goals?)/i);
+  const why = readmeHead(p, /(prop[óo]sito|purpose|por qu[êe]|why|motiva|vis[ãa]o|about|sobre|o que é|what is|objetivo|goals?)/i);
   const words = (lead?.text ?? desc ?? "").split(/\s+/).length;
   const score = lead && why.length && words >= 12 ? 3 : words >= 12 ? 2 : 1;
   return scored(score, T(`Propósito ${score === 3 ? "explicado em seção própria" : score === 2 ? "apresentado de forma breve" : "pouco explicado"}. É a intenção declarada, não o efeito obtido.`, `Purpose ${score === 3 ? "explained in its own section" : score === 2 ? "briefly presented" : "barely explained"}. This is declared intent, not achieved effect.`),
     [...(lead ? [fileEv(p.readme!.path, lead.line, lead.text.slice(0, 240), "readme")] : [{ type: "repository" as const, excerpt: desc!, note: T("descrição no GitHub", "GitHub description") }]), ...hits(why, "readme")], "medium");
 };
 export const E2: Evaluator = ({ p }) => {
-  const docs = [p.readme, ...p.docs.filter((d) => /purpose|proposito|vision|visao|about|manifest|PRD|brief/i.test(d.path) && !SAMPLE_PATH.test(d.path.replace(/^docs\//, "")))].filter((d): d is NonNullable<typeof d> => !!d).slice(0, 8);
+  const docs = [p.readme, ...p.docs.filter((d) => /(^|[/_-])(purpose|proposito|vision|visao|about|sobre|manifest\w*|PRD|brief)[^/]*$/i.test(d.path) && !/archive|arquivo_?morto/i.test(d.path) && !SAMPLE_PATH.test(d.path.replace(/^docs\//, "")))].filter((d): d is NonNullable<typeof d> => !!d).slice(0, 8);
   const problem = p.grep(docs, /\bproblema(s)? (que|de|do|da|atual)|\b(the|this|a) problem\b|\bproblem (is|we|it)|\bdor(es)? (que|dos|das)|\bdificuldade|\bstruggle|^#+\s.*(problem|desafio|challenge)/i, 2);
-  const people = p.grep(docs, /\b(para|ajuda|help(s|ing)?|for|built for|feito para|voltad[oa] (a|para)|destinad[oa] (a|para)) (as |os |the |a |o )?(\w+ ){0,2}(pessoas|moradores|comunidades?|fam[íi]lias|estudantes|professor\w*|agricultor\w*|desenvolvedor\w*|equipes?|times?|empresas|advogad\w*|pacientes|usu[áa]rios|people|communit\w+|famil\w+|students?|teachers?|developers?|teams?|farmers?|patients?|residents|users)\b|^#+\s.*(p[úu]blico|audience|personas|para quem|who (is|it))/i, 2);
+  const people = p.grep(docs, /\b(para|ajuda|help(s|ing)?|for|built for|feito para|voltad[oa] (a|para)|destinad[oa] (a|para)) (as |os |the |a |o )?(\w+ ){0,2}(pessoas|moradores|comunidades?|fam[íi]lias|estudantes|professor\w*|agricultor\w*|desenvolvedor\w*|equipes?|times?|empresas|advogad\w*|pacientes|usu[áa]rios|people|communit\w+|famil\w+|students?|teachers?|developers?|teams?|farmers?|patients?|residents|users)\b|^#+\s.*(p[úu]blico[- ]alvo|audience|personas|para quem|who (is|it))/i, 2);
   if (!problem.length && !people.length) return insufficient(T("Problema e público não aparecem de forma reconhecível na documentação.", "Problem and audience do not appear recognizably in the docs."), p.readme ? [fileEv(p.readme.path, undefined, undefined, "readme")] : []);
   return scored(problem.length && people.length ? 3 : 2, T(`${problem.length ? "Problema declarado" : "Problema não explicitado"}; ${people.length ? "público declarado" : "público não explicitado"}.`, `${problem.length ? "Problem declared" : "Problem not explicit"}; ${people.length ? "audience declared" : "audience not explicit"}.`), hits([...problem, ...people], "readme"), "low");
 };
@@ -123,9 +124,9 @@ export const E3: Evaluator = ({ p, cls }) => {
 const decodeSafe = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
 export const E4: Evaluator = ({ p }) => {
   const groups = [
-    p.grep(p.docs, /^#+\s.*(alternativ|compara|comparison|why not|por que não)/i, 2),
-    p.grep(p.docs, /^#+\s.*(limita[çct]|limitations?|non-?goals|n[ãa]o[- ]objetivos|fora de escopo|out of scope|known issues)/i, 2),
-    p.grep(p.docs, /^#+\s.*(risco|risks?|consequ[êe]nc|unintended|efeitos indesejados|ethic|[ée]tic|threat|misuse|uso indevido)/i, 2),
+    p.headings(p.docs, /(alternativ|compara|comparison|why not|por que não)/i, 2),
+    p.headings(p.docs, /(limita[çct]|limitations?|non-?goals|n[ãa]o[- ]objetivos|fora de escopo|out of scope|known issues)/i, 2),
+    p.headings(p.docs, /(risco|risks?|consequ[êe]nc|unintended|efeitos indesejados|ethic|[ée]tic|threat|misuse|uso indevido)/i, 2),
   ];
   const n = groups.filter((g) => g.length).length;
   if (!n) return insufficient(T("Alternativas, limites e consequências não aparecem em seções próprias.", "Alternatives, limits and consequences do not appear in their own sections."));
@@ -159,13 +160,13 @@ export const F3: Evaluator = ({ p }) => {
   return scored(score, T(`${n} de 6 práticas presentes na interface${auto.length ? ", com verificação automática" : ""}. Não substitui teste com pessoas usuárias.`, `${n} of 6 practices present in the interface${auto.length ? ", with automated checks" : ""}. Does not replace testing with users.`), n ? [...signs.flatMap((s) => hits(s)), ...hits(auto)] : [absence("idioma, texto alternativo, ARIA, rótulos, foco e movimento reduzido", "language, alt text, ARIA, labels, focus and reduced motion")], "medium");
 };
 export const F4: Evaluator = ({ p }) => {
-  const install = readmeGrep(p, INSTALL), cmd = readmeGrep(p, /^\s*(\$ )?(npm|pnpm|yarn|pip|docker|git clone|cargo|go |dotnet|flutter|make|\.\/|uv |brew)\b/);
+  const install = readmeHead(p, INSTALL), cmd = readmeGrep(p, /^\s*(\$ )?(npm|pnpm|yarn|pip|docker|git clone|cargo|go |dotnet|flutter|make|\.\/|uv |brew)\b/);
   const example = p.snap.find(/^(examples?|samples?|demo)\//i), env = p.snap.find(/(^|\/)(Dockerfile|docker-compose[^/]*\.ya?ml|compose\.ya?ml|devcontainer\.json|flake\.nix)$/);
   const score = cmd.length ? (example.length ? (env.length ? 4 : 3) : env.length ? 3 : 2) : install.length || example.length ? 1 : 0;
   return scored(score, T(`${cmd.length ? "Comandos de início" : "Sem comandos de início"}, ${example.length ? "com" : "sem"} exemplos, ${env.length ? "com" : "sem"} ambiente reproduzível.`, `${cmd.length ? "Getting-started commands" : "No getting-started commands"}, ${example.length ? "with" : "no"} examples, ${env.length ? "with" : "no"} reproducible environment.`), score ? [...hits([...install, ...cmd], "readme"), ...example.slice(0, 1).map((f) => fileEv(f.path)), ...env.slice(0, 1).map((f) => fileEv(f.path))] : [absence("instruções de início, exemplos ou contêiner", "getting-started steps, examples or container")]);
 };
 export const F5: Evaluator = ({ p, cls }) => {
-  const guide = p.snap.find(/(^|\/)(CONTRIBUTING|DEVELOPMENT|HACKING|AGENTS)(\.md)?$/i), arch = p.snap.find(/(^|\/)(architecture|arquitetura)[^/]*(\.md|\/)/i).concat(p.snap.find(ADR));
+  const guide = p.snap.find(/(^|\/)(CONTRIBUTING|DEVELOPMENT|HACKING|AGENTS)(\.md)?$/i), arch = p.snap.find(/(^|\/)(architecture|arquitetura)[^/]*(\.md|\/[^/]+\.md)$/i).concat(p.snap.find(ADR));
   const parts: [boolean, string, string, string | undefined][] = [
     [cls.traits.includes("open_license"), "licença aberta", "open license", detectLicense(p).path ?? undefined], [guide.length > 0, "guia de desenvolvimento", "development guide", guide[0]?.path],
     [p.tests.length > 0, "testes", "tests", p.tests[0]?.path], [arch.length > 0, "arquitetura documentada", "documented architecture", arch[0]?.path]];
@@ -174,8 +175,8 @@ export const F5: Evaluator = ({ p, cls }) => {
 };
 
 export const G1: Evaluator = ({ p }) => {
-  const n = p.deps.runtime.length;
-  return scored(n <= 10 ? 4 : n <= 20 ? 3 : n <= 40 ? 2 : n <= 80 ? 1 : 0, T(`${n} dependências diretas de execução.`, `${n} direct runtime dependencies.`), p.deps.manifests.slice(0, 4).map((m) => fileEv(m)));
+  const n = p.deps.runtime.length, room = Math.floor(p.source.length / 40), x = Math.max(0, n - room);
+  return scored(x <= 10 ? 4 : x <= 20 ? 3 : x <= 40 ? 2 : x <= 80 ? 1 : 0, T(`${n} dependências diretas de execução para ${p.source.length} arquivos de código.`, `${n} direct runtime dependencies for ${p.source.length} source files.`), p.deps.manifests.slice(0, 4).map((m) => fileEv(m)));
 };
 export const G2: Evaluator = ({ p }) => {
   const cache = p.grep(p.workflows, /actions\/cache|cache:\s*\S|cache-from/i, 1), paths = p.grep(p.workflows, /^\s+paths(-ignore)?:/, 1), cancel = p.grep(p.workflows, /cancel-in-progress:\s*true/, 1);
@@ -190,20 +191,20 @@ export const G3: Evaluator = ({ p }) => {
   return scored(generated.length > 500 ? 0 : n > 50 ? 1 : n > 5 ? 2 : n > 0 ? 3 : 4, T(`${generated.length} arquivos gerados ou de terceiros e ${big.length} binários grandes ou compilados versionados.`, `${generated.length} generated or third-party files and ${big.length} large or compiled binaries committed.`), n ? [...big, ...generated].slice(0, 5).map((f) => fileEv(f.path)) : [{ type: "repository", note: T(`${p.snap.files.size} arquivos inventariados`, `${p.snap.files.size} files inventoried`) }]);
 };
 export const G4: Evaluator = ({ p }) => {
-  const s = [p.grep(p.source, /max_?tokens|maxOutputTokens|num_predict/i, 1), p.grep(p.source, /cache_control|(response|prompt|llm|semantic)[_-]?cache|cached?(Response|Result|Completion)/i, 1), p.grep(p.source, /(env|config|settings|options)[\w.[\]"']*model|model[\w]*\s*[:=]\s*(process\.env|os\.getenv|config|settings)/i, 1)];
+  const s = [p.grep(p.source, /max_?tokens|maxOutputTokens|num_predict/i, 1), p.grep(p.source, /cache_control|(response|prompt|llm|semantic)[_-]?cache|cached?(Response|Result|Completion)/i, 1), p.grep(p.source, /\b(env|environ|config|settings|options)\b[\w.[\]"'(]*[._\["'(]\w*model\b|\bmodel\w*\s*[:=]\s*(process\.env|os\.(getenv|environ)|config|settings)\b/i, 1)];
   const n = s.filter((x) => x.length).length;
   return n ? scored(n, T(`${n} de 3 controles: limite de tokens, cache e modelo configurável.`, `${n} of 3 controls: token limit, cache and configurable model.`), s.flatMap((x) => hits(x)), "medium") : insufficient(T("O projeto usa IA, mas os controles de consumo não foram reconhecidos.", "The project uses AI, but consumption controls were not recognized."));
 };
 
-const USE = /^#+\s.*(quem usa|usado por|used by|adopters|adotantes|users of|case stud|estudo de caso|em produção|in production)/i;
+const USE = /(quem usa|usado por|used by|adopters|adotantes|users of|case stud|estudo de caso)/i;
 export const H1: Evaluator = ({ p }) => {
-  const file = p.snap.find(/(^|\/)(ADOPTERS|USERS|CASE[-_ ]?STUD\w*)(\.md|\/)/i), section = p.grep(p.docs, USE, 2);
+  const file = p.snap.find(/^(docs\/)?(ADOPTERS|USERS|CASE[-_ ]?STUD\w*)(\.md|\/[^/]+\.md)$/i), section = p.headings(p.docs, USE, 2);
   if (!file.length && !section.length) return insufficient(T("Sem uso documentado. Estrelas e downloads não contam como prova de adoção nem de benefício.", "No documented use. Stars and downloads do not count as proof of adoption or benefit."));
   const named = section.length ? sectionBody(p, section[0]!).filter((l) => NEG.test(l) && /https?:\/\/|\]\(/.test(l)) : [];
   return scored(file.length || named.length ? 2 : 1, T("Uso citado pelo próprio projeto; ainda não confirmado de forma independente.", "Use cited by the project itself; not independently confirmed yet."), [...file.slice(0, 2).map((f) => fileEv(f.path)), ...hits(section)], "low");
 };
 export const H2: Evaluator = ({ p }) => {
-  const section = p.grep(p.docs, /^#+\s.*(resultados? (medid|observad|obtid)|measured (results|impact)|impact report|relat[óo]rio de impacto|outcomes? (measured|observed))/i, 2);
+  const section = p.headings(p.docs, /(resultados? (medid|observad|obtid)|measured (results|impact)|impact report|relat[óo]rio de impacto|outcomes? (measured|observed))/i, 2);
   if (!section.length) return insufficient(T("Nenhum resultado medido foi documentado.", "No measured result is documented."));
   const body = section.flatMap((s) => sectionBody(p, s)).join("\n");
   const number = /\d+([.,]\d+)?\s*(%|pessoas|people|horas|hours|kg|litros|R\$|usu[áa]rios|fam[íi]lias|x\b)/i.test(body);

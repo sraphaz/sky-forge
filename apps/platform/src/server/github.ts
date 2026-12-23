@@ -43,6 +43,7 @@ export class GitHubClient implements GitHubSource {
       throw new RateLimited(after || Math.max(60_000, reset - Date.now() || 0));
     }
     if (res.status === 404 || res.status === 451) throw new AppError(404, "github_not_found", "O GitHub não encontrou esse perfil ou repositório.", "GitHub could not find that profile or repository.");
+    if (res.status === 403 || res.status === 401) throw new AppError(403, "github_denied", "O GitHub negou o acesso a esse recurso.", "GitHub denied access to that resource.");
     if (!res.ok && res.status !== 304 && res.status !== 409) throw new AppError(502, "github_error", `O GitHub respondeu com erro ${res.status}. Tente de novo em alguns minutos.`, `GitHub returned error ${res.status}. Try again in a few minutes.`);
     return res;
   }
@@ -83,6 +84,7 @@ export class GitHubClient implements GitHubSource {
     const people = await this.#json(`/repos/${fullName}/contributors?per_page=100`, auth);
     h.contributors = (Array.isArray(people) ? people : []).map((c: Json) => ({ login: c.login, contributions: c.contributions, bot: c.type === "Bot" || /\[bot\]$/.test(c.login ?? "") }));
     if (!deep) return h;
+    try {
     h.releases = (await this.#json(`/repos/${fullName}/releases?per_page=20`, auth)).map((r: Json) => ({ tag: String(r.tag_name).slice(0, 60), publishedAt: r.published_at, url: r.html_url }));
     const items: Json[] = await this.#json(`/repos/${fullName}/issues?state=all&per_page=100`, auth);
     const inside = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
@@ -90,6 +92,10 @@ export class GitHubClient implements GitHubSource {
     const issues = items.filter((i) => !i.pull_request), pulls = items.filter((i) => i.pull_request);
     h.issues = { open: issues.filter((i) => i.state === "open").length, closed: issues.filter((i) => i.state === "closed").length, externalAuthors: outside(issues), url: `https://github.com/${fullName}/issues?q=is%3Aissue` };
     h.pulls = { open: pulls.filter((i) => i.state === "open").length, merged: pulls.filter((i) => i.pull_request.merged_at).length, closedUnmerged: pulls.filter((i) => i.state === "closed" && !i.pull_request.merged_at).length, externalAuthors: outside(pulls), url: `https://github.com/${fullName}/pulls` };
+    } catch (e) {
+      // Sem permissão para issues ou pull requests: o que faltar vira evidência insuficiente, não falha.
+      if (e instanceof RateLimited || !(e instanceof AppError) || e.status !== 403) throw e;
+    }
     return h;
   }
   async external(login: string): Promise<ExternalWork[]> {

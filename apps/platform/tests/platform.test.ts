@@ -317,6 +317,9 @@ test("cliente GitHub: ETag, limite de consultas, token mínimo e nada privado em
   assert.deepEqual(JSON.parse(String(seen[2]!.init.body)), { repository_ids: [42], permissions: { contents: "read", metadata: "read" } });
   await gh.head("ana/privado", "main", "ghs_x");
   assert.equal(db.get<{ n: number }>("SELECT COUNT(*) AS n FROM http_cache WHERE url LIKE '%privado%'")!.n, 0);
+  const denied = new GitHubClient(db, {}, (async (url: string) => url.includes("/issues") ? new Response("{}", { status: 403 }) : Response.json([])) as unknown as typeof fetch);
+  const h = await denied.history("ana/privado", true, "ghs_x");
+  assert.deepEqual([h.contributors, h.issues], [[], undefined], "sem permissão de issues a análise continua");
   mode = "limit";
   await assert.rejects(gh.user("bia"), (e) => e instanceof RateLimited && e.waitMs > 60_000);
 });

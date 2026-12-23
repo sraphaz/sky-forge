@@ -213,8 +213,8 @@ criteria:
     effort: S
     name: { pt: "Gestão de segredos", en: "Secret management" }
     rubric:
-      pt: ["Credencial exposta no repositório", "Arquivo de ambiente versionado", "Sem exposição, sem proteção declarada", "Sem exposição, com exclusão declarada", "Exclusão declarada e varredura automática"]
-      en: ["Credential exposed in the repository", "Environment file committed", "No exposure, no declared protection", "No exposure, exclusion declared", "Exclusion declared and automated scanning"]
+      pt: ["Credencial exposta no repositório", "Arquivo de ambiente versionado", "Sem exposição e sem proteção declarada, ou valor a confirmar em teste", "Sem exposição, com exclusão declarada", "Exclusão declarada e varredura automática"]
+      en: ["Credential exposed in the repository", "Environment file committed", "No exposure and no declared protection, or a test value to confirm", "No exposure, exclusion declared", "Exclusion declared and automated scanning"]
     recommendation: { pt: "Revogue a credencial exposta, remova-a do histórico e automatize a varredura.", en: "Revoke the exposed credential, purge it from history and automate scanning." }
   - id: C2
     dimension: C
@@ -469,7 +469,7 @@ criteria:
     depth: index
     method: deterministic
     agent: autonomy-analyst
-    requires: files
+    requires: source
     effort: S
     name: { pt: "Facilidade de adoção", en: "Ease of adoption" }
     rubric:
@@ -501,8 +501,8 @@ criteria:
     effort: M
     name: { pt: "Enxutez das dependências", en: "Dependency leanness" }
     rubric:
-      pt: ["Mais de 80 dependências diretas", "De 41 a 80", "De 21 a 40", "De 11 a 20", "Até 10"]
-      en: ["More than 80 direct dependencies", "41 to 80", "21 to 40", "11 to 20", "Up to 10"]
+      pt: ["Mais de 80 dependências diretas, descontada uma a cada 40 arquivos", "De 41 a 80", "De 21 a 40", "De 11 a 20", "Até 10"]
+      en: ["More than 80 direct dependencies, minus one per 40 files", "41 to 80", "21 to 40", "11 to 20", "Up to 10"]
     recommendation: { pt: "Remova dependências sem uso ou substituíveis por recursos da plataforma.", en: "Remove dependencies that are unused or replaceable by platform features." }
   - id: G2
     dimension: G

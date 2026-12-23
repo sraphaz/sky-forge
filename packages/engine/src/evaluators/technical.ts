@@ -1,5 +1,5 @@
 import { posix } from "node:path";
-import { SAMPLE_PATH } from "../project.ts";
+import { SAMPLE_PATH, TEST_PATH } from "../project.ts";
 import { T, absence, fileEv, hits, insufficient, notApplicable, scored, type Evaluator } from "./support.ts";
 
 const ASSERT = /\b(assert\w*|expect|should|verify|require\.\w+|XCTAssert\w*|Assert\.\w+|Should\s+-?Be)\b/;
@@ -187,9 +187,9 @@ export const B3: Evaluator = ({ p }) => {
 export const B4: Evaluator = ({ p }) => {
   const doc = p.snap.find(/(^|\/)(architecture|arquitetura|arch)[^/]*(\.md|\/[^/]+\.md)$/i);
   const diagram = [...p.grep(p.docs, /^```(mermaid|plantuml|c4)/, 2).map((h) => fileEv(h.path, h.line)), ...p.snap.find(/\.(c4|puml|drawio|dsl)$|(arch|c4|context|container)[^/]*\.(svg|png)$/i).slice(0, 2).map((f) => fileEv(f.path))];
-  const section = p.readme ? p.grep([p.readme], /^#+\s.*(arquitetura|architecture|estrutura|structure|how it works|como funciona)/i, 1) : [];
+  const section = p.readme ? p.headings([p.readme], /(arquitetura|architecture|estrutura|structure|how it works|como funciona)/i, 1) : [];
   const score = doc.length ? (diagram.length ? 4 : 3) : section.length || diagram.length ? 2 : 0;
-  return scored(score, T(`${doc.length ? "Documento de arquitetura" : section.length ? "Seção de estrutura no README" : "Sem descrição da arquitetura"}${diagram.length ? ", com diagrama" : ""}.`, `${doc.length ? "Architecture document" : section.length ? "Structure section in the README" : "No architecture description"}${diagram.length ? ", with a diagram" : ""}.`),
+  return scored(score, T(`${doc.length ? "Documento de arquitetura" : section.length ? "Seção de estrutura no README" : diagram.length ? "Só diagramas, sem texto que os explique" : "Sem descrição da arquitetura"}${diagram.length && (doc.length || section.length) ? ", com diagrama" : ""}.`, `${doc.length ? "Architecture document" : section.length ? "Structure section in the README" : diagram.length ? "Diagrams only, with no text explaining them" : "No architecture description"}${diagram.length && (doc.length || section.length) ? ", with a diagram" : ""}.`),
     score ? [...doc.slice(0, 2).map((f) => fileEv(f.path)), ...hits(section, "readme"), ...diagram] : [absence("documento, seção ou diagrama de arquitetura", "architecture document, section or diagram")], "medium");
 };
 
@@ -198,7 +198,7 @@ export const B5: Evaluator = ({ p }) => {
   const example = p.snap.find(/(^|\/)(\.env\.(example|sample|template)|appsettings\.json|config\.example\.[a-z]+)$/i);
   const container = p.snap.find(/(^|\/)(Dockerfile[^/]*|docker-compose[^/]*\.ya?ml|compose\.ya?ml|devcontainer\.json|flake\.nix)$/);
   const documented = p.grep(p.docs, /environment variable|vari[áa]ve(l|is) de ambiente|\.env\b/i, 1);
-  const hard = p.grep(p.source.filter((f) => !SAMPLE_PATH.test(f.path)), /["'](https?:\/\/(\d{1,3}\.){3}\d{1,3}|[A-Z]:\\\\Users)/, 2);
+  const hard = p.grep(p.source.filter((f) => !SAMPLE_PATH.test(f.path)), /["'](https?:\/\/(?!127\.|0\.0\.0\.0|10\.0\.2\.2)(\d{1,3}\.){3}\d{1,3}|[A-Z]:\\\\Users)/, 2);
   const external = envUse.length + example.length > 0;
   const base = external ? (example.length || documented.length ? (container.length ? 4 : 3) : 2) : container.length ? 2 : 1;
   const score = hard.length ? Math.min(base, external ? 2 : 0) : base;
@@ -217,16 +217,21 @@ export function redactSecrets(text: string): string {
 }
 
 export const C1: Evaluator = ({ p }) => {
-  const found: { path: string; line: number; kind: string }[] = [];
+  const all: { path: string; line: number; kind: string }[] = [];
   for (const f of p.snap.own) {
-    if (f.text == null || SAMPLE_PATH.test(f.path) || /(^|\/)(tests?|__tests__)\//.test(f.path)) continue;
-    p.snap.lines(f.path).forEach((l, i) => { if (l.length < 4000) for (const [kind, re] of SECRET) if (re.test(l)) found.push({ path: f.path, line: i + 1, kind }); });
+    if (f.text == null) continue;
+    p.snap.lines(f.path).forEach((l, i) => { if (l.length < 4000 && !/EXAMPLE|xxxx|\.\.\./i.test(l)) for (const [kind, re] of SECRET) if (re.test(l)) all.push({ path: f.path, line: i + 1, kind }); });
   }
+  // Em teste ou exemplo costuma ser valor fictício: pede conferência, não é tratado como exposição.
+  const inSample = (path: string) => SAMPLE_PATH.test(path) || TEST_PATH.test(path);
+  const found = all.filter((s) => !inSample(s.path)), sample = all.filter((s) => inSample(s.path));
   // O valor nunca é copiado para a evidência: só o tipo e o local.
   if (found.length) return scored(0, T(`${found.length} credencial(is) com formato conhecido no código. Pode haver falso positivo; trate como exposta até confirmar.`, `${found.length} credential(s) in a known format in the code. May be a false positive; treat as exposed until confirmed.`),
     found.map((s) => ({ ...fileEv(s.path, s.line), note: T(`formato de ${s.kind}; valor omitido`, `${s.kind} format; value omitted`) })));
   const env = p.snap.own.filter((f) => /(^|\/)\.env(\.(local|production|development|staging))?$/.test(f.path) && /=\s*\S/.test(f.text ?? ""));
   if (env.length) return scored(1, T("Arquivo de ambiente com valores versionado.", "Environment file with values committed."), env.map((f) => fileEv(f.path)));
+  if (sample.length) return scored(2, T(`${sample.length} valor(es) com formato de credencial em testes ou exemplos. Confirme que são fictícios.`, `${sample.length} value(s) in a credential format in tests or samples. Confirm they are fictional.`),
+    sample.map((s) => ({ ...fileEv(s.path, s.line), note: T(`formato de ${s.kind}; valor omitido`, `${s.kind} format; value omitted`) })), "low");
   const ignore = p.grep(p.snap.find(/(^|\/)\.gitignore$/), /^\/?\*?\*?\/?\.env/, 1);
   const scan = [...p.snap.find(/(^|\/)\.gitleaks\.toml$|(^|\/)\.secrets\.baseline$/).map((f) => fileEv(f.path)), ...hits(p.grep(p.workflows, /gitleaks|trufflehog|detect-secrets/i, 1), "pipeline")];
   return scored(scan.length && ignore.length ? 4 : ignore.length || scan.length ? 3 : 2, T(`Nenhuma credencial de formato conhecido no commit analisado${ignore.length ? "; arquivos de ambiente excluídos" : ""}${scan.length ? "; varredura automática" : ""}. O histórico não foi verificado.`, `No credential in a known format in the analyzed commit${ignore.length ? "; environment files excluded" : ""}${scan.length ? "; automated scanning" : ""}. History was not checked.`),
@@ -248,7 +253,7 @@ export const C3: Evaluator = ({ p }) => {
   const policy = p.snap.find(/(^|\/)SECURITY\.md$/i);
   const auto = [...p.snap.find(/^\.github\/(dependabot\.ya?ml|workflows\/codeql[^/]*\.ya?ml)$/).map((f) => fileEv(f.path)), ...hits(p.grep(p.workflows, /codeql|semgrep|trivy|snyk|gitleaks|npm audit|pip-audit/i, 1), "pipeline")];
   const threat = p.snap.find(/threat[-_ ]?model|modelo[-_ ]de[-_ ]amea/i);
-  const mention = p.readme ? p.grep([p.readme], /^#+\s.*(segurança|security)/i, 1) : [];
+  const mention = p.readme ? p.headings([p.readme], /segurança|security/i, 1) : [];
   const n = [policy.length, auto.length, threat.length].filter(Boolean).length;
   const score = n === 3 ? 4 : policy.length && auto.length ? 3 : n >= 1 ? 2 : mention.length ? 1 : 0;
   return scored(score, T(`Política: ${policy.length ? "sim" : "não"}; automação: ${auto.length ? "sim" : "não"}; modelo de ameaças: ${threat.length ? "sim" : "não"}.`, `Policy: ${policy.length ? "yes" : "no"}; automation: ${auto.length ? "yes" : "no"}; threat model: ${threat.length ? "yes" : "no"}.`),

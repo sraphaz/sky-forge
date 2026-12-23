@@ -1,0 +1,50 @@
+id: skyforge-platform
+version: "1.0.0"
+title: "Plataforma Skyforge — Index, Assessment e Engine"
+owner: solutions-architect
+status: draft
+
+intent: |
+  Avaliar realizações tecnológicas a partir de evidências rastreáveis, com uma análise
+  inicial gratuita e uma análise profunda contratável, sobre um único motor.
+
+acceptance:
+  - id: AC-1
+    when: "Uma pessoa informa um perfil público"
+    then: "Vê projetos, papéis, competências e evidências, com limites explícitos"
+    status: verified_demo
+  - id: AC-2
+    when: "Falta evidência para um critério"
+    then: "O critério fica sem nota e a cobertura diminui; nunca vira zero"
+    status: verified
+  - id: AC-3
+    when: "Alguém assina ou compra análise profunda"
+    then: "Ranking, XP e conquistas permanecem idênticos"
+    status: verified
+  - id: AC-4
+    when: "O mesmo commit é analisado de novo com a mesma metodologia"
+    then: "O resultado é reaproveitado sem cobrança"
+    status: verified
+  - id: AC-5
+    when: "Uma conta sem acesso pede um recurso privado"
+    then: "Recebe 404 em tela, exportação e API"
+    status: verified
+  - id: AC-6
+    when: "A leitura por IA é executada com modelo real"
+    then: "Custo fica abaixo do teto e a variação entre execuções é conhecida"
+    status: pending
+
+harness:
+  scripts: []
+  commands:
+    - "npm test (packages/engine)"
+    - "npm test && npm run test:e2e (apps/platform)"
+  agents: [assessment-orchestrator, evidence-consolidator, consistency-validator]
+
+links:
+  docs: [docs/platform/ARQUITETURA.md, docs/methodology/SAF_V1.md, docs/platform/BACKLOG.md]
+
+guardrails:
+  - "Não avaliar valor humano, moral ou espiritual"
+  - "Não executar código de terceiros"
+  - "Não publicar resultado privado sem autorização"

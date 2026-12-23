@@ -1,5 +1,15 @@
 # Changelog — Sky-Forge
 
+## [Não lançado] — 2026-12-23
+
+### Plataforma: Index, Assessment e motor compartilhado
+
+- **Motor** (`packages/engine`) e CLI `sky-evaluate`: avaliação por evidência, com IA opcional e teto de custo
+- **Metodologia SAF v1.0.0**, provisória: 8 dimensões e 42 critérios; convive com os Índices SKY (ADR-0008)
+- **Plataforma** (`apps/platform`): perfis, rankings, análises profundas, organizações, créditos e cobrança em sandbox, em português e inglês
+- ADRs 0008 a 0013, API documentada, CI próprio
+- Funil, CLI PowerShell, showcase e plugins sem alteração de comportamento
+
 ## [1.7.0] — 2026-07-04
 
 ### Lacunas em lote, opção recomendada e refresh sem reload
