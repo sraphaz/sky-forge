@@ -8,6 +8,9 @@ export const lenses = [
   { id: "UXD", name: "Experiência digna", weight: 15, question: "É calmo, claro e acessível para todos?", counts: "Contraste bom, uso pelo teclado, funcionar bem no celular e respeitar quem pede menos movimento.", not: "Urgência falsa, ou truques que levam ao clique errado." },
 ];
 
+/** Início da faixa: 0, 20, 40, 60 ou 80. O 100 pertence à última. */
+export const bandStart = (n: number) => Math.min(80, Math.floor(n / 20) * 20);
+
 /** Com zero ou uma evidência, a espec manda mostrar a faixa, nunca o número. */
-export const band = (n: number) => (n >= 80 ? "80 a 100" : `${Math.floor(n / 20) * 20} a ${Math.floor(n / 20) * 20 + 19}`);
+export const band = (n: number) => `${bandStart(n)} a ${bandStart(n) === 80 ? 100 : bandStart(n) + 19}`;
 export const shown = (n: number, evidence?: number) => (evidence != null && evidence < 2 ? band(n) : String(n));

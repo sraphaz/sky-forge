@@ -1,10 +1,10 @@
 ---
 /** As cinco lentes: quanto mais longe do centro, maior a nota. Com pouca evidência, um arco mostra a faixa. */
-import { lenses, shown } from "../lib/purpose";
+import { bandStart, lenses, shown } from "../lib/purpose";
 interface Props { scores: Record<string, number>; evidence?: Record<string, { evidence_count?: number }>; caption: string }
 const { scores, evidence = {}, caption } = Astro.props;
 const R = 118, at = (i: number, r: number) => { const a = (-90 + i * 72) * Math.PI / 180; return [r * Math.cos(a), r * Math.sin(a)].map((n) => +n.toFixed(1)) as [number, number]; };
-const pts = lenses.map((l, i) => { const n = scores[l.id] ?? 0, ev = evidence[l.id]?.evidence_count, low = ev != null && ev < 2, lo = Math.floor(n / 20) * 20; return { ...l, i, low, label: shown(n, ev), p: at(i, (low ? lo + 10 : n) / 100 * R), a: at(i, lo / 100 * R), b: at(i, (lo + 19) / 100 * R), t: at(i, R + 20) }; });
+const pts = lenses.map((l, i) => { const n = scores[l.id] ?? 0, ev = evidence[l.id]?.evidence_count, low = ev != null && ev < 2, lo = bandStart(n); return { ...l, i, low, label: shown(n, ev), p: at(i, (low ? lo + 10 : n) / 100 * R), a: at(i, lo / 100 * R), b: at(i, (lo + 19) / 100 * R), t: at(i, R + 20) }; });
 const anchor = (x: number) => (x > 20 ? "start" : x < -20 ? "end" : "middle");
 ---
 <figure class="orbit">

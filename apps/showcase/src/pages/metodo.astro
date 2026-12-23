@@ -9,14 +9,14 @@ import { CHALLENGE_NAMES } from "../../../../packages/engine/src/humanity.ts";
 import { landingLevels } from "../lib/landing-content";
 import { lenses } from "../lib/purpose";
 import { SPEC_VERSION, confiancas, evidencias, rubricas } from "../lib/rubrics";
-import { loadPreview } from "../lib/registry";
+import { loadExample } from "../lib/registry";
 import { withBase } from "../lib/paths";
 
 const challenges = (parse(rawCatalog) as { challenges: { id: string; connection_prompts: string[] }[] }).challenges;
-const p = (await loadPreview("iautos"))!;
+const p = await loadExample();
 const repo = "https://github.com/sraphaz/sky-forge/blob/main/";
 const evName: Record<string, string> = { intake: "Conversa", artifact: "Documento do projeto", external: "Fonte externa", verified: "Medição depois do lançamento" };
-const level = landingLevels.find((l) => l.name.toLowerCase() === p.elevation_level);
+const level = landingLevels.find((l) => l.name.toLowerCase() === p?.elevation_level);
 ---
 
 <LandingLayout title="Propósito" description="Cinco perguntas mostram que bem uma ideia pode fazer e onde ela pode servir melhor às pessoas.">
@@ -25,7 +25,7 @@ const level = landingLevels.find((l) => l.name.toLowerCase() === p.elevation_lev
     <header class="pg-head">
       <h1>Que bem a sua ideia pode fazer?</h1>
       <p class="lead">Toda ideia planejada no Skyforge passa por cinco perguntas e recebe uma nota de propósito. Ela mostra onde a proposta já serve bem às pessoas e onde pode servir melhor. A nota é da proposta, nunca de quem a criou.</p>
-      <div class="pg-acts"><a class="mk-btn mk-btn-primary" href={withBase("/produto/")}>Planejar uma ideia</a><a class="mk-btn mk-btn-secondary" href="#exemplo">Ver um exemplo</a></div>
+      <div class="pg-acts"><a class="mk-btn mk-btn-primary" href={withBase("/produto/")}>Planejar uma ideia</a>{p && <a class="mk-btn mk-btn-secondary" href="#exemplo">Ver um exemplo</a>}</div>
     </header>
 
     <section class="pg-sec" id="lentes">
@@ -41,7 +41,7 @@ const level = landingLevels.find((l) => l.name.toLowerCase() === p.elevation_lev
       </div>
     </section>
 
-    <section class="pg-sec pg-two" id="exemplo">
+    {p && <section class="pg-sec pg-two" id="exemplo">
       <Orbit scores={p.indices ?? {}} evidence={p.indices_meta} caption="Nota de propósito do IAutos" />
       <div>
         <h2>Veja em um projeto real</h2>
@@ -50,7 +50,7 @@ const level = landingLevels.find((l) => l.name.toLowerCase() === p.elevation_lev
         <p class="quiet">Esta nota mede a intenção do projeto. Ela só vira nota verificada com resultados medidos depois do lançamento.</p>
         <a href={withBase("/projects/iautos/")}>Ver o plano do IAutos</a>
       </div>
-    </section>
+    </section>}
 
     <section class="pg-sec pg-two" id="desafios">
       <div>

@@ -252,6 +252,12 @@ export async function loadPreview(slug: string): Promise<ProjectPreview | null> 
   return previewModules[key] ?? null;
 }
 
+/** O exemplo das páginas do site. Só existe enquanto o projeto estiver público. */
+export async function loadExample(): Promise<ProjectPreview | null> {
+  const entry = loadIndex().projects.find((p) => p.slug === "iautos");
+  return entry && entry.public !== false ? loadPreview(entry.slug) : null;
+}
+
 export function formatPercent(value: number | undefined): string {
   if (value == null) return "—";
   return `${Math.round(value * 100)}%`;

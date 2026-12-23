@@ -5,13 +5,13 @@ import MarketingFooter from "../components/marketing/MarketingFooter.astro";
 import Star from "../components/Star.astro";
 import Command from "../components/Command.astro";
 import { landingSteps, landscapeRoadmap, produtoLenses, produtoOptions } from "../lib/landing-content";
-import { loadPreview } from "../lib/registry";
+import { loadExample } from "../lib/registry";
 import { withBase } from "../lib/paths";
 
-const p = (await loadPreview("iautos"))!;
-const fn = p.requirements?.functional ?? [], arts = (p.artifacts ?? []).filter((a) => a.available !== false);
+const p = await loadExample();
+const fn = p?.requirements?.functional ?? [], arts = (p?.artifacts ?? []).filter((a) => a.available !== false);
 // Um trecho real do IAutos por etapa: a pessoa vê o que sai, em vez de ler uma promessa.
-const real = [
+const real = p && [
   "Uma plataforma com a marca do escritório, que una a gestão dos casos e a ajuda da IA.",
   "Faltava decidir o preço para outros escritórios. O Skyforge sugeriu três modelos, com o efeito de cada um.",
   `Nota de propósito ${p.sky_score}. O ponto mais forte é a experiência digna, com ${p.indices?.UXD}.`,
@@ -30,7 +30,7 @@ const docs: [string, string][] = [["Visão da ideia", "O problema, para quem é,
     <header class="pg-head">
       <h1>Transforme uma ideia em um plano pronto para construir</h1>
       <p class="lead">Você conta a ideia em uma conversa, responde ao que falta e aprova as decisões. No fim, tem requisitos, arquitetura e fases em arquivos seus.</p>
-      <div class="pg-acts"><a class="mk-btn mk-btn-primary" href="#comecar">Começar no meu computador</a><a class="mk-btn mk-btn-secondary" href={withBase("/projects/iautos/")}>Ver um plano pronto</a></div>
+      <div class="pg-acts"><a class="mk-btn mk-btn-primary" href="#comecar">Começar no meu computador</a>{p && <a class="mk-btn mk-btn-secondary" href={withBase("/projects/iautos/")}>Ver um plano pronto</a>}</div>
     </header>
 
     <dl class="facts">
@@ -42,13 +42,13 @@ const docs: [string, string][] = [["Visão da ideia", "O problema, para quem é,
 
     <section class="pg-sec" id="etapas">
       <h2>Sete etapas, e as decisões são suas</h2>
-      <p class="lead">Junto de cada etapa está o que ela produziu em um projeto real, o <a href={withBase("/projects/iautos/")}>IAutos</a>.</p>
+      {p && <p class="lead">Junto de cada etapa está o que ela produziu em um projeto real, o <a href={withBase("/projects/iautos/")}>IAutos</a>.</p>}
       <ol class="trail">
         {landingSteps.map((s, i) => (
           <li>
             <div class="trail-sky" style={`--x: ${xs[i]}%`}>{i < landingSteps.length - 1 && <svg class="ln" aria-hidden="true"><line x1={`${xs[i]}%`} y1="0" x2={`${xs[i + 1]}%`} y2="100%" /></svg>}<Star ring={!!s.approve} last={i === landingSteps.length - 1} /></div>
             <div class="trail-text"><h3>{s.title}</h3><p>{s.body}</p>{s.approve && <p class="ok">{s.approve}</p>}</div>
-            <div class="trail-ex"><p class="small">No IAutos</p><p>{real[i]}</p></div>
+            {real && <div class="trail-ex"><p class="small">No IAutos</p><p>{real[i]}</p></div>}
           </li>
         ))}
       </ol>
@@ -72,7 +72,7 @@ const docs: [string, string][] = [["Visão da ideia", "O problema, para quem é,
       <h2>O que você leva</h2>
       <p class="lead">Arquivos de texto que são seus. Servem para você, para quem vai construir e para agentes de IA.</p>
       <ul class="rows">{docs.map(([n, d]) => <li><h3>{n}</h3><p>{d}</p></li>)}</ul>
-      <p style="margin-top: 1.5rem"><a href={withBase("/projects/iautos/artefatos/")}>Abrir os arquivos do IAutos</a></p>
+      {p && <p style="margin-top: 1.5rem"><a href={withBase("/projects/iautos/artefatos/")}>Abrir os arquivos do IAutos</a></p>}
     </section>
 
     <section class="pg-sec pg-two">
