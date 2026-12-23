@@ -92,3 +92,9 @@ test("todo link interno existe, e nada expõe o computador de quem publicou", as
     for (const [, h] of html.matchAll(/<a[^>]+href="(\/sky-forge\/[^"#?]*)/g)) todo.push(h!); }
   expect(seen.size).toBeGreaterThan(12); await page.goto("/sky-forge/produto/"); for (const id of await page.locator('main a[href^="#"]').evaluateAll((a) => a.map((x) => x.getAttribute("href")!))) await expect(page.locator(id)).toHaveCount(1);
 });
+test("fundo: enfeite que não atrapalha, e parado para quem pede menos movimento", async ({ page }) => {
+  const shot = () => page.locator("canvas.cosmos").evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await page.goto("/sky-forge/produto/"); await expect(page.locator("canvas.cosmos")).toHaveAttribute("aria-hidden", "true"); await expect(page.locator("canvas.cosmos")).toHaveCSS("pointer-events", "none");
+  const a = await shot(); await page.waitForTimeout(700); expect(await shot()).not.toBe(a);
+  await page.emulateMedia({ reducedMotion: "reduce" }); await page.reload(); await page.waitForTimeout(400); const b = await shot(); await page.waitForTimeout(700); expect(await shot()).toBe(b);
+});

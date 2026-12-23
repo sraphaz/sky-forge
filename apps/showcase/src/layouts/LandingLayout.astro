@@ -1,4 +1,5 @@
 ---
+import Cosmos from "../components/Cosmos.astro";
 import "@fontsource-variable/familjen-grotesk/index.css";
 import "@fontsource-variable/atkinson-hyperlegible-next/index.css";
 import "../styles/landing.css";
@@ -33,6 +34,7 @@ const { title, description = "Digite um usuário do GitHub e veja as competênci
   </head>
   <body class="mk-site">
     <a class="skip-link" href="#main-content">Ir para o conteúdo</a>
+    <Cosmos />
     <slot />
   </body>
 </html>
