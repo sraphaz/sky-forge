@@ -1,0 +1,36 @@
+name: Skyforge README
+description: Reads your public projects and keeps a Skyforge section up to date in your profile README.
+inputs:
+  show:
+    description: "Pieces to show, comma separated: strip, card, seal, text"
+    default: strip,text
+  language:
+    description: pt or en
+    default: pt
+  user:
+    description: GitHub user to read. Defaults to the owner of this repository.
+    default: ${{ github.repository_owner }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - name: Read projects and update the section
+      shell: bash
+      env:
+        SKY_USER: ${{ inputs.user }}
+        SKY_SHOW: ${{ inputs.show }}
+        SKY_LANG: ${{ inputs.language }}
+        GITHUB_TOKEN: ${{ github.token }}
+        SKY_ENGINE: ${{ github.action_path }}/../../../packages/engine
+      run: |
+        npm ci --omit=dev --ignore-scripts --no-audit --no-fund --prefix "$SKY_ENGINE"
+        node "$SKY_ENGINE/bin/sky-readme.ts"
+    - name: Save only if something changed
+      shell: bash
+      run: |
+        git add README.md skyforge
+        if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+        git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Skyforge: update profile section"
+        git push

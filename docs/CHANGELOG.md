@@ -1,5 +1,16 @@
 # Changelog — Sky-Forge
 
+## [Não lançado] — 2026-12-23
+
+### Site novo, com o motor de leitura no navegador
+
+- **Ver sua carta**: lê qualquer perfil público do GitHub, com temas dos projetos, pontos fortes e fracos, sete competências e os arquivos que sustentam cada nota (ADR-0014)
+- **Esquema Sky na carta**: cinco lentes com faixa provável e ligações com os desafios da humanidade (ADR-0015)
+- **Dois perfis**: o que um pode levar ao outro
+- **README do perfil**: ação do GitHub que mantém a seção em dia (`docs/platform/README_PERFIL.md`)
+- **Identidade e linguagem** únicas em todas as páginas (`docs/platform/LINGUAGEM.md`)
+- Motor de avaliação em `packages/engine` e metodologia SAF v1.0.0, provisória
+
 ## [1.7.0] — 2026-07-04
 
 ### Lacunas em lote, opção recomendada e refresh sem reload

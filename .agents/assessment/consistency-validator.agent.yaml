@@ -1,0 +1,14 @@
+id: consistency-validator
+name: Consistency Validator
+description: Aplica regras cruzadas e descarta resultado sem evidência.
+type: domain
+autonomy:
+  - observe
+  - consult
+runtime: packages/engine
+implementation: packages/engine/src/consistency.ts
+methodology: methodology/saf
+guardrails:
+  read_only: true
+  untrusted_repository_content: true
+  executes_third_party_code: false

@@ -1,0 +1,14 @@
+id: security-analyst
+name: Security Analyst
+description: Avalia segredos, dependências vulneráveis e construções de risco. Nunca age contra sistemas externos.
+type: domain
+autonomy:
+  - observe
+  - consult
+runtime: packages/engine
+dimension: C
+methodology: methodology/saf
+guardrails:
+  read_only: true
+  untrusted_repository_content: true
+  executes_third_party_code: false

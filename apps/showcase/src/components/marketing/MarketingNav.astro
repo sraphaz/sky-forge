@@ -20,10 +20,10 @@ function isActive(id: MarketingNavId, href: string): boolean {
 }
 ---
 
-<nav class="mk-nav" aria-label="Site Sky-Forge">
+<nav class="mk-nav" aria-label="Menu principal">
   <a href={withBase("/")} class="mk-nav-brand">
     <span class="mk-logo-ring" aria-hidden="true"><span class="mk-logo-core" /></span>
-    <span class="mk-logo-text">SKY-FORGE</span>
+    <span class="mk-logo-text">Skyforge</span>
     {badge && <span class="mk-logo-badge">{badge}</span>}
   </a>
   <div class="mk-nav-links">
@@ -35,9 +35,8 @@ function isActive(id: MarketingNavId, href: string): boolean {
         {item.label}
       </a>
     ))}
-    <a href={withBase("/hub/")} class="mk-nav-hub">Hub →</a>
     <button type="button" class="mk-theme-toggle" id="mk-theme-toggle" aria-label="Alternar tema">
-      ◐ <span id="mk-theme-toggle-label">Escuro</span>
+      <span class="mk-half" aria-hidden="true"></span><span id="mk-theme-toggle-label">Escuro</span>
     </button>
   </div>
 </nav>

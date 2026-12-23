@@ -1,0 +1,104 @@
+---
+import LandingLayout from "../../layouts/LandingLayout.astro";
+import MarketingNav from "../../components/marketing/MarketingNav.astro";
+import MarketingFooter from "../../components/marketing/MarketingFooter.astro";
+import ProfileSearch from "../../components/marketing/ProfileSearch.astro";
+import "../../styles/avaliar.css";
+import rawCatalog from "../../../../../docs/humanity/challenges-catalog.yaml?raw";
+import { parse } from "yaml";
+import raw from "../../../../../methodology/saf/v1.0.0.yaml?raw";
+import { parseMethodology } from "../../../../../packages/engine/src/methodology.ts";
+import { COMPETENCES } from "../../../../../packages/engine/src/recognition.ts";
+import { renderCard } from "../../../../../packages/ui/src/card.ts";
+import { demoCard, TIERS } from "../../avaliar/demo";
+import { withBase } from "../../lib/paths";
+const m = parseMethodology(raw);
+const catalog = parse(rawCatalog) as { challenges: { id: string; connection_prompts: string[] }[] };
+const meta = JSON.stringify({ challenges: Object.fromEntries(catalog.challenges.map((c) => [c.id, c.connection_prompts])), critsEn: Object.fromEntries(m.criteria.map((c) => [c.id, c.name.en])), comps: Object.fromEntries(COMPETENCES.map((c) => [c.id, c.criteria])), dims: Object.fromEntries(m.dimensions.map((d) => [d.id, d.name.pt])), crits: Object.fromEntries(m.criteria.filter((c) => c.depth === "index").map((c) => [c.id, { name: c.name.pt, rubric: c.rubric.pt }])) }).replace(/</g, "\\u003c");
+const n = m.criteria.filter((c) => c.depth === "index").length;
+---
+<LandingLayout title="Veja sua carta" description="Digite um usuário do GitHub e veja sete competências, com os arquivos que as sustentam.">
+  <MarketingNav active="avaliar" />
+  <main id="main-content" class="av">
+    <p id="live" class="sr" aria-live="polite"></p><p id="toast" class="toast" role="status"></p>
+
+    <section id="idle" class="av-idle">
+      <div class="av-copy">
+        <h1>Veja o que seu código já mostra</h1>
+        <p class="mk-hero-lead">Digite um usuário do GitHub. O Skyforge confere {n} pontos nos projetos públicos e monta uma carta com sete competências. Você abre qualquer uma e vê os arquivos que a sustentam.</p>
+        <ProfileSearch id="q-idle" />
+        <p class="fine">Grátis e sem conta. Tudo acontece no seu navegador, e nada é enviado para nós.</p>
+        <fieldset class="tier-pick">
+          <legend>Sua carta muda conforme você evolui</legend>
+          {TIERS.map((t) => <label><input type="radio" name="tier" value={t.id} checked={t.id === "integrator"} /><span data-tier={t.id}>{t.name}</span></label>)}
+        </fieldset>
+      </div>
+      <div class="sky-card" id="demo-card"><div class="sky-flip"><div class="sky-face" set:html={renderCard(demoCard("integrator"), { id: "ssr" })} /><span class="sky-shine" aria-hidden="true"></span></div></div>
+      <noscript><p>A leitura precisa de JavaScript. O <a href={withBase("/avaliar/metodo/")}>método completo</a> pode ser lido sem ele.</p></noscript>
+    </section>
+
+    <section id="scan" class="av-scan" hidden>
+      <div class="sky-card scanning" id="scan-card"></div>
+      <div><h1 id="scan-title">Lendo</h1><p id="scan-now" class="mk-body"></p><ul id="scan-list" class="scan-list"></ul></div>
+    </section>
+
+    <section id="result" class="av-result" hidden>
+      <div class="r-side">
+        <div class="sky-card" id="r-card"></div>
+        <div class="r-acts"><button class="mk-btn mk-btn-primary" id="r-png">Baixar imagem</button><button class="mk-btn mk-btn-secondary" id="r-link">Copiar link</button><button class="mk-btn mk-btn-secondary" id="r-flip" aria-pressed="false">Ver o verso</button></div>
+      </div>
+      <div class="r-main">
+        <h1 id="r-name" tabindex="-1"></h1><p class="mk-hero-lead" id="r-lead"></p>
+        <section aria-labelledby="h-about"><h2 id="h-about">Do que tratam os projetos</h2><p class="mk-body">Os assuntos de cada projeto e até onde eles chegam: na apresentação, no conteúdo ou no código.</p><div id="r-themes"></div></section>
+        <section aria-labelledby="h-bal"><h2 id="h-bal">Pontos fortes e pontos fracos</h2><div class="j-two"><div><h3 class="up">Fortes</h3><div id="r-strong"></div></div><div><h3 class="down">Fracos, e como melhorar</h3><div id="r-weak"></div></div></div></section>
+        <section aria-labelledby="h-sky"><h2 id="h-sky">Para quem e para quê, pelo esquema Sky</h2><p class="mk-body">As cinco lentes do Skyforge sobre o bem que um projeto pode fazer. Aqui a leitura é automática, então mostra uma faixa provável, e não uma nota: só quem cria pode confirmar.</p>
+          <p class="lens-key"><span><i class="b"></i>o tema chega ao código</span><span><i class="a"></i>aparece só como intenção</span><span><i></i>sem sinal no que foi lido</span></p>
+          <div id="r-sky" class="projs"></div><p class="fine"><a href={withBase("/metodo/")}>Como funcionam os Índices Sky</a></p></section>
+        <section aria-labelledby="h-path"><h2 id="h-path">Trajetória</h2><div id="r-path"></div><p class="fine">Prévia feita só com os projetos lidos agora. Estrelas, seguidores e pagamento não dão pontos.</p></section>
+        <section aria-labelledby="h-comp"><h2 id="h-comp">As sete competências</h2><ul id="r-comp" class="comp"></ul></section>
+        <section aria-labelledby="h-ach"><h2 id="h-ach">Conquistas</h2><ul id="r-ach" class="ach"></ul></section>
+        <section aria-labelledby="h-proj"><h2 id="h-proj">Projeto por projeto</h2><div id="r-projects" class="projs"></div></section>
+        <section aria-labelledby="h-rm" class="rm"><h2 id="h-rm">Leve para o seu README do GitHub</h2>
+          <p class="mk-body">Escolha as peças e veja como fica. Depois de instalado, o próprio GitHub atualiza toda segunda-feira, sem custo e sem dar acesso ao Skyforge.</p>
+          <form id="rm-form">
+            <fieldset><legend>Peças</legend>
+              <label><input type="checkbox" name="piece" value="strip" checked /><span>Faixa</span></label>
+              <label><input type="checkbox" name="piece" value="text" checked /><span>Texto com provas</span></label>
+              <label><input type="checkbox" name="piece" value="card" /><span>Carta</span></label>
+              <label><input type="checkbox" name="piece" value="seal" /><span>Selo</span></label></fieldset>
+            <fieldset><legend>Idioma</legend>
+              <label><input type="radio" name="lang" value="pt" checked /><span>Português</span></label>
+              <label><input type="radio" name="lang" value="en" /><span>English</span></label></fieldset>
+          </form>
+          <div class="rm-paper"><p class="rm-user" id="rm-user"></p><div id="rm-view"></div></div>
+          <ol class="rm-steps">
+            <li id="rm-step-make">Seu perfil ainda não tem README. <a id="rm-make" target="_blank" rel="noopener"></a> e volte aqui.</li>
+            <li><a class="mk-btn mk-btn-primary" id="rm-add" target="_blank" rel="noopener">Adicionar ao meu README</a><p class="fine">Abre o GitHub com o arquivo pronto. Confira e clique em "Commit changes". A seção aparece em alguns minutos, no fim do README, e você pode mudá-la de lugar.</p></li>
+          </ol>
+          <details class="rm-more"><summary>Ver o arquivo que será adicionado</summary><div><pre><code id="rm-code"></code></pre><button class="mk-btn mk-btn-secondary" id="rm-copy" type="button">Copiar arquivo</button><p class="fine">Ele só pode alterar esse repositório: a seção do Skyforge no README e a pasta skyforge. Para parar, apague o arquivo.</p></div></details>
+        </section>
+        <section aria-labelledby="h-with" class="with-box"><h2 id="h-with">Somar com outro perfil</h2><p class="mk-body">Descubra o que cada pessoa pode levar à outra, com exemplos dos próprios projetos.</p>
+          <form id="with-form" class="search"><label class="sr" for="with-input">Outro usuário do GitHub</label><input id="with-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="outro usuário" required /><button class="mk-btn mk-btn-primary">Ver o que somam</button></form></section>
+        <section aria-labelledby="h-lim"><h2 id="h-lim">O que esta carta não mostra</h2><ul id="r-notes" class="notes"></ul><p class="mk-body">A leitura é automática e olha só o que está público. Ela não mede o valor de quem fez. <a href={withBase("/avaliar/metodo/")}>Ver como as notas funcionam</a>.</p></section>
+      </div>
+    </section>
+
+    <section id="pair" class="av-pair" hidden>
+      <div class="j-top">
+        <div><h1 id="j-title" tabindex="-1"></h1><p class="mk-hero-lead" id="j-lead"></p><p id="j-langs" class="mk-body"></p><button class="mk-btn mk-btn-secondary" id="j-link">Copiar link</button></div>
+        <figure id="j-sky"></figure>
+      </div>
+      <h2>Como podem se ajudar</h2><div id="j-offers" class="j-two"></div>
+      <div class="j-two j-more"><section><h2>O que já têm em comum</h2><div id="j-shared"></div></section><section><h2>O que ainda falta</h2><p class="fine">Bom para aprender em conjunto ou chamar mais alguém.</p><div id="j-open"></div></section></div>
+      <p class="fine">Esta leitura junta projetos públicos. Ela não mede afinidade nem o valor de cada pessoa.</p>
+    </section>
+
+    <section id="problem" class="av-problem" hidden>
+      <h1 id="p-title" tabindex="-1">Não deu para montar a carta</h1><p class="mk-hero-lead" id="p-text"></p>
+      <ProfileSearch id="q-problem" /><button class="mk-btn mk-btn-secondary" id="p-retry">Tentar de novo</button>
+    </section>
+  </main>
+  <script type="application/json" id="saf-meta" is:inline set:html={meta} />
+  <MarketingFooter />
+</LandingLayout>
+<script>document.documentElement.dataset.title = document.title; import("../../avaliar/main");</script>

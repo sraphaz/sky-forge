@@ -6,6 +6,10 @@ on:
     paths:
       - "apps/showcase/**"
       - "showcase/registry/**"
+      - "packages/engine/**"
+      - "packages/ui/**"
+      - "methodology/**"
+      - "docs/humanity/**"
       - ".github/workflows/showcase-pages.yml"
   workflow_dispatch:
 

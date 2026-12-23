@@ -1,0 +1,14 @@
+id: assessment-orchestrator
+name: Assessment Orchestrator
+description: Classifica o contexto, seleciona só os critérios aplicáveis e controla custo, tempo, retentativa e cancelamento.
+type: domain
+autonomy:
+  - observe
+  - consult
+runtime: packages/engine
+implementation: packages/engine/src/orchestrator.ts
+methodology: methodology/saf
+guardrails:
+  read_only: true
+  untrusted_repository_content: true
+  executes_third_party_code: false

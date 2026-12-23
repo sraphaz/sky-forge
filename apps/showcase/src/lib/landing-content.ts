@@ -2,21 +2,9 @@
  *  Paisagem de soluções = visão High Premium em roadmap — não produto entregue. */
 
 export const landingPrinciples = [
-  {
-    num: "01",
-    title: "Energia que organiza",
-    body: "Entropia dissipa; sintropia concentra. Cada intake converte intenção difusa em estrutura viva: brief, requisitos, arquitetura, pacote verificável. O sistema termina cada ciclo mais ordenado do que começou.",
-  },
-  {
-    num: "02",
-    title: "Consciência do que se produz",
-    body: "Todo software ocupa atenção humana. O Sky-Forge mede o que essa atenção gera — dignidade, clareza, benefício coletivo — antes da primeira linha de código.",
-  },
-  {
-    num: "03",
-    title: "Prosperidade como métrica",
-    body: "SPI, HCE, GAP, CWB e UXD tornam mensurável o que costuma ficar no discurso. Elevação é sugerida, nunca imposta: o criador confirma cada conexão.",
-  },
+  { num: "01", title: "Cada etapa deixa tudo mais claro", body: "Você começa com uma ideia solta e termina com problema, requisitos, arquitetura e plano escritos. Nada se perde no caminho." },
+  { num: "02", title: "Toda afirmação tem prova", body: "Notas levam aos arquivos que as sustentam, e pesquisas mostram as fontes. Quando falta evidência, isso é dito." },
+  { num: "03", title: "A decisão é sempre sua", body: "O Skyforge sugere como a proposta pode servir melhor às pessoas. Você aceita, muda ou recusa cada sugestão." },
 ];
 
 /** Passos do funil entregue hoje — espelha USER_JOURNEY.md */
@@ -30,56 +18,56 @@ export const landingSteps: {
 }[] = [
   {
     num: "01",
-    title: "Intenção",
-    body: "Uma ideia em linguagem natural. sky-host recebe e oferece o próximo passo — sem formulário.",
+    title: "Conte a ideia",
+    body: "Escreva como contaria a um colega. Não há formulário.",
     lift: 0,
     op: 0.35,
     status: "live",
   },
   {
     num: "02",
-    title: "Intake conversacional",
-    body: "intake-conductor conduz a conversa e mapeia maturidade nas 6 dimensões (negócio, produto, UX, técnico, sustentação, elevação).",
+    title: "Responda ao que falta",
+    body: "O Skyforge pergunta sobre negócio, produto, experiência, tecnologia e operação, e mostra o que ainda está vago.",
     lift: 18,
     op: 0.42,
     status: "live",
   },
   {
     num: "03",
-    title: "Elevação & UX",
-    body: "sky-elevator e ux-design-specialist: índices SKY, humanity_connections e UX digna — sempre com confirmação do criador.",
+    title: "Melhore a proposta",
+    body: "Receba sugestões para servir melhor às pessoas e cuidar da experiência. Você confirma cada uma.",
     lift: 36,
     op: 0.52,
     status: "live",
   },
   {
     num: "04",
-    title: "Mercado & pesquisa",
-    body: "market-scout (stack/mercado) e market-benchmark (MPI, fontes, lacunas ai_suggested). Gate: sky approve -Stage research.",
+    title: "Conheça o que já existe",
+    body: "Veja soluções e tecnologias parecidas, com as fontes. Você aprova a pesquisa antes de seguir.",
     lift: 54,
     op: 0.62,
     status: "live",
   },
   {
     num: "05",
-    title: "Arquitetura",
-    body: "solutions-architect + c4-modeler + jornadas: C4, domínios, ADRs. Gate humano antes de avançar (approve -Stage architecture).",
+    title: "Desenhe o sistema",
+    body: "Receba diagramas, domínios e decisões registradas. A próxima etapa só começa com a sua aprovação.",
     lift: 72,
     op: 0.74,
     status: "live",
   },
   {
     num: "06",
-    title: "Entregar & apresentar",
-    body: "delivery-steward exporta o pacote; showcase-curator publica preview sanitizado só com opt-in (-Public).",
+    title: "Leve o pacote",
+    body: "Tudo sai organizado em arquivos seus. Publicar uma prévia é opcional.",
     lift: 90,
     op: 0.86,
     status: "live",
   },
   {
     num: "07",
-    title: "Implementar",
-    body: "repo-scaffolder e prompt-assembler no repo do app; ARAH Harness quando a avaliação recomenda.",
+    title: "Comece a construir",
+    body: "O repositório do app já nasce com estrutura e instruções para pessoas e agentes de IA.",
     lift: 108,
     op: 1,
     status: "live",
@@ -89,13 +77,13 @@ export const landingSteps: {
 /** Visão High Premium — ainda não é agente/artefato no core */
 export const landscapeRoadmap = {
   title: "Paisagem de soluções",
-  badge: "Roadmap",
+  badge: "Em breve",
   summary:
-    "Visão do Claude Design High Premium: seis lentes, 2–5 opções compostas e gate de decisão explícito antes da arquitetura. Hoje o equivalente entregue é market-scout + market-benchmark; a Paisagem unificada ainda não existe como agente nem como YAML.",
+    "Antes de desenhar o sistema, compare de duas a cinco opções de solução vistas por seis ângulos e escolha uma. Ainda não está pronto: hoje a pesquisa de mercado cobre parte disso.",
   todayEquivalent: [
     { id: "market-scout", role: "Pesquisa de mercado e stack" },
-    { id: "market-benchmark", role: "MPI, fontes e lacunas ai_suggested" },
-    { id: "sky approve -Stage research", role: "Gate humano de pesquisa" },
+    { id: "market-benchmark", role: "Comparação com o mercado e fontes" },
+    { id: "sky approve -Stage research", role: "Sua aprovação da pesquisa" },
   ],
   plannedArtifacts: [
     "solution-landscape.yaml",
@@ -105,35 +93,35 @@ export const landscapeRoadmap = {
 };
 
 export const landingIndices = [
-  { sigla: "SPI", weight: "0.25", name: "Sky Prosperity Impact", desc: "Contribuição para prosperidade material e dignidade: acesso, renda local, autonomia." },
-  { sigla: "HCE", weight: "0.20", name: "Human Consciousness Expansion", desc: "Amplia consciência, educação, reflexão e conexão significativa — sem manipulação." },
-  { sigla: "GAP", weight: "0.20", name: "Global Alignment Potential", desc: "Alinhamento com desafios planetários urgentes, via catálogo neutro." },
-  { sigla: "CWB", weight: "0.20", name: "Collective Wellbeing", desc: "Bem-estar coletivo, saúde comunitária, cuidado e coesão social." },
-  { sigla: "UXD", weight: "0.15", name: "UX Dignity Score", desc: "Acessibilidade, calma e clareza: WCAG AA, mobile-first, baixa excitação." },
+  { sigla: "SPI", weight: "0.25", name: "Prosperidade", desc: "Amplia acesso, renda local e autonomia." },
+  { sigla: "HCE", weight: "0.20", name: "Consciência", desc: "Ajuda a aprender, refletir e se conectar, sem manipular." },
+  { sigla: "GAP", weight: "0.20", name: "Desafios globais", desc: "Contribui com problemas urgentes do planeta." },
+  { sigla: "CWB", weight: "0.20", name: "Bem-estar coletivo", desc: "Cuida da saúde e dos laços da comunidade." },
+  { sigla: "UXD", weight: "0.15", name: "Experiência digna", desc: "É acessível, calmo e claro de usar." },
 ];
 
 /** Fora do SKY_SCORE composto (espec v1.2) — já entregue via market-benchmark */
 export const landingMpiNote = {
   sigla: "MPI",
-  name: "Market Positioning Index",
-  desc: "Novidade e diferenciação frente a mercado e open source. Publicado ao lado do SKY_SCORE; não entra na fórmula composta sem RFC.",
+  name: "Diferenciação",
+  desc: "Mostra o quanto a proposta é nova diante do mercado e do código aberto. Aparece ao lado da nota, sem entrar na conta.",
 };
 
 export const landingLevels = [
-  { name: "Ground", range: "0–39", h: 70, op: 0.35, desc: "Foco local válido; elevação opcional." },
-  { name: "Rise", range: "40–59", h: 130, op: 0.55, desc: "Conexões moderadas com o bem coletivo." },
-  { name: "Horizon", range: "60–79", h: 190, op: 0.78, desc: "Proposta explicitamente alinhada a impacto ampliado." },
-  { name: "Sky", range: "80–100", h: 250, op: 1, desc: "Prosperidade humana como eixo co-criador do produto." },
+  { name: "Ground", range: "0–39", h: 70, op: 0.35, desc: "Resolve um problema local. Já é válido assim." },
+  { name: "Rise", range: "40–59", h: 130, op: 0.55, desc: "Tem ligações iniciais com o bem coletivo." },
+  { name: "Horizon", range: "60–79", h: 190, op: 0.78, desc: "O impacto mais amplo faz parte da proposta." },
+  { name: "Sky", range: "80–100", h: 250, op: 1, desc: "A prosperidade das pessoas orienta o produto." },
 ];
 
 /** Gates humanos reais — scripts/sky approve -Stage */
 export const produtoApproveStages = [
-  "brief",
-  "research",
-  "architecture",
-  "elevation",
-  "package",
-  "public_showcase",
+  "ideia",
+  "pesquisa",
+  "arquitetura",
+  "propósito",
+  "pacote",
+  "publicação",
 ];
 
 /** Prévia roadmap da Paisagem (design High Premium — não implementada) */
@@ -183,7 +171,7 @@ export const produtoOptions = [
     title: "Comprar plataforma de marketplace",
     desc: "SaaS de marketplace local pronto, integrado via API. Rápido para validar, mas dados ficam fora e a reserva não é nativa.",
     reco: false,
-    evidence: "3 evidências · confiança média",
+    evidence: "3 evidências , confiança média",
   },
   {
     letter: "B",
@@ -191,15 +179,15 @@ export const produtoOptions = [
     title: "Adotar Open Food Network e estender",
     desc: "OSS maduro para redes alimentares; extensão própria para reserva de excedente e prestação de contas por bairro.",
     reco: false,
-    evidence: "5 evidências · confiança média-alta",
+    evidence: "5 evidências , confiança média-alta",
   },
   {
     letter: "C",
     strategy: "build repo-first",
     title: "Construir domínio próprio",
-    desc: "Solução própria via Sky-Forge + ARAH Harness: domínio sob medida, custo maior de tempo e sustentação.",
+    desc: "Solução própria via Skyforge + ARAH Harness: domínio sob medida, custo maior de tempo e sustentação.",
     reco: false,
-    evidence: "2 evidências · exige spike",
+    evidence: "2 evidências , exige um teste antes",
   },
   {
     letter: "D",
@@ -207,16 +195,25 @@ export const produtoOptions = [
     title: "Serviços gerenciados + OSS + domínio próprio",
     desc: "Auth e mapas gerenciados, catálogo open source, e só o domínio de reserva/expiração construído — o núcleo que diferencia.",
     reco: true,
-    evidence: "4 evidências · confiança alta · aguarda decisão humana",
+    evidence: "4 evidências , confiança alta , aguarda sua decisão",
   },
 ];
 
-export type MarketingNavId = "landing" | "produto" | "galeria" | "design" | "evolucao";
+export type MarketingNavId = "none" | "metodo" | "landing" | "avaliar" | "produto" | "galeria" | "design" | "evolucao";
 
 export const marketingNav: { id: MarketingNavId; href: string; label: string }[] = [
-  { id: "landing", href: "/", label: "Landing" },
-  { id: "produto", href: "/produto/", label: "Produto" },
-  { id: "galeria", href: "/galeria/", label: "Showcase" },
-  { id: "design", href: "/design-system/", label: "Design System" },
-  { id: "evolucao", href: "/evolucao/", label: "Evolução" },
+  { id: "avaliar", href: "/avaliar/", label: "Ver sua carta" },
+  { id: "produto", href: "/produto/", label: "Planejar uma ideia" },
+  { id: "metodo", href: "/metodo/", label: "Propósito" },
+  { id: "galeria", href: "/galeria/", label: "Projetos" },
+];
+
+/** Páginas de bastidor: continuam no ar, no rodapé. */
+export const footerNav = [
+  { href: "/avaliar/metodo/", label: "Como as notas funcionam" },
+  { href: "/agentes/", label: "Agentes" },
+  { href: "/sobre/", label: "Sobre" },
+  { href: "/hub/", label: "Hub de projetos" },
+  { href: "/design-system/", label: "Design system" },
+  { href: "/evolucao/", label: "Evolução do projeto" },
 ];
