@@ -11,8 +11,13 @@ const AUTO_REPOS = 6, HOUR = 3_600_000;
 export function upsertRepo(ctx: Ctx, r: GhRepo): number {
   // Renomeado no GitHub: o id manda; o nome antigo é liberado e o vínculo com o perfil acompanha.
   const before = ctx.db.get("SELECT full_name FROM repositories WHERE github_id = ?", r.id)?.full_name;
-  if (before && before !== r.fullName) ctx.db.run("UPDATE OR REPLACE contributions SET repository = ? WHERE repository = ?", r.fullName, before);
-  ctx.db.run("UPDATE repositories SET full_name = full_name || '~' || id WHERE full_name = ? AND github_id != ?", r.fullName, r.id);
+  const taken = ctx.db.get<{ id: number; full_name: string }>("SELECT id, full_name FROM repositories WHERE full_name = ? AND github_id != ?", r.fullName, r.id);
+  if (taken) {
+    const temp = `${taken.full_name}~${taken.id}`;
+    ctx.db.run("UPDATE contributions SET repository = ? WHERE repository = ?", temp, taken.full_name);
+    ctx.db.run("UPDATE repositories SET full_name = ? WHERE id = ?", temp, taken.id);
+  }
+  if (before && before !== r.fullName) ctx.db.run("UPDATE contributions SET repository = ? WHERE repository = ?", r.fullName, before);
   ctx.db.run(`INSERT INTO repositories (github_id, full_name, owner, description, url, is_private, is_fork, archived, language, stars, license, topics, homepage, default_branch, pushed_at, created_at, synced_at, is_demo)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(github_id) DO UPDATE SET full_name=excluded.full_name, owner=excluded.owner, description=excluded.description, url=excluded.url, is_private=excluded.is_private,
     is_fork=excluded.is_fork, archived=excluded.archived, language=excluded.language, stars=excluded.stars, license=excluded.license, topics=excluded.topics, homepage=excluded.homepage, default_branch=excluded.default_branch, pushed_at=excluded.pushed_at, synced_at=excluded.synced_at`,

@@ -352,6 +352,18 @@ test("retirada limpa o cache público, e renomear mantém o projeto no perfil", 
   upsertRepo(s.ctx, { ...r, fullName: "demo-ana/horta-nova" }); assert.ok(profile(s.ctx, "demo-ana", null).owned.some((o) => o.repository === "demo-ana/horta-nova" && o.report));
   upsertRepo(s.ctx, r); withdraw(s.ctx, id); assert.ok(!db.get("SELECT 1 FROM http_cache WHERE url LIKE '/repos/demo-ana/horta%'"));
 });
+test("renomeações encadeadas preservam os vínculos corretos do perfil", async () => {
+  const s = await claimed(), medidasId = s.repoId("demo-ana/medidas-de-campo");
+  const horta = await s.gh.repo("demo-ana/horta-do-bairro");
+  const medidas = await s.gh.repo("demo-ana/medidas-de-campo");
+  upsertRepo(s.ctx, { ...horta, fullName: "demo-ana/medidas-de-campo" });
+  assert.ok(s.ctx.db.get("SELECT 1 FROM contributions WHERE login = ? AND repository = ?", "demo-ana", `demo-ana/medidas-de-campo~${medidasId}`));
+  upsertRepo(s.ctx, { ...medidas, fullName: "demo-ana/medidas-renomeadas" });
+  const owned = Object.fromEntries(profile(s.ctx, "demo-ana", null).owned.map((o) => [o.repository, { role: o.role, report: !!o.report }]));
+  assert.deepEqual(owned["demo-ana/medidas-de-campo"], { role: "maintainer", report: true });
+  assert.deepEqual(owned["demo-ana/medidas-renomeadas"], { role: "author", report: true });
+  assert.ok(profile(s.ctx, "demo-bia", null).external.some((o) => o.repository === "demo-ana/medidas-de-campo"));
+});
 test("falha permanente para de ser repetida no mesmo commit", async () => {
   const s = setup(); await indexProfile(s.ctx, "demo-bia", null); await s.worker.drain();
   const queued = () => s.ctx.db.get("SELECT COUNT(*) AS n FROM assessment_runs WHERE state = 'queued'")!.n;
