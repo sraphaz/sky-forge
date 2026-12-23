@@ -100,7 +100,8 @@ export function readDirectory(root: string, limits: SnapshotLimits = DEFAULT_LIM
   const files: FileEntry[] = [];
   const walk = (dir: string): boolean => {
     for (const name of readdirSync(dir).sort()) {
-      if (name === ".git") continue;
+      // Dependências instaladas não são o projeto e esgotariam o limite de arquivos antes do código.
+      if (name === ".git" || name === "node_modules") continue;
       const abs = join(dir, name);
       const st = lstatSync(abs);
       if (st.isDirectory()) { if (!walk(abs)) return false; }
