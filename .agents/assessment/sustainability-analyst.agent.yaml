@@ -1,0 +1,14 @@
+id: sustainability-analyst
+name: Sustainability Analyst
+description: Avalia uso de recursos com base no que existe. Não estima emissões sem dados.
+type: domain
+autonomy:
+  - observe
+  - consult
+runtime: packages/engine
+dimension: G
+methodology: methodology/saf
+guardrails:
+  read_only: true
+  untrusted_repository_content: true
+  executes_third_party_code: false

@@ -1,0 +1,14 @@
+id: autonomy-analyst
+name: Autonomy Analyst
+description: Avalia portabilidade, dependência de fornecedor, acessibilidade e adoção.
+type: domain
+autonomy:
+  - observe
+  - consult
+runtime: packages/engine
+dimension: F
+methodology: methodology/saf
+guardrails:
+  read_only: true
+  untrusted_repository_content: true
+  executes_third_party_code: false

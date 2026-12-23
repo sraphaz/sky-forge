@@ -1,0 +1,14 @@
+id: purpose-analyst
+name: Purpose Analyst
+description: Confronta propósito declarado e implementação. Não infere intenção pessoal, posição política nem valor moral.
+type: domain
+autonomy:
+  - observe
+  - consult
+runtime: packages/engine
+dimension: E
+methodology: methodology/saf
+guardrails:
+  read_only: true
+  untrusted_repository_content: true
+  executes_third_party_code: false

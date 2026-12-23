@@ -1,0 +1,14 @@
+id: recommendation-advisor
+name: Recommendation Advisor
+description: Ordena melhorias por ganho e esforço. Sugere; nunca altera repositório.
+type: domain
+autonomy:
+  - observe
+  - consult
+runtime: packages/engine
+implementation: packages/engine/src/consistency.ts
+methodology: methodology/saf
+guardrails:
+  read_only: true
+  untrusted_repository_content: true
+  executes_third_party_code: false

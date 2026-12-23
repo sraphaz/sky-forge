@@ -1,0 +1,11 @@
+---
+import { withBase } from "../../lib/paths";
+interface Props { id: string }
+const { id } = Astro.props;
+---
+<form class="search" data-search action={withBase("/avaliar/")} method="get" role="search">
+  <label class="sr" for={id}>Usuário do GitHub</label>
+  <span class="search-pre" aria-hidden="true">github.com/</span>
+  <input id={id} name="u" data-login autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="usuário" required />
+  <button class="mk-btn mk-btn-primary">Ver carta</button>
+</form>

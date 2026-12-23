@@ -1,0 +1,16 @@
+{
+  "name": "@sky-forge/engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Motor de avaliação compartilhado pelo Skyforge Index e pelo Skyforge Assessment",
+  "engines": { "node": ">=22.18" },
+  "exports": { ".": "./src/index.ts" },
+  "bin": { "sky-evaluate": "./bin/sky-evaluate.ts" },
+  "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": { "yaml": "^2.9.0" },
+  "devDependencies": { "@types/node": "^22.0.0", "typescript": "^5.9.0" }
+}
