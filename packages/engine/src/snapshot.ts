@@ -19,7 +19,7 @@ export interface SnapshotLimits { maxArchiveBytes: number; maxFiles: number; max
 export const DEFAULT_LIMITS: SnapshotLimits = { maxArchiveBytes: 200 * 1024 * 1024, maxFiles: 20_000, maxTextFileBytes: 400 * 1024 };
 
 /** Conteúdo gerado ou de terceiros: entra no inventário, nunca nos critérios de código. */
-export const VENDORED = /(^|\/)(node_modules|\.obsidian|\.yarn|bower_components|vendor|third_party|dist|build|out|target|\.next|\.astro|\.dart_tool|coverage|Pods|__pycache__|\.venv|venv)\/|\.min\.(js|css)$|\.(g|freezed)\.dart$|\.generated\.|_pb2\.py$|\.pb\.go$|\.designer\.cs$|\/Migrations\//i;
+export const VENDORED = /(^|\/)(node_modules|\.tmp|tmp|\.obsidian|\.yarn|bower_components|vendor|third_party|dist|build|out|target|\.next|\.astro|\.dart_tool|coverage|Pods|__pycache__|\.venv|venv)\/|\.min\.(js|css)$|\.(g|freezed)\.dart$|\.generated\.|_pb2\.py$|\.pb\.go$|\.designer\.cs$|\/Migrations\//i;
 export const TEXT_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|vue|svelte|astro|py|rb|go|rs|java|kt|kts|cs|php|dart|swift|c|h|cc|cpp|hpp|ex|exs|scala|sh|ps1|psm1|sql|html|css|scss|md|mdx|rst|txt|adoc|ya?ml|json|toml|lock|xml|csproj|gradle|cfg|ini|env|example|tf|cedar|c4|gitignore|dockerignore|mod|sum|properties|editorconfig)$/i;
 export const TEXT_NAME = /(^|\/)(Dockerfile|Makefile|LICENSE|LICENCE|COPYING|NOTICE|CODEOWNERS|Gemfile|Procfile|\.env[^/]*|\.gitignore|\.eslintrc|\.prettierrc|README|CHANGELOG|SECURITY)$/i;
 
