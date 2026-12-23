@@ -12,6 +12,7 @@ import { plan } from "@sky-forge/engine";
 import { AppError } from "../src/server/errors.ts";
 import { indexProfile, indexRepository, profile, ranking, revalidate, upsertRepo, withdraw } from "../src/server/portfolio.ts";
 import { cancelRun, dispute, getRun, history, latestReport, publishRun, quote, reportOf, resolveDispute, retention, runSchedules, schedule, startDeep, startIndex } from "../src/server/runs.ts";
+import { deliver } from "../src/server/relatorio.ts";
 import { ROOT, orderOf, pay, setup } from "./helpers.ts";
 
 const code = (c: string) => (e: unknown) => (e as { code?: string }).code === c;
@@ -421,4 +422,14 @@ test("plano para o Cursor: itens em ordem, com onde olhar, sem trechos do reposi
   const a = reportOf(s.ctx, getRun(s.ctx, r.id, v))!, md = plan({ ...a, repository: "ana/<b>x</b>" }, s.ctx.methodology, "pt", true);
   assert.equal(md.match(/^- \[ \] /gm)!.length, a.recommendations.length); assert.match(md, /Pronto quando/); assert.match(md, /Onde olhar: `/); assert.ok(!md.includes("<b>"));
   for (const e of a.criteria.flatMap((c) => c.evidence)) if (e.excerpt && e.excerpt.length > 25) assert.ok(!md.includes(e.excerpt), e.excerpt);
+});
+
+test("relatório manual: usa os dados públicos do GitHub, recusa projeto privado e só libera a entrega quando a IA leu tudo", async () => {
+  const s = setup(), base = { methodology: s.ctx.methodology, commercial: s.ctx.commercial, lang: "pt" as const };
+  const seen: boolean[] = [], real = s.gh.history.bind(s.gh); s.gh.history = async (n: string, deep: boolean) => { seen.push(deep); return real(n, deep); };
+  const none = await deliver(s.gh, "demo-ana/horta-do-bairro", base); assert.equal(none.ready, false); assert.deepEqual(seen, [true]); assert.match(none.html, /sem a leitura do código por IA/);
+  const model = (complete: ModelProvider["complete"]): ModelProvider => ({ model: "claude-sonnet-5-6", complete });
+  const dead = await deliver(s.gh, "demo-ana/horta-do-bairro", { ...base, provider: model(async () => { throw new ProviderError("401", false); }) }); assert.equal(dead.ready, false, "chave recusada não libera a entrega");
+  const empty = await deliver(s.gh, "demo-ana/horta-do-bairro", { ...base, provider: model(async () => ({ json: { results: [] }, inputTokens: 1, outputTokens: 1 })) }); assert.equal(empty.ready, false, "resposta sem nenhuma nota também não");
+  const repo = s.gh.repo.bind(s.gh); s.gh.repo = async (n: string) => ({ ...(await repo(n)), isPrivate: true }); await assert.rejects(deliver(s.gh, "demo-ana/horta-do-bairro", base), /públicos/);
 });

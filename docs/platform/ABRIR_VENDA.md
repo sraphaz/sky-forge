@@ -7,7 +7,7 @@ O caminho curto vende **sem hospedar nada**: a pessoa paga por um link, manda o 
 **Uma vez só.** Crie uma chave da Anthropic ([console](https://platform.claude.com/)) com limite de gasto, e um link de pagamento de R$ 20 no Mercado Pago ou em outro provedor. Precisa de Git e de Node 22.18 ou mais novo.
 
 ```sh
-cd packages/engine && npm ci && cd ../..
+(cd packages/engine && npm ci) && (cd apps/platform && npm ci)
 read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY   # pede a chave sem mostrá-la
 ```
 
@@ -22,10 +22,10 @@ Metas: 90% das notas estáveis entre leituras e 80% dos critérios com citação
 **A cada venda**, com o link do projeto público:
 
 ```sh
-node packages/engine/bin/sky-relatorio.ts https://github.com/dono/projeto
+node apps/platform/scripts/relatorio.ts https://github.com/dono/projeto
 ```
 
-Saem `relatorio.html` e `PLANO.md`. Leia, confira e mande os dois. O comando baixa o projeto para uma pasta temporária, não executa nada dele e apaga tudo no fim.
+Saem `relatorio.html` e `PLANO.md`. Se o comando disser "Não entregue", a leitura por IA falhou: rode de novo. Se disser "Pronto", leia, confira e mande os dois. O projeto é lido em memória e nada dele é executado.
 
 Antes de receber, diga à pessoa que trechos do código vão para a Anthropic, e peça que confirme que o projeto é dela ou que ela pode pedir a análise. Só projetos públicos por enquanto. Confirme com um contador como receber e declarar.
 
