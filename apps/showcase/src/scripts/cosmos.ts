@@ -20,8 +20,12 @@ export function initCosmos(canvas: HTMLCanvasElement) {
   const still = matchMedia("(prefers-reduced-motion: reduce)"), root = document.documentElement;
   let W = 0, H = 0, dpr = 1, raf = 0, last = 0, clock = 40, scroll = scrollY, px = 0, py = 0, tx = 0, ty = 0, moved = 0;
 
+  // As cores são as do site: mudou o tema ou o token, mudou o fundo.
+  let jade = "", gold = "", ink = "";
+  const palette = () => { const css = getComputedStyle(canvas), rgb = (name: string) => { const h = css.getPropertyValue(name).trim().slice(1); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)).join(); }; jade = rgb("--acc2"); gold = rgb("--acc1"); ink = rgb("--text"); };
+
   const draw = () => {
-    const light = root.getAttribute("data-mk-theme") === "light", jade = light ? "20,107,80" : "91,208,165", gold = light ? "150,108,24" : "216,181,111", ink = light ? "31,36,38" : "237,240,236";
+    const light = root.getAttribute("data-mk-theme") === "light";
     const wide = W > 900, down = still.matches ? 0 : scroll / H, top = Math.max(0, 1 - down), power = (light ? 0.85 : 1) * (wide ? 1.25 : 0.95) * (0.5 + 0.5 * top);
     const scale = (wide ? Math.min(W * 0.52, H * 0.95) : H * 0.5) * (1 + down * 0.05), cx = W * (wide ? 0.79 : 0.86) + px * 26, cy = H * (wide ? 0.47 : 0.4) + py * 18 - Math.min(down, 6) * H * 0.035;
     const tilt = 1.12 - Math.min(down, 5) * 0.09 + py * 0.05, roll = -0.42 + Math.min(down, 5) * 0.06 + px * 0.04, spin = clock * 0.018 + down * 0.16;
@@ -67,9 +71,9 @@ export function initCosmos(canvas: HTMLCanvasElement) {
   const wake = () => { if (!raf && !still.matches && !document.hidden) raf = requestAnimationFrame(frame); };
   const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (w === W && Math.abs(h - H) < 2) return; W = w; H = h; dpr = Math.min(devicePixelRatio || 1, 1.75); canvas.width = W * dpr; canvas.height = H * dpr; draw(); wake(); };
 
-  size(); addEventListener("resize", size);
+  palette(); size(); addEventListener("resize", size);
   addEventListener("scroll", () => { moved = performance.now(); wake(); }, { passive: true });
   if (matchMedia("(hover: hover)").matches) addEventListener("pointermove", (e) => { tx = e.clientX / W - 0.5; ty = e.clientY / H - 0.5; }, { passive: true });
   document.addEventListener("visibilitychange", wake); still.addEventListener("change", () => { cancelAnimationFrame(raf); raf = 0; draw(); wake(); });
-  new MutationObserver(draw).observe(root, { attributes: true, attributeFilter: ["data-mk-theme"] });
+  new MutationObserver(() => { palette(); draw(); }).observe(root, { attributes: true, attributeFilter: ["data-mk-theme"] });
 }
