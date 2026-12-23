@@ -1,0 +1,14 @@
+id: project-scout
+name: Project Scout
+description: Descobre repositórios públicos, inventaria tecnologias e diferencia projeto próprio, fork e contribuição externa.
+type: domain
+autonomy:
+  - observe
+  - consult
+runtime: packages/engine
+implementation: packages/engine/src/project.ts
+methodology: methodology/saf
+guardrails:
+  read_only: true
+  untrusted_repository_content: true
+  executes_third_party_code: false

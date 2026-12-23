@@ -1,0 +1,623 @@
+# Skyforge Assessment Framework (SAF) — metodologia declarativa e versionada.
+# Uma versão publicada é imutável: mudança de peso, rubrica ou critério = novo arquivo.
+# Fórmula e racional: docs/methodology/SAF_V1.md
+id: saf
+version: "1.0.0"
+status: provisional        # pesos e limiares ainda sujeitos a calibração empírica
+published_at: "2026-12-23"
+license: CC-BY-SA-4.0
+
+aggregate:
+  min_coverage: 0.70             # cobertura ponderada mínima para o índice geral
+  min_dimension_coverage: 0.50   # cobertura mínima em cada dimensão essencial
+  essential_dimensions: [A, B, C, E]
+  depths: [deep]                 # a análise inicial nunca publica índice geral
+
+dimensions:
+  - { id: A, weight: 20, name: { pt: "Engenharia de software", en: "Software engineering" } }
+  - { id: B, weight: 15, name: { pt: "Arquitetura e evolutividade", en: "Architecture and evolvability" } }
+  - { id: C, weight: 10, name: { pt: "Segurança e confiabilidade", en: "Security and reliability" } }
+  - { id: D, weight: 10, name: { pt: "Governança e colaboração", en: "Governance and collaboration" } }
+  - { id: E, weight: 15, name: { pt: "Propósito e relevância", en: "Purpose and relevance" } }
+  - { id: F, weight: 10, name: { pt: "Autonomia e acessibilidade", en: "Autonomy and accessibility" } }
+  - { id: G, weight: 10, name: { pt: "Sustentabilidade", en: "Sustainability" } }
+  - { id: H, weight: 10, name: { pt: "Impacto demonstrado", en: "Demonstrated impact" } }
+
+# requires: característica do projeto sem a qual o critério é "não aplicável"
+# depth: index = roda na análise inicial e na profunda · deep = só na profunda
+# method: deterministic | semantic | hybrid (determinístico com teto, semântico complementa)
+criteria:
+  # ── A · Engenharia ────────────────────────────────────────────────
+  - id: A1
+    dimension: A
+    weight: 3
+    depth: index
+    method: deterministic
+    agent: engineering-analyst
+    requires: source
+    effort: M
+    name: { pt: "Testes automatizados", en: "Automated tests" }
+    rubric:
+      pt: ["Nenhum teste encontrado", "Testes pontuais", "Testes em parte do código", "Testes consistentes com asserções", "Testes abrangentes e executados no CI"]
+      en: ["No tests found", "Isolated tests", "Tests for part of the code", "Consistent tests with assertions", "Broad tests that run in CI"]
+    recommendation: { pt: "Cubra primeiro os fluxos cuja falha prejudica quem usa e execute os testes no CI.", en: "Cover the flows whose failure hurts users first, and run the tests in CI." }
+  - id: A2
+    dimension: A
+    weight: 2
+    depth: index
+    method: deterministic
+    agent: engineering-analyst
+    requires: source
+    effort: S
+    name: { pt: "Automação de build e entrega", en: "Build and delivery automation" }
+    rubric:
+      pt: ["Sem automação", "Só scripts locais", "CI configurado", "CI com build e testes", "CI com build, testes e entrega"]
+      en: ["No automation", "Local scripts only", "CI configured", "CI with build and tests", "CI with build, tests and delivery"]
+    recommendation: { pt: "Automatize build e testes a cada mudança.", en: "Automate build and tests on every change." }
+  - id: A3
+    dimension: A
+    weight: 1.5
+    depth: index
+    method: deterministic
+    agent: engineering-analyst
+    requires: dependencies
+    effort: S
+    name: { pt: "Gestão de dependências", en: "Dependency management" }
+    rubric:
+      pt: ["Dependências não declaradas", "Declaradas sem versão", "Declaradas com versão", "Versões travadas em lockfile", "Lockfile e atualização automatizada"]
+      en: ["Undeclared dependencies", "Declared without versions", "Declared with versions", "Pinned in a lockfile", "Lockfile and automated updates"]
+    recommendation: { pt: "Versione o lockfile e automatize as atualizações.", en: "Commit the lockfile and automate updates." }
+  - id: A4
+    dimension: A
+    weight: 2
+    depth: index
+    method: deterministic
+    agent: engineering-analyst
+    requires: source
+    effort: M
+    name: { pt: "Clareza e tamanho dos arquivos", en: "File clarity and size" }
+    rubric:
+      pt: ["Código concentrado em arquivos enormes", "Muitos arquivos extensos", "Alguns arquivos extensos", "Poucos arquivos extensos", "Arquivos em tamanho legível"]
+      en: ["Code concentrated in huge files", "Many long files", "Some long files", "Few long files", "Files of readable size"]
+    recommendation: { pt: "Divida os maiores arquivos por responsabilidade, não por contagem de linhas.", en: "Split the largest files by responsibility, not by line count." }
+  - id: A5
+    dimension: A
+    weight: 1.5
+    depth: index
+    method: deterministic
+    agent: engineering-analyst
+    requires: source
+    effort: S
+    name: { pt: "Tratamento de erros", en: "Error handling" }
+    rubric:
+      pt: ["Erros silenciados de forma sistemática", "Erros silenciados com frequência", "Alguns erros silenciados", "Raros erros silenciados", "Erros tratados, sem silenciamento detectado"]
+      en: ["Errors systematically swallowed", "Errors often swallowed", "Some swallowed errors", "Rare swallowed errors", "Errors handled, none swallowed"]
+    recommendation: { pt: "Registre ou propague os erros hoje silenciados.", en: "Log or propagate the errors that are swallowed today." }
+  - id: A6
+    dimension: A
+    weight: 1
+    depth: index
+    method: deterministic
+    agent: engineering-analyst
+    requires: source
+    effort: S
+    name: { pt: "Verificação estática", en: "Static checking" }
+    rubric:
+      pt: ["Nenhuma verificação configurada", "Só convenção de editor", "Lint ou tipos", "Lint e tipos", "Lint e tipos exigidos no CI"]
+      en: ["No checks configured", "Editor conventions only", "Lint or types", "Lint and types", "Lint and types enforced in CI"]
+    recommendation: { pt: "Configure lint e checagem de tipos e exija ambos no CI.", en: "Configure lint and type checks and enforce both in CI." }
+  - id: A7
+    dimension: A
+    weight: 2
+    depth: deep
+    method: semantic
+    agent: engineering-analyst
+    requires: source
+    needs_source_evidence: true
+    effort: L
+    name: { pt: "Qualidade da implementação", en: "Implementation quality" }
+    rubric:
+      pt: ["Implementação inadequada ao que promete", "Funciona em casos simples", "Parcialmente robusta", "Consistente e legível", "Madura, legível e adequada ao problema"]
+      en: ["Implementation inadequate to its promise", "Works in simple cases", "Partly robust", "Consistent and readable", "Mature, readable and fit for the problem"]
+    recommendation: { pt: "Reescreva os trechos apontados com nomes e limites mais claros.", en: "Rework the cited sections with clearer names and boundaries." }
+
+  # ── B · Arquitetura ───────────────────────────────────────────────
+  - id: B1
+    dimension: B
+    weight: 2
+    depth: index
+    method: deterministic
+    agent: architecture-analyst
+    requires: source
+    effort: L
+    name: { pt: "Separação de responsabilidades", en: "Separation of concerns" }
+    rubric:
+      pt: ["Tudo em um só ponto", "Forte concentração", "Separação parcial", "Módulos distintos", "Módulos distintos e equilibrados"]
+      en: ["Everything in one place", "Strong concentration", "Partial separation", "Distinct modules", "Distinct, balanced modules"]
+    recommendation: { pt: "Extraia o módulo que concentra mais código para uma fronteira própria.", en: "Extract the module that concentrates most code behind its own boundary." }
+  - id: B2
+    dimension: B
+    weight: 2
+    depth: index
+    method: deterministic
+    agent: architecture-analyst
+    requires: source
+    effort: M
+    name: { pt: "Acoplamento entre módulos", en: "Coupling between modules" }
+    rubric:
+      pt: ["Ciclos dominam o grafo", "Muitos ciclos", "Alguns ciclos", "Ciclo isolado", "Nenhum ciclo entre arquivos"]
+      en: ["Cycles dominate the graph", "Many cycles", "Some cycles", "An isolated cycle", "No cycles between files"]
+    recommendation: { pt: "Quebre os ciclos de importação apontados invertendo a dependência.", en: "Break the cited import cycles by inverting the dependency." }
+  - id: B3
+    dimension: B
+    weight: 1.5
+    depth: index
+    method: deterministic
+    agent: architecture-analyst
+    requires: substantial
+    effort: S
+    name: { pt: "Decisões arquiteturais documentadas", en: "Documented architecture decisions" }
+    rubric:
+      pt: ["Nenhum registro", "Menções soltas", "Uma ou duas decisões", "Registro recorrente", "Registro recorrente com alternativas e consequências"]
+      en: ["No record", "Loose mentions", "One or two decisions", "Recurring records", "Recurring records with alternatives and consequences"]
+    recommendation: { pt: "Registre em ADRs as decisões difíceis de reverter.", en: "Record hard-to-reverse decisions as ADRs." }
+  - id: B4
+    dimension: B
+    weight: 1
+    depth: index
+    method: deterministic
+    agent: architecture-analyst
+    requires: substantial
+    effort: S
+    name: { pt: "Visão da arquitetura", en: "Architecture overview" }
+    rubric:
+      pt: ["Sem descrição da estrutura", "Menção breve", "Descrição da estrutura", "Documento de arquitetura", "Documento de arquitetura com diagramas"]
+      en: ["No description of the structure", "Brief mention", "Structure described", "Architecture document", "Architecture document with diagrams"]
+    recommendation: { pt: "Descreva componentes e fluxos em um documento curto com diagrama.", en: "Describe components and flows in a short document with a diagram." }
+  - id: B5
+    dimension: B
+    weight: 1.5
+    depth: index
+    method: deterministic
+    agent: architecture-analyst
+    requires: runnable
+    effort: M
+    name: { pt: "Configuração e portabilidade", en: "Configuration and portability" }
+    rubric:
+      pt: ["Ambiente fixo no código", "Configuração implícita", "Configuração externa", "Externa e documentada", "Externa, documentada e reproduzível em contêiner"]
+      en: ["Environment hard-coded", "Implicit configuration", "External configuration", "External and documented", "External, documented and reproducible in a container"]
+    recommendation: { pt: "Externalize e documente a configuração necessária para rodar em outro ambiente.", en: "Externalize and document what is needed to run elsewhere." }
+  - id: B6
+    dimension: B
+    weight: 2
+    depth: deep
+    method: semantic
+    agent: architecture-analyst
+    requires: source
+    needs_source_evidence: true
+    effort: L
+    name: { pt: "Complexidade adequada ao contexto", en: "Complexity fit for context" }
+    rubric:
+      pt: ["Complexidade sem relação com a necessidade", "Excesso ou falta relevante", "Parcialmente adequada", "Adequada", "Adequada, com simplicidade justificada"]
+      en: ["Complexity unrelated to the need", "Relevant excess or lack", "Partly adequate", "Adequate", "Adequate, with justified simplicity"]
+    recommendation: { pt: "Remova camadas que não respondem a uma necessidade documentada.", en: "Remove layers that do not answer a documented need." }
+
+  # ── C · Segurança ─────────────────────────────────────────────────
+  - id: C1
+    dimension: C
+    weight: 3
+    depth: index
+    method: deterministic
+    agent: security-analyst
+    requires: files
+    effort: S
+    name: { pt: "Gestão de segredos", en: "Secret management" }
+    rubric:
+      pt: ["Credencial exposta no repositório", "Arquivo de ambiente versionado", "Sem exposição, sem proteção declarada", "Sem exposição, com exclusão declarada", "Exclusão declarada e varredura automática"]
+      en: ["Credential exposed in the repository", "Environment file committed", "No exposure, no declared protection", "No exposure, exclusion declared", "Exclusion declared and automated scanning"]
+    recommendation: { pt: "Revogue a credencial exposta, remova-a do histórico e automatize a varredura.", en: "Revoke the exposed credential, purge it from history and automate scanning." }
+  - id: C2
+    dimension: C
+    weight: 2
+    depth: deep
+    method: deterministic
+    agent: security-analyst
+    requires: dependencies
+    effort: M
+    name: { pt: "Dependências vulneráveis", en: "Vulnerable dependencies" }
+    rubric:
+      pt: ["Mais de 10 pacotes vulneráveis", "De 4 a 10 pacotes", "Dois ou três pacotes", "Um pacote", "Nenhuma vulnerabilidade conhecida"]
+      en: ["More than 10 vulnerable packages", "4 to 10 packages", "Two or three packages", "One package", "No known vulnerability"]
+    recommendation: { pt: "Atualize os pacotes listados com vulnerabilidade publicada.", en: "Update the listed packages with published vulnerabilities." }
+  - id: C3
+    dimension: C
+    weight: 1
+    depth: index
+    method: deterministic
+    agent: security-analyst
+    requires: source
+    effort: S
+    name: { pt: "Processo de segurança", en: "Security process" }
+    rubric:
+      pt: ["Nenhum processo", "Menção na documentação", "Política ou automação", "Política e automação", "Política, automação e modelo de ameaças"]
+      en: ["No process", "Mentioned in docs", "Policy or automation", "Policy and automation", "Policy, automation and threat model"]
+    recommendation: { pt: "Publique um SECURITY.md com canal de reporte e ative análise automática.", en: "Publish a SECURITY.md with a reporting channel and enable automated analysis." }
+  - id: C4
+    dimension: C
+    weight: 2
+    depth: index
+    method: deterministic
+    agent: security-analyst
+    requires: source
+    effort: M
+    name: { pt: "Construções de risco no código", en: "Risky constructs in code" }
+    rubric:
+      pt: ["Uso generalizado", "Uso frequente", "Alguns usos", "Uso isolado", "Nenhum uso detectado"]
+      en: ["Widespread use", "Frequent use", "Some use", "Isolated use", "None detected"]
+    recommendation: { pt: "Substitua as construções apontadas ou documente por que são seguras ali.", en: "Replace the cited constructs or document why they are safe there." }
+  - id: C5
+    dimension: C
+    weight: 1
+    depth: index
+    method: deterministic
+    agent: security-analyst
+    requires: service
+    effort: M
+    name: { pt: "Observabilidade e recuperação", en: "Observability and recovery" }
+    rubric:
+      pt: ["Nenhum sinal", "Um sinal", "Dois sinais", "Três sinais", "Registro, saúde, tempo limite e recuperação"]
+      en: ["No signals", "One signal", "Two signals", "Three signals", "Logging, health, timeouts and recovery"]
+    recommendation: { pt: "Adicione registro estruturado, verificação de saúde, tempos limite e procedimento de recuperação.", en: "Add structured logging, health checks, timeouts and a recovery procedure." }
+  - id: C6
+    dimension: C
+    weight: 1.5
+    depth: deep
+    method: semantic
+    agent: security-analyst
+    requires: service
+    needs_source_evidence: true
+    effort: L
+    name: { pt: "Autenticação e proteção de dados", en: "Authentication and data protection" }
+    rubric:
+      pt: ["Acesso sem controle", "Controle superficial", "Controle parcial", "Controle consistente", "Controle consistente com mínimo privilégio"]
+      en: ["Uncontrolled access", "Superficial control", "Partial control", "Consistent control", "Consistent control with least privilege"]
+    recommendation: { pt: "Aplique autorização por recurso, não só por sessão.", en: "Enforce authorization per resource, not only per session." }
+
+  # ── D · Governança ────────────────────────────────────────────────
+  - id: D1
+    dimension: D
+    weight: 2
+    depth: index
+    method: deterministic
+    agent: governance-analyst
+    requires: files
+    effort: S
+    name: { pt: "Documentação de entrada", en: "Entry documentation" }
+    rubric:
+      pt: ["Sem README", "README mínimo", "Descrição e uso", "Descrição, instalação e uso", "Completa, com navegação para aprofundar"]
+      en: ["No README", "Minimal README", "Description and usage", "Description, setup and usage", "Complete, with paths to go deeper"]
+    recommendation: { pt: "Complete o README com o que é, como instalar e um exemplo de uso.", en: "Complete the README with what it is, setup and a usage example." }
+  - id: D2
+    dimension: D
+    weight: 1.5
+    depth: index
+    method: deterministic
+    agent: governance-analyst
+    requires: public
+    effort: S
+    name: { pt: "Licenciamento", en: "Licensing" }
+    rubric:
+      pt: ["Sem licença", "Licença mencionada", "Licença própria ou não reconhecida", "Licença reconhecida", "Licença reconhecida e atribuições"]
+      en: ["No license", "License mentioned", "Custom or unrecognized license", "Recognized license", "Recognized license and attributions"]
+    recommendation: { pt: "Escolha uma licença: sem ela, ninguém pode reutilizar legalmente.", en: "Choose a license: without one nobody can legally reuse it." }
+  - id: D3
+    dimension: D
+    weight: 1
+    depth: index
+    method: deterministic
+    agent: governance-analyst
+    requires: collaborative
+    effort: S
+    name: { pt: "Processo de contribuição", en: "Contribution process" }
+    rubric:
+      pt: ["Nenhuma orientação", "Menção breve", "Guia de contribuição", "Guia e modelos", "Guia, modelos e responsáveis definidos"]
+      en: ["No guidance", "Brief mention", "Contribution guide", "Guide and templates", "Guide, templates and named owners"]
+    recommendation: { pt: "Escreva um CONTRIBUTING.md e defina responsáveis.", en: "Write a CONTRIBUTING.md and name owners." }
+  - id: D4
+    dimension: D
+    weight: 1
+    depth: index
+    method: deterministic
+    agent: governance-analyst
+    requires: source
+    effort: S
+    name: { pt: "Transparência das mudanças", en: "Change transparency" }
+    rubric:
+      pt: ["Sem histórico publicado", "Histórico esparso", "Changelog ou releases", "Changelog ou releases recorrentes", "Changelog e releases recorrentes"]
+      en: ["No published history", "Sparse history", "Changelog or releases", "Recurring changelog or releases", "Recurring changelog and releases"]
+    recommendation: { pt: "Publique o que mudou em cada versão.", en: "Publish what changed in each version." }
+  - id: D5
+    dimension: D
+    weight: 1
+    depth: deep
+    method: deterministic
+    agent: governance-analyst
+    requires: collaborative
+    effort: M
+    name: { pt: "Gestão de issues e pull requests", en: "Issue and pull request management" }
+    rubric:
+      pt: ["Pedidos sem resposta", "Poucos concluídos", "Parte concluída", "Maioria concluída", "Quase todos concluídos"]
+      en: ["Requests unanswered", "Few closed", "Partly closed", "Mostly closed", "Almost all closed"]
+    recommendation: { pt: "Responda ou feche os pedidos antigos com uma explicação.", en: "Answer or close old requests with an explanation." }
+  - id: D6
+    dimension: D
+    weight: 1
+    depth: index
+    method: deterministic
+    agent: governance-analyst
+    requires: files
+    effort: S
+    name: { pt: "Continuidade declarada", en: "Declared continuity" }
+    rubric:
+      pt: ["Parado, sem aviso", "Sem atividade há mais de um ano", "Atividade no último ano", "Atividade no último semestre", "Ativo ou estado declarado, com direção publicada"]
+      en: ["Stalled without notice", "No activity for over a year", "Active within a year", "Active within six months", "Active or status declared, with published direction"]
+    recommendation: { pt: "Declare no README se o projeto está ativo, estável ou arquivado.", en: "State in the README whether the project is active, stable or archived." }
+
+  # ── E · Propósito ─────────────────────────────────────────────────
+  - id: E1
+    dimension: E
+    weight: 2
+    depth: index
+    method: hybrid
+    agent: purpose-analyst
+    requires: files
+    deterministic_cap: 3
+    effort: S
+    name: { pt: "Clareza do propósito declarado", en: "Clarity of declared purpose" }
+    rubric:
+      pt: ["Propósito não declarado", "Só o nome ou a tecnologia", "Propósito breve", "Propósito explicado", "Propósito explicado, delimitado e verificável"]
+      en: ["Purpose not declared", "Only name or technology", "Brief purpose", "Purpose explained", "Purpose explained, bounded and verifiable"]
+    recommendation: { pt: "Abra o README dizendo o que o projeto faz e por que existe.", en: "Open the README with what the project does and why it exists." }
+  - id: E2
+    dimension: E
+    weight: 2
+    depth: index
+    method: hybrid
+    agent: purpose-analyst
+    requires: files
+    deterministic_cap: 3
+    effort: S
+    name: { pt: "Problema e pessoas beneficiadas", en: "Problem and people served" }
+    rubric:
+      pt: ["Declaração contradiz o projeto", "Só um deles, de forma genérica", "Problema ou público declarado", "Problema e público declarados", "Problema e público específicos e sustentados"]
+      en: ["Statement contradicts the project", "Only one, generically", "Problem or audience declared", "Problem and audience declared", "Specific, supported problem and audience"]
+    recommendation: { pt: "Nomeie quem se beneficia e qual problema concreto é resolvido.", en: "Name who benefits and which concrete problem is solved." }
+  - id: E3
+    dimension: E
+    weight: 3
+    depth: index
+    method: hybrid
+    agent: purpose-analyst
+    requires: files
+    needs_source_evidence: true
+    deterministic_cap: 3
+    effort: M
+    name: { pt: "Coerência entre propósito e implementação", en: "Coherence between purpose and implementation" }
+    rubric:
+      pt: ["Promessa sem implementação", "Implementação muito aquém", "Implementação parcial", "Implementação corresponde", "Correspondência verificável, limites declarados"]
+      en: ["Promise without implementation", "Implementation far short", "Partial implementation", "Implementation matches", "Verifiable match, limits stated"]
+    recommendation: { pt: "Alinhe a documentação ao que o código já entrega e marque o restante como planejado.", en: "Align the docs with what the code delivers and mark the rest as planned." }
+  - id: E4
+    dimension: E
+    weight: 1
+    depth: index
+    method: hybrid
+    agent: purpose-analyst
+    requires: substantial
+    deterministic_cap: 3
+    effort: S
+    name: { pt: "Alternativas e consequências consideradas", en: "Alternatives and consequences considered" }
+    rubric:
+      pt: ["Riscos relevantes negados", "Menção isolada", "Alternativas ou limites", "Alternativas e limites", "Alternativas, limites e consequências indesejadas tratadas"]
+      en: ["Relevant risks denied", "Isolated mention", "Alternatives or limits", "Alternatives and limits", "Alternatives, limits and unintended effects addressed"]
+    recommendation: { pt: "Documente limites, alternativas existentes e efeitos indesejados possíveis.", en: "Document limits, existing alternatives and possible unintended effects." }
+
+  # ── F · Autonomia ─────────────────────────────────────────────────
+  - id: F1
+    dimension: F
+    weight: 2
+    depth: index
+    method: hybrid
+    agent: autonomy-analyst
+    requires: user_data
+    deterministic_cap: 3
+    effort: M
+    name: { pt: "Portabilidade e controle dos dados", en: "Data portability and control" }
+    rubric:
+      pt: ["Dados retidos sem saída", "Saída só manual", "Exportação ou exclusão", "Exportação e exclusão", "Exportação aberta, exclusão e documentação"]
+      en: ["Data locked in", "Manual exit only", "Export or deletion", "Export and deletion", "Open export, deletion and documentation"]
+    recommendation: { pt: "Ofereça exportação em formato aberto e exclusão pela própria pessoa.", en: "Offer open-format export and self-service deletion." }
+  - id: F2
+    dimension: F
+    weight: 1.5
+    depth: index
+    method: deterministic
+    agent: autonomy-analyst
+    requires: dependencies
+    effort: L
+    name: { pt: "Dependência de fornecedores", en: "Vendor dependence" }
+    rubric:
+      pt: ["Cinco ou mais serviços proprietários", "Três ou quatro", "Dois", "Um", "Nenhum detectado"]
+      en: ["Five or more proprietary services", "Three or four", "Two", "One", "None detected"]
+    recommendation: { pt: "Isole cada fornecedor atrás de uma interface e documente como trocá-lo.", en: "Isolate each vendor behind an interface and document how to replace it." }
+  - id: F3
+    dimension: F
+    weight: 2
+    depth: index
+    method: deterministic
+    agent: autonomy-analyst
+    requires: ui
+    effort: M
+    name: { pt: "Acessibilidade da interface", en: "Interface accessibility" }
+    rubric:
+      pt: ["Nenhuma prática", "Uma prática", "Duas práticas", "Três práticas", "Quatro ou mais, com verificação automática"]
+      en: ["No practice", "One practice", "Two practices", "Three practices", "Four or more, with automated checks"]
+    recommendation: { pt: "Declare idioma, textos alternativos, rótulos e foco visível, e verifique com ferramenta automática.", en: "Declare language, alt text, labels and visible focus, and verify with an automated tool." }
+  - id: F4
+    dimension: F
+    weight: 1.5
+    depth: index
+    method: deterministic
+    agent: autonomy-analyst
+    requires: files
+    effort: S
+    name: { pt: "Facilidade de adoção", en: "Ease of adoption" }
+    rubric:
+      pt: ["Sem caminho para começar", "Caminho implícito", "Comandos de início", "Comandos e exemplos", "Comandos, exemplos e ambiente reproduzível"]
+      en: ["No way to start", "Implicit path", "Getting-started commands", "Commands and examples", "Commands, examples and reproducible environment"]
+    recommendation: { pt: "Mostre os comandos para rodar do zero e inclua um exemplo funcional.", en: "Show the commands to run from scratch and include a working example." }
+  - id: F5
+    dimension: F
+    weight: 1.5
+    depth: index
+    method: deterministic
+    agent: autonomy-analyst
+    requires: source
+    effort: M
+    name: { pt: "Manutenção possível por terceiros", en: "Maintainable by third parties" }
+    rubric:
+      pt: ["Depende só do autor", "Uma condição atendida", "Duas condições", "Três condições", "Licença, guia, testes e arquitetura disponíveis"]
+      en: ["Depends on the author only", "One condition met", "Two conditions", "Three conditions", "License, guide, tests and architecture available"]
+    recommendation: { pt: "Garanta licença aberta, guia de desenvolvimento, testes e visão da arquitetura.", en: "Provide an open license, a development guide, tests and an architecture overview." }
+
+  # ── G · Sustentabilidade ──────────────────────────────────────────
+  - id: G1
+    dimension: G
+    weight: 2
+    depth: index
+    method: deterministic
+    agent: sustainability-analyst
+    requires: dependencies
+    effort: M
+    name: { pt: "Enxutez das dependências", en: "Dependency leanness" }
+    rubric:
+      pt: ["Mais de 80 dependências diretas", "De 41 a 80", "De 21 a 40", "De 11 a 20", "Até 10"]
+      en: ["More than 80 direct dependencies", "41 to 80", "21 to 40", "11 to 20", "Up to 10"]
+    recommendation: { pt: "Remova dependências sem uso ou substituíveis por recursos da plataforma.", en: "Remove dependencies that are unused or replaceable by platform features." }
+  - id: G2
+    dimension: G
+    weight: 1
+    depth: index
+    method: deterministic
+    agent: sustainability-analyst
+    requires: ci
+    effort: S
+    name: { pt: "Eficiência da automação", en: "Automation efficiency" }
+    rubric:
+      pt: ["Execução agendada excessiva", "Sem controle", "Um controle", "Dois controles", "Cache, filtro de caminhos e cancelamento"]
+      en: ["Excessive scheduled runs", "No control", "One control", "Two controls", "Cache, path filters and cancellation"]
+    recommendation: { pt: "Use cache, filtre por caminhos e cancele execuções obsoletas.", en: "Use caching, filter by path and cancel obsolete runs." }
+  - id: G3
+    dimension: G
+    weight: 1.5
+    depth: index
+    method: deterministic
+    agent: sustainability-analyst
+    requires: files
+    effort: S
+    name: { pt: "Higiene do repositório", en: "Repository hygiene" }
+    rubric:
+      pt: ["Dependências ou builds versionados em massa", "Muitos artefatos gerados", "Alguns artefatos ou binários grandes", "Artefato isolado", "Sem artefatos gerados"]
+      en: ["Dependencies or builds committed in bulk", "Many generated artifacts", "Some artifacts or large binaries", "Isolated artifact", "No generated artifacts"]
+    recommendation: { pt: "Remova artefatos gerados do versionamento.", en: "Remove generated artifacts from version control." }
+  - id: G4
+    dimension: G
+    weight: 2
+    depth: index
+    method: hybrid
+    agent: sustainability-analyst
+    requires: ai
+    deterministic_cap: 3
+    effort: M
+    name: { pt: "Uso adequado de modelos de IA", en: "Appropriate use of AI models" }
+    rubric:
+      pt: ["Uso sem limite", "Um controle", "Dois controles", "Três controles", "Limites, cache, modelo configurável e justificativa"]
+      en: ["Unbounded use", "One control", "Two controls", "Three controls", "Limits, cache, configurable model and rationale"]
+    recommendation: { pt: "Limite tokens, reutilize respostas e use o menor modelo que atende à tarefa.", en: "Limit tokens, reuse responses and use the smallest model that does the job." }
+  - id: G5
+    dimension: G
+    weight: 1.5
+    depth: deep
+    method: semantic
+    agent: sustainability-analyst
+    requires: source
+    needs_source_evidence: true
+    effort: M
+    name: { pt: "Eficiência computacional", en: "Computational efficiency" }
+    rubric:
+      pt: ["Desperdício sistemático", "Desperdício frequente", "Parcialmente eficiente", "Eficiente", "Eficiente e medido"]
+      en: ["Systematic waste", "Frequent waste", "Partly efficient", "Efficient", "Efficient and measured"]
+    recommendation: { pt: "Elimine o processamento repetido nos trechos apontados.", en: "Remove repeated processing in the cited sections." }
+
+  # ── H · Impacto ───────────────────────────────────────────────────
+  # Ausência de prova de impacto é "evidência insuficiente", nunca nota zero.
+  - id: H1
+    dimension: H
+    weight: 2
+    depth: index
+    method: hybrid
+    agent: impact-analyst
+    requires: files
+    deterministic_cap: 2
+    effort: M
+    name: { pt: "Adoção real", en: "Real adoption" }
+    rubric:
+      pt: ["Adoção alegada e desmentida", "Uso citado sem identificação", "Uso identificado", "Vários usos identificados", "Usos identificados e continuados"]
+      en: ["Claimed adoption refuted", "Use mentioned, not identified", "Identified use", "Several identified uses", "Identified, continued uses"]
+    recommendation: { pt: "Documente, com permissão, quem usa e para quê.", en: "Document, with permission, who uses it and for what." }
+  - id: H2
+    dimension: H
+    weight: 2
+    depth: index
+    method: hybrid
+    agent: impact-analyst
+    requires: files
+    deterministic_cap: 2
+    effort: L
+    name: { pt: "Resultados medidos", en: "Measured results" }
+    rubric:
+      pt: ["Resultado alegado e desmentido", "Resultado citado sem método", "Resultado com número e contexto", "Resultado com método", "Resultado com método, efeitos negativos e repetição"]
+      en: ["Claimed result refuted", "Result cited without method", "Result with number and context", "Result with method", "Result with method, negative effects and repetition"]
+    recommendation: { pt: "Defina uma medida de benefício e publique antes e depois, com o método.", en: "Define a benefit measure and publish before and after, with the method." }
+  - id: H3
+    dimension: H
+    weight: 1
+    depth: deep
+    method: deterministic
+    agent: impact-analyst
+    requires: public
+    effort: M
+    name: { pt: "Participação de quem usa", en: "User participation" }
+    rubric:
+      pt: ["Não se aplica a este critério", "Uma pessoa externa", "Duas a quatro pessoas", "Cinco a quatorze pessoas", "Quinze ou mais pessoas"]
+      en: ["Not used by this criterion", "One external person", "Two to four people", "Five to fourteen people", "Fifteen or more people"]
+    recommendation: { pt: "Abra um canal de retorno para quem usa e responda publicamente.", en: "Open a feedback channel for users and answer publicly." }
+
+# Rankings usam SOMENTE a análise inicial, igual e gratuita para todos.
+# Critérios profundos ou semânticos ficam fora: contratar não muda posição.
+rankings:
+  min_coverage: 0.70
+  min_cohort: 3
+  themes:
+    - { id: engineering, criteria: [A1, A2, A3, A4, A5, A6], name: { pt: "Engenharia de software", en: "Software engineering" } }
+    - { id: architecture, criteria: [B1, B2, B3, B4, B5], name: { pt: "Arquitetura", en: "Architecture" } }
+    - { id: agentic, criteria: [B3, A1, A2, G4, D1], requires_trait: agentic, name: { pt: "Engenharia agêntica", en: "Agentic engineering" } }
+    - { id: innovation, criteria: [], closed: { pt: "Ainda não há critério calibrado e comparável para inovação.", en: "There is no calibrated, comparable criterion for innovation yet." }, name: { pt: "Inovação", en: "Innovation" } }
+    - { id: security, criteria: [C1, C3, C4, C5, A3], name: { pt: "Segurança", en: "Security" } }
+    - { id: open-source, criteria: [D1, D2, D3, D4, F4, F5], requires_trait: open_license, name: { pt: "Open source", en: "Open source" } }
+    - { id: governance, criteria: [D1, D2, D3, D4, D6, B3], name: { pt: "Governança", en: "Governance" } }
+    - { id: accessibility, criteria: [F3, F4], requires_trait: ui, name: { pt: "Acessibilidade", en: "Accessibility" } }
+    - { id: knowledge, criteria: [D1, D2, F4, F5, E1], requires_trait: open_license, name: { pt: "Democratização do conhecimento", en: "Knowledge democratization" } }
+    - { id: community-autonomy, criteria: [F1, F2, F4, F5, E2], requires_trait: community, name: { pt: "Autonomia territorial e comunitária", en: "Territorial and community autonomy" } }
+    - { id: sustainability, criteria: [G1, G2, G3, G4], name: { pt: "Sustentabilidade", en: "Sustainability" } }
+    - { id: human-impact, criteria: [H1, H2], name: { pt: "Impacto humano demonstrado", en: "Demonstrated human impact" } }

@@ -1,0 +1,14 @@
+id: evidence-consolidator
+name: Evidence Consolidator
+description: Vincula cada nota a commit, arquivo, linha, hash e método; remove credenciais.
+type: domain
+autonomy:
+  - observe
+  - consult
+runtime: packages/engine
+implementation: packages/engine/src/orchestrator.ts
+methodology: methodology/saf
+guardrails:
+  read_only: true
+  untrusted_repository_content: true
+  executes_third_party_code: false

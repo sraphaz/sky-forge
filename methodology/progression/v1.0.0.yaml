@@ -1,0 +1,33 @@
+# Progressão: XP acumulado ≠ nível de trajetória ≠ nota de qualidade.
+# XP vem só da análise inicial (gratuita). Pagar, repetir análise ou commitar mais não gera XP.
+id: progression
+version: "1.0.0"
+xp:
+  criterion_milestones: { 3: 10, 4: 15 }   # primeira vez que um critério atinge a nota, por repositório
+  max_criterion_xp_per_repository: 300
+  max_repositories_counted: 12
+  achievement: 60
+levels:
+  # XP necessário para o nível n = base * (n-1)^exponent
+  base: 9
+  exponent: 1.35
+  max: 100
+tiers:
+  - { id: explorer, from: 1, to: 10, name: { pt: "Explorador", en: "Explorer" } }
+  - { id: builder, from: 11, to: 25, name: { pt: "Construtor", en: "Builder" } }
+  - { id: integrator, from: 26, to: 50, name: { pt: "Integrador", en: "Integrator" } }
+  - { id: architect, from: 51, to: 75, name: { pt: "Arquiteto", en: "Architect" } }
+  - { id: catalyst, from: 76, to: 90, name: { pt: "Catalisador", en: "Catalyst" } }
+  - { id: guardian, from: 91, to: 100, name: { pt: "Guardião", en: "Guardian" } }
+achievements:   # todos os critérios no mínimo indicado, no mesmo repositório
+  - { id: first-work, when: { E3: 2, D1: 2 }, name: { pt: "Primeira realização", en: "First achievement" }, rule: { pt: "Projeto próprio com documentação e implementação correspondentes.", en: "Own project whose documentation and implementation match." } }
+  - { id: living-docs, when: { D1: 4, D4: 2 }, name: { pt: "Documentação viva", en: "Living documentation" }, rule: { pt: "Documentação de entrada completa e histórico de mudanças publicado.", en: "Complete entry docs and a published change history." } }
+  - { id: verifiable-architecture, when: { B3: 3, B4: 3 }, name: { pt: "Arquitetura verificável", en: "Verifiable architecture" }, rule: { pt: "Decisões e visão da arquitetura registradas.", en: "Decisions and architecture overview on record." } }
+  - { id: consistent-engineering, when: { A1: 3, A2: 3, A5: 3 }, name: { pt: "Engenharia consistente", en: "Consistent engineering" }, rule: { pt: "Testes, automação e tratamento de erros consistentes.", en: "Consistent tests, automation and error handling." } }
+  - { id: open-collaboration, when: { D3: 3, D2: 3 }, name: { pt: "Colaboração aberta", en: "Open collaboration" }, rule: { pt: "Processo de contribuição e licença para outras pessoas participarem.", en: "Contribution process and license that let others take part." } }
+  - { id: demonstrated-security, when: { C1: 3, C3: 3, C4: 3 }, name: { pt: "Segurança demonstrada", en: "Demonstrated security" }, rule: { pt: "Segredos protegidos, processo publicado e código sem construções de risco relevantes.", en: "Protected secrets, a published process and no relevant risky constructs." } }
+  - { id: accessible-code, when: { F3: 3 }, name: { pt: "Código acessível", en: "Accessible code" }, rule: { pt: "Interface com práticas de acessibilidade verificadas.", en: "Interface with verified accessibility practices." } }
+  - { id: technological-autonomy, when: { F2: 3, F5: 3, B5: 3 }, name: { pt: "Autonomia tecnológica", en: "Technological autonomy" }, rule: { pt: "Pouca dependência de fornecedor e manutenção possível por terceiros.", en: "Low vendor dependence and maintainable by others." } }
+  - { id: computational-efficiency, when: { G1: 3, G2: 3, G3: 3 }, name: { pt: "Eficiência computacional", en: "Computational efficiency" }, rule: { pt: "Dependências enxutas, automação econômica e repositório limpo.", en: "Lean dependencies, economical automation and a clean repository." } }
+  - { id: shared-knowledge, when: { D1: 3, D2: 3, F4: 3 }, name: { pt: "Conhecimento compartilhado", en: "Shared knowledge" }, rule: { pt: "Documentação, licença e exemplos que permitem reaproveitar.", en: "Docs, license and examples that allow reuse." } }
+  - { id: demonstrated-impact, when: { H1: 2, H2: 2 }, name: { pt: "Impacto demonstrado", en: "Demonstrated impact" }, rule: { pt: "Uso identificado e resultado medido, ambos documentados.", en: "Identified use and a measured result, both documented." } }

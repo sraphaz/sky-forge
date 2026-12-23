@@ -1,0 +1,14 @@
+id: architecture-analyst
+name: Architecture Analyst
+description: Avalia separação, acoplamento, decisões registradas e adequação da complexidade.
+type: domain
+autonomy:
+  - observe
+  - consult
+runtime: packages/engine
+dimension: B
+methodology: methodology/saf
+guardrails:
+  read_only: true
+  untrusted_repository_content: true
+  executes_third_party_code: false
