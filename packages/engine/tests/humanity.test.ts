@@ -26,9 +26,16 @@ test("tema mede profundidade: só no README, na documentação ou no código", a
   assert.equal((await make({ "docs/a.md": doc, "docs/b.md": doc })).depth, 2);
   assert.equal((await make({ "src/mantraList.ts": "export const mantraList = [];\n", "src/mantraPlayer.ts": "export const x = 1;\n", "src/chantSync.ts": "export const y = 2;\n" })).depth, 3);
 });
+test("tema de som reconhece som em português sem confundir son em inglês", async () => {
+  const p = await read("# Mapa do Som\n\nArquivo vivo do som das ruas e das gravações do bairro.\n");
+  assert.equal(p.themes[0]!.id, "sound");
+  const q = await read("# Son notebook\n\nA guide for every son in the family to write together.\n");
+  assert.ok(!q.themes.some((t) => t.id === "sound"));
+});
 test("esquema Sky: faixa provável sem confirmação não passa de 40–59, e sem sinal não vira zero", async () => {
   const p = await read("# Kit\n\nFerramenta para renomear arquivos em lote no terminal com rapidez.\n");
   assert.ok(p.sky.every((l) => l.band === null)); assert.deepEqual(p.sky.map((l) => l.id), ["SPI", "HCE", "GAP", "CWB", "UXD"]);
   const q = await read("# Rio Vivo\n\nMapa comunitário e gratuito para moradores protegerem nascentes e aprenderem sobre os rios.\n");
   assert.ok(q.sky.filter((l) => l.band).length >= 3); assert.ok(q.sky.every((l) => l.band === null || ["20–39", "40–59"].includes(l.band)));
+  assert.ok(q.sky.find((l) => l.id === "GAP")!.terms.includes("nascentes"));
 });

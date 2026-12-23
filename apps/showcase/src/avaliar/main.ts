@@ -39,10 +39,10 @@ function themesHtml(p: Portfolio): string {
 const LENS_ASK: Record<LensId, string> = { SPI: "Que grupo ganha renda, acesso ou autonomia com este projeto, e como você vai saber?", HCE: "Quem usa sai mais capaz e mais consciente do que entrou?", GAP: "Que parte do projeto responde a esse desafio?", CWB: "Que vínculo entre pessoas este projeto fortalece?", UXD: "Quem ainda não consegue usar, e o que falta para conseguir?" };
 function skyHtml(p: Portfolio): string {
   return p.projects.map((x, i) => {
-    const s = x.purpose, on = s.sky.filter((l) => l.band), ch = s.connections[0], ask = ch ? meta.challenges[ch.id]?.[0] : on[0] ? LENS_ASK[on[0].id] : null;
+    const s = x.purpose, on = s.sky.filter((l) => l.band), ch = s.connections[0], ask = ch ? [meta.challenges[ch.id]?.[0], ch.terms.length ? `Sinais lidos: ${ch.terms.join(", ")}.` : null].filter(Boolean).join(" ") : on[0] ? LENS_ASK[on[0].id] : null;
     return `<details class="proj sky-p"${i ? "" : " open"}><summary><span class="proj-top"><strong>${esc(x.name)}</strong><span>${on.length ? on.map((l) => LENS_NAMES[l.id].pt.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " e $1") : "sem sinais no que foi publicado"}</span></span><span class="lens-row" aria-hidden="true">${s.sky.map((l) => `<i class="${l.band === "40–59" ? "b" : l.band ? "a" : ""}"></i>`).join("")}</span></summary><div class="proj-body">
 ${s.statement ? `<blockquote>${esc(s.statement)}${safeUrl(s.url ?? undefined) ? ` <a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer nofollow">Ver no README</a>` : ""}</blockquote>` : '<p class="mk-body">O projeto não declara para que existe.</p>'}
-<ul class="lens">${s.sky.map((l) => `<li class="${l.band ? "" : "off"}"><strong>${LENS_NAMES[l.id].pt}</strong><span>${l.band ? `faixa provável ${l.band}` : "sem sinal"}</span>${l.terms.length ? `<small>${l.id === "GAP" ? "Pode tocar em: " : l.id === "UXD" ? "Práticas em: " : "Pelo que diz: "}${l.terms.map(esc).join(", ")}</small>` : ""}</li>`).join("")}</ul>
+<ul class="lens">${s.sky.map((l) => `<li class="${l.band ? "" : "off"}"><strong>${LENS_NAMES[l.id].pt}</strong><span>${l.band ? `faixa provável ${l.band}` : "sem sinal"}</span>${l.terms.length ? `<small>${l.id === "GAP" ? "Sinais lidos: " : l.id === "UXD" ? "Práticas em: " : "Pelo que diz: "}${l.terms.map(esc).join(", ")}</small>` : ""}</li>`).join("")}</ul>
 ${ask ? `<p class="ask"><strong>Para confirmar:</strong> ${esc(ask)}</p>` : ""}</div></details>`;
   }).join("");
 }

@@ -46,7 +46,7 @@ const THEME_TERMS: Record<string, RegExp> = {
   education: /\baulas?\b|\blessons?\b|\balunos?\b|\bstudents?\b|\bescolas?\b|\bschools?\b|professor[\wà-ÿ]*|teachers?\b|did[áa]tic[\wà-ÿ]*|curricul[\wà-ÿ]*|translitera[\wà-ÿ]*/gi,
   health: /pacientes?\b|patients?\b|cl[íi]nic[ao]s?\b|clinics?\b|sa[úu]de (mental|p[úu]blica|da mulher)|mental health|public health|bem-estar|well-?being|terapia|therapy/gi,
   civic: /cidad[ãa][\wà-ÿ]*|citizens?|direitos?\b|\blegal\b|advoga[\wà-ÿ]*|lawyers?|jur[íi]dic[\wà-ÿ]*|processo judicial|legaltech|transpar[êe]ncia p[úu]blica|pol[íi]ticas p[úu]blicas/gi,
-  sound: /\b[áa]udio\b|\bsons?\b|\bsounds?\b|soundscape|m[úu]sic[\wà-ÿ]*|\bmusic\b|harmonia|\bchords?\b|melod[\wà-ÿ]*|gravaç[\wà-ÿ]*|\brecordings?\b/gi,
+  sound: /\b[áa]udio\b|\bso(m|ns)\b|\bsounds?\b|soundscape|m[úu]sic[\wà-ÿ]*|\bmusic\b|harmonia|\bchords?\b|melod[\wà-ÿ]*|gravaç[\wà-ÿ]*|\brecordings?\b/gi,
   agents: /\bagentes?\b|\bagents?\b|\bLLMs?\b|\bprompts?\b|intelig[êe]ncia artificial|artificial intelligence|\bRAG\b|embeddings?|\bharness\b|copilot/gi,
   devtools: /vs ?code|\bCLI\b|\bplugins?\b|extens[ãa]o do|\bextension\b|\bSDK\b|\blinters?\b|scaffold[\wà-ÿ]*|markdown|mermaid|especifica[çc][ãa]o de software|\bframework\b/gi,
   commerce: /pagamentos?\b|payments?\b|checkout|marketplace|e-?commerce|\bloja\b|assinaturas?\b|subscriptions?\b|\btrading\b|invoices?|faturas?/gi,
@@ -87,7 +87,7 @@ export function readPurpose(snap: Snapshot, a: Assessment): Purpose {
   const lens = (id: LensId, terms: string[], ok = built): Lens => ({ id, terms: terms.slice(0, 3), band: terms.length ? (ok ? "40–59" : "20–39") : null });
   const text = `${head}\n${body}`, a11y = a.criteria.find((c) => c.criterionId === "F3");
   const two = (re: RegExp) => { const h = find(re, head), all = [...new Set([...h, ...find(re, text)])]; return h.length || all.length >= 2 ? all : []; };
-  const sky: Lens[] = [lens("SPI", two(LENS_TERMS.SPI)), lens("HCE", two(LENS_TERMS.HCE)), lens("GAP", connections.map((c) => CHALLENGE_NAMES[c.id]!.pt.toLowerCase())), lens("CWB", two(LENS_TERMS.CWB)),
+  const sky: Lens[] = [lens("SPI", two(LENS_TERMS.SPI)), lens("HCE", two(LENS_TERMS.HCE)), lens("GAP", [...new Set(connections.flatMap((c) => c.terms))]), lens("CWB", two(LENS_TERMS.CWB)),
     lens("UXD", a11y?.status === "scored" ? [...new Set(a11y.evidence.filter((e) => e.path).map((e) => e.path!))] : [], (a11y?.score ?? 0) >= 2)];
   return { themes, sky, statement: declared && read ? (lead?.text ?? declared.statement) : null, url: declared?.evidence.find((e) => e.url)?.url ?? null, stage: stages.includes("demonstrated") ? "demonstrated" : stages.includes("potential") ? "potential" : stages.includes("declared") ? "declared" : "none",
     audience: (a.criteria.find((c) => c.criterionId === "E2")?.score ?? 0) >= 2, connections };
