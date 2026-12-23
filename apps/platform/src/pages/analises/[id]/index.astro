@@ -16,7 +16,7 @@ const steps = ORDER.filter((s) => s !== "semantic" || run.model !== "none"), at 
 const disputes = run.state === "succeeded" ? ctx.db.all("SELECT criterion, state, resolution, created_at FROM disputes WHERE run_id = ? ORDER BY id", run.id) : [];
 const dims = a?.dimensions.map((d) => ({ label: ctx.methodology.dimensions.find((x) => x.id === d.dimension)!.name[lang], value: d.score, coverage: d.coverage, na: !d.applicable }));
 const critName = (id: string) => ctx.methodology.criteria.find((c) => c.id === id)?.name[lang] ?? id;
-const title = run.depth === "deep" ? t("Análise profunda", "Deep analysis") : t("Análise inicial", "Initial analysis");
+const title = run.depth === "deep" ? t("Análise completa", "Full analysis") : t("Raio-x", "X-ray");
 ---
 <Base title={`${title}: ${run.full_name}`}>
   <div class="page wrap">
@@ -30,8 +30,8 @@ const title = run.depth === "deep" ? t("Análise profunda", "Deep analysis") : t
         <div class="row" style="margin-top:1.2rem"><a class="btn quiet" href={Astro.url.pathname}>{t("Atualizar", "Refresh")}</a>{member && !run.cancel_requested && <Post action="analise-cancelar"><input type="hidden" name="run" value={run.id} /><button class="btn danger">{t("Cancelar análise", "Cancel analysis")}</button></Post>}</div></div>
       <Orbit live items={ctx.methodology.dimensions.map((d) => ({ label: d.name[lang], value: null }))} title={t("Análise em andamento", "Analysis running")} />
     </section>}
-    {run.state === "failed" && <div class="flash error" role="alert"><p>{run.error}</p>{run.account_id && <p>{t("Nada foi cobrado: os créditos ou a compra voltaram para sua conta.", "Nothing was charged: credits or the purchase went back to your account.")}</p>}</div>}
-    {run.state === "cancelled" && <p class="flash">{t("Análise cancelada. Os créditos ou a compra voltaram para sua conta.", "Analysis cancelled. Credits or the purchase went back to your account.")}</p>}
+    {run.state === "failed" && <div class="flash error" role="alert"><p>{run.error}</p>{run.account_id && <p>{t("Nada foi cobrado: a análise voltou para o seu saldo.", "Nothing was charged: the analysis went back to your balance.")}</p>}</div>}
+    {run.state === "cancelled" && <p class="flash">{t("Análise cancelada. A análise voltou para o seu saldo.", "Analysis cancelled. The analysis went back to your balance.")}</p>}
     {run.state === "succeeded" && !a && <p class="flash">{t("O texto deste relatório foi apagado ao fim do prazo de retenção. As notas continuam no histórico.", "This report's text was deleted at the end of the retention period. Scores remain in the history.")} <a href={`/r/${run.full_name}/historico?tipo=profunda`}>{t("Ver histórico", "See history")}</a></p>}
     {a && <>
       <section class="section cols two" style="align-items:center">
@@ -40,7 +40,7 @@ const title = run.depth === "deep" ? t("Análise profunda", "Deep analysis") : t
           {a.aggregate.eligible ? <><h2>{t("Índice geral", "Overall index")}: {num(a.aggregate.score!, lang)}</h2><p>{t(`Cobertura de ${pct(a.aggregate.coverage)}. Se a evidência que falta aparecesse, o índice ficaria entre ${num(a.aggregate.range!.low, lang)} e ${num(a.aggregate.range!.high, lang)}.`, `Coverage of ${pct(a.aggregate.coverage)}. If the missing evidence turned up, the index would fall between ${num(a.aggregate.range!.low, lang)} and ${num(a.aggregate.range!.high, lang)}.`)}</p></>
             : <><h2>{t("Sem índice geral", "No overall index")}</h2><ul style="padding-left:1.2rem">{a.aggregate.blockers.map((b) => <li>{b[lang]}</li>)}</ul></>}
           <table><thead><tr><th>{t("Dimensão", "Dimension")}</th><th class="n">{t("Nota", "Score")}</th><th class="n">{t("Cobertura", "Coverage")}</th></tr></thead><tbody>{a.dimensions.map((d, i) => <tr><td><a href={`#dim-${d.dimension}`}>{dims![i]!.label}</a></td><td class="n">{d.score == null ? "—" : num(d.score, lang)}</td><td class="n">{d.applicable ? pct(d.coverage) : "n/a"}</td></tr>)}</tbody></table>
-          <div class="row noprint"><a class="btn quiet small" href={`/analises/${run.id}/exportar.md`}>{t("Baixar em Markdown", "Download Markdown")}</a><a class="btn quiet small" href={`/analises/${run.id}/exportar.json`}>{t("Baixar em JSON", "Download JSON")}</a><button class="btn quiet small" type="button" data-print hidden>{t("Imprimir ou salvar PDF", "Print or save PDF")}</button></div>
+          <div class="row noprint">{run.depth === "deep" && a.recommendations.length > 0 && <a class="btn small" href={`/analises/${run.id}/exportar.plano`}>{t("Levar o plano ao Cursor", "Take the plan to Cursor")}</a>}<a class="btn quiet small" href={`/analises/${run.id}/exportar.md`}>{t("Baixar em Markdown", "Download Markdown")}</a><a class="btn quiet small" href={`/analises/${run.id}/exportar.json`}>{t("Baixar em JSON", "Download JSON")}</a><button class="btn quiet small" type="button" data-print hidden>{t("Imprimir ou salvar PDF", "Print or save PDF")}</button></div>
           {member && isOwner && !run.is_private && run.depth === "deep" && <Post action="analise-publicar"><input type="hidden" name="run" value={run.id} /><input type="hidden" name="publicar" value={run.published ? "0" : "1"} /><button class="link">{run.published ? t("Despublicar esta análise", "Unpublish this analysis") : t("Publicar esta análise no projeto", "Publish this analysis on the project")}</button></Post>}
         </div>
       </section>

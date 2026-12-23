@@ -11,6 +11,9 @@ const ready = ctx.gh instanceof GitHubClient && ctx.gh.canSignIn;
 <Base title={t("Entrar", "Sign in")}><div class="page wrap stack" style="max-width:40rem">
   <h1>{t("Entrar", "Sign in")}</h1>
   {ctx.cfg.mode === "demo" ? <><p class="lead">{t("Login simulado. Escolha uma pessoa fictícia; nenhuma senha é pedida.", "Simulated sign-in. Pick a fictional person; no password is asked.")}</p>{DEMO_PEOPLE.map((p) => <Post action="entrar-demo" back={back}><input type="hidden" name="login" value={p.login} /><button class="btn quiet">{t("Entrar como", "Sign in as")} {p.login}</button></Post>)}</>
-  : ready ? <><p class="lead">{t("Usamos o GitHub só para confirmar quem você é. O acesso a repositórios privados é um passo separado, que você decide depois.", "We use GitHub only to confirm who you are. Access to private repositories is a separate step you decide later.")}</p><p><a class="btn" href={`/auth/github?volta=${encodeURIComponent(back)}`}>{t("Entrar com o GitHub", "Sign in with GitHub")}</a></p></>
-  : <p class="lead">{t("O login com GitHub ainda não foi configurado neste servidor.", "GitHub sign-in is not configured on this server yet.")}</p>}
+  : ready || ctx.google.ready ? <><p class="lead">{t("É grátis. O login guarda seus resultados para você voltar depois.", "It is free. Signing in keeps your results so you can come back.")}</p>
+    <div class="stack" style="--gap:.8rem;max-width:22rem">{ready && <a class="btn" href={`/auth/github?volta=${encodeURIComponent(back)}`}>{t("Entrar com o GitHub", "Sign in with GitHub")}</a>}{ctx.google.ready && <a class="btn quiet" href={`/auth/google?volta=${encodeURIComponent(back)}`}>{t("Entrar com o Google", "Sign in with Google")}</a>}</div>
+    {ready && <p>{t("Do GitHub, usamos só o seu nome de usuário e a foto. O acesso a projetos privados é um passo separado: você escolhe um por um, só para leitura.", "From GitHub we use only your username and picture. Access to private projects is a separate step: you choose one by one, read-only.")}</p>}
+    {ctx.google.ready && <p>{t("Do Google, usamos só o seu nome. Você conecta o GitHub quando quiser.", "From Google we use only your name. You can connect GitHub whenever you want.")}</p>}</>
+  : <p class="lead">{t("O login ainda não foi configurado neste servidor.", "Sign-in is not configured on this server yet.")}</p>}
 </div></Base>

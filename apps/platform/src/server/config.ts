@@ -13,7 +13,10 @@ const env = (k: string) => process.env[k]?.trim() || undefined;
 export interface Config {
   root: string; mode: "demo" | "live"; baseUrl: string; dbPath: string; dataKey: Buffer;
   github: { appId?: string; slug?: string; privateKey?: string; clientId?: string; clientSecret?: string; webhookSecret?: string; token?: string };
+  google: { clientId?: string; clientSecret?: string };
   ai: { key?: string; model?: string }; admins: Set<string>; billing: "sandbox";
+  /** Só com um proxy próprio à frente que reescreve X-Real-IP. */
+  trustProxy?: boolean;
 }
 export function loadConfig(): Config {
   const mode = env("SKY_MODE") === "live" ? "live" : "demo";
@@ -27,7 +30,8 @@ export function loadConfig(): Config {
   return {
     root, mode, baseUrl: (env("SKY_BASE_URL") ?? "http://localhost:4330").replace(/\/$/, ""), dbPath: resolve(env("SKY_DB_PATH") ?? join(root, "apps/platform/.data/skyforge.db")), dataKey,
     github: opt({ appId: env("GITHUB_APP_ID"), slug: env("GITHUB_APP_SLUG"), privateKey: env("GITHUB_APP_PRIVATE_KEY")?.replace(/\\n/g, "\n"), clientId: env("GITHUB_CLIENT_ID"), clientSecret: env("GITHUB_CLIENT_SECRET"), webhookSecret: env("GITHUB_WEBHOOK_SECRET"), token: env("GITHUB_TOKEN") }),
-    ai: opt({ key: env("ANTHROPIC_API_KEY"), model: env("SKY_AI_MODEL") }), billing: "sandbox",
+    google: opt({ clientId: env("GOOGLE_CLIENT_ID"), clientSecret: env("GOOGLE_CLIENT_SECRET") }),
+    ai: opt({ key: env("ANTHROPIC_API_KEY"), model: env("SKY_AI_MODEL") }), billing: "sandbox", trustProxy: env("SKY_TRUST_PROXY") === "1",
     admins: new Set((env("SKY_ADMIN_LOGINS") ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)),
   };
 }

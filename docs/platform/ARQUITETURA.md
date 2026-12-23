@@ -47,7 +47,7 @@ Limites: 10 min por execução, 3 tentativas com espera crescente, teto em dóla
 | DimensionScore, CriterionResult | `dimension_scores`, `criterion_results` (projeções numéricas) |
 | Evidence, Recommendation, ImpactClaim | Dentro de `assessment_runs.report`, documento imutável com hash; cifrado se privado |
 | RankingEntry, Achievement, ExperienceEvent | `ranking_entries`, `achievements`, `experience_events` |
-| Plan | `commercial/v1.yaml` |
+| Plan | `commercial/v2.yaml` |
 | Subscription, CreditLedger, BillingEvent | `subscriptions`, `orders`, `entitlements`, `credit_ledger`, `billing_events` |
 | AuditLog | `audit_log` |
 

@@ -4,7 +4,7 @@ import Post from "../../components/Post.astro";
 import { notFound } from "../../server/errors.ts";
 import { limit } from "../../server/http.ts";
 import { quote } from "../../server/runs.ts";
-import { date, money } from "../../lib/labels.ts";
+import { date, money, units } from "../../lib/labels.ts";
 const { t, lang, ctx, viewer } = Astro.locals;
 const id = Number(Astro.params.repo); if (!Number.isInteger(id)) throw notFound();
 if (!viewer) return Astro.redirect(`/entrar?volta=${encodeURIComponent(Astro.url.pathname)}`);
@@ -15,22 +15,21 @@ const plan = ctx.billing.plan(acc.id), canCredits = plan.features.includes("deep
 const done = q.existing ? ctx.db.get("SELECT state, finished_at FROM assessment_runs WHERE id = ?", q.existing) : null;
 const blocked = ctx.cfg.mode === "live" && !viewer.isAdmin;
 ---
-<Base title={t("Análise profunda", "Deep analysis")}><div class="page wrap" style="max-width:52rem">
+<Base title={t("Análise completa", "Full analysis")}><div class="page wrap" style="max-width:52rem">
   <p>{q.repo.is_private ? q.repo.full_name : <a href={`/r/${q.repo.full_name}`}>{q.repo.full_name}</a>}</p>
-  <h1>{t("Análise profunda", "Deep analysis")}</h1>
+  <h1>{t("Análise completa", "Full analysis")}</h1>
   {viewer.accounts.length > 1 && <form method="get" class="row end" style="margin-top:1.4rem"><div style="min-width:16rem"><label for="conta">{t("Pagar e guardar em", "Pay and store in")}</label><select id="conta" name="conta">{viewer.accounts.map((a) => <option value={a.id} selected={a.id === acc.id}>{a.name}</option>)}</select></div><button class="btn quiet">{t("Trocar conta", "Switch account")}</button></form>}
   <table style="margin-top:1.8rem"><tbody>
     <tr><th>Commit</th><td><code>{q.sha.slice(0, 12)}</code></td></tr>
-    <tr><th>{t("Tamanho", "Size")}</th><td>{t("Classe", "Class")} {q.est.sizeClass}</td></tr>
-    <tr><th>{t("Custo no plano", "Cost in a plan")}</th><td>{q.est.credits} {t("créditos", "credits")}</td></tr>
-    <tr><th>{t("Custo avulso", "One-off cost")}</th><td>{money(q.est.oneOffCents, lang)}</td></tr>
+    <tr><th>{t("Preço avulso", "One-off price")}</th><td>{money(q.est.oneOffCents, lang)}</td></tr>
+    <tr><th>{t("Na assinatura", "In a subscription")}</th><td>{q.est.credits > 1 ? t(`Projeto muito grande: conta como ${units(q.est.credits, "pt")}`, `Very large project: counts as ${units(q.est.credits, "en")}`) : units(1, lang)}</td></tr>
     <tr><th>{t("Leitura do código por IA", "AI code reading")}</th><td>{q.model !== "none" ? t("Incluída. Trechos do código são enviados ao provedor de IA.", "Included. Code excerpts are sent to the AI provider.") : q.repo.is_private && ctx.model ? t("Desligada: você não autorizou o envio deste repositório privado.", "Off: you have not authorized sending this private repository.") : t("Indisponível neste ambiente. Quatro critérios ficarão sem nota.", "Unavailable in this environment. Four criteria will be left unscored.")}</td></tr>
   </tbody></table>
   {q.existing ? <div class="panel stack" style="margin-top:1.8rem"><h2 style="font-size:1.3rem">{t("Este commit já foi analisado", "This commit was already analyzed")}</h2><p>{done?.state === "succeeded" ? t(`Concluída em ${date(done.finished_at, "pt")}. Não há nova cobrança para o mesmo commit e metodologia.`, `Finished on ${date(done!.finished_at, "en")}. There is no new charge for the same commit and methodology.`) : t("A análise está em andamento.", "The analysis is running.")}</p><p><a class="btn" href={`/analises/${q.existing}`}>{t("Abrir análise", "Open analysis")}</a></p></div>
   : <div class="stack" style="margin-top:1.8rem">
     {q.passId ? <Post action="analise-iniciar"><input type="hidden" name="conta" value={acc.id} /><input type="hidden" name="repo" value={id} /><input type="hidden" name="pagar" value="pass" /><button class="btn">{t("Usar a análise que você comprou", "Use the analysis you bought")}</button></Post>
-    : canCredits && q.balance >= q.est.credits ? <><p>{t(`Saldo: ${q.balance} créditos. Depois desta análise: ${q.balance - q.est.credits}.`, `Balance: ${q.balance} credits. After this analysis: ${q.balance - q.est.credits}.`)}</p><Post action="analise-iniciar"><input type="hidden" name="conta" value={acc.id} /><input type="hidden" name="repo" value={id} /><input type="hidden" name="pagar" value="credits" /><input type="hidden" name="creditos" value={q.est.credits} /><button class="btn">{t(`Iniciar por ${q.est.credits} créditos`, `Start for ${q.est.credits} credits`)}</button></Post></>
+    : canCredits && q.balance >= q.est.credits ? <><p>{t(`Seu saldo é de ${units(q.balance, "pt")}. Depois desta, ${q.balance - q.est.credits}.`, `Your balance is ${units(q.balance, "en")}. After this one, ${q.balance - q.est.credits}.`)}</p><Post action="analise-iniciar"><input type="hidden" name="conta" value={acc.id} /><input type="hidden" name="repo" value={id} /><input type="hidden" name="pagar" value="credits" /><input type="hidden" name="creditos" value={q.est.credits} /><button class="btn">{t(`Usar ${units(q.est.credits, "pt")} do saldo`, `Use ${units(q.est.credits, "en")} from the balance`)}</button></Post></>
     : blocked ? <p>{t("As vendas ainda não estão abertas.", "Sales are not open yet.")}</p>
-    : <>{canCredits && <p>{t(`Seu saldo é ${q.balance}. Faltam créditos para esta análise.`, `Your balance is ${q.balance}. There are not enough credits for this analysis.`)}</p>}<div class="row"><Post action="comprar-avulsa"><input type="hidden" name="conta" value={acc.id} /><input type="hidden" name="repo" value={id} /><button class="btn">{t("Comprar esta análise por", "Buy this analysis for")} {money(q.est.oneOffCents, lang)}</button></Post>{!canCredits && <a class="btn quiet" href="/planos">{t("Ver planos", "See plans")}</a>}</div></>}
+    : <>{canCredits && <p>{t(`Seu saldo é de ${units(q.balance, "pt")}. Falta saldo para este projeto.`, `Your balance is ${units(q.balance, "en")}. That is not enough for this project.`)}</p>}<div class="row"><Post action="comprar-avulsa"><input type="hidden" name="conta" value={acc.id} /><input type="hidden" name="repo" value={id} /><button class="btn">{t("Comprar esta análise por", "Buy this analysis for")} {money(q.est.oneOffCents, lang)}</button></Post>{!canCredits && <a class="btn quiet" href="/planos">{t("Ver planos", "See plans")}</a>}</div></>}
     <p class="hint">{t("O resultado fica visível só para sua conta. Se a análise falhar ou for cancelada, o valor volta.", "The result is visible only to your account. If the analysis fails or is cancelled, the amount comes back.")}</p></div>}
 </div></Base>

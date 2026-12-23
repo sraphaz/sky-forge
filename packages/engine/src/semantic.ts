@@ -3,7 +3,7 @@ import { SAMPLE_PATH, type Project } from "./project.ts";
 import { redactSecrets } from "./evaluators/technical.ts";
 import type { Classification, Criterion, EvidenceDraft, Finding, Usage } from "./types.ts";
 
-export const PROMPT_VERSION = "1";
+export const PROMPT_VERSION = "2";
 export interface ModelRequest { system: string; user: string; schema: object; maxOutputTokens: number; signal: AbortSignal }
 export interface ModelResponse { json: unknown; inputTokens: number; outputTokens: number }
 export interface ModelProvider { readonly model: string; complete(req: ModelRequest): Promise<ModelResponse> }
@@ -16,19 +16,29 @@ export class AnthropicProvider implements ModelProvider {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST", signal: req.signal,
       headers: { "content-type": "application/json", "x-api-key": this.#key, "anthropic-version": "2023-06-01" },
+      // Os modelos atuais recusam ferramenta forçada e raciocínio desligado. O raciocínio conta em max_tokens, daí o esforço baixo.
       body: JSON.stringify({
         model: this.model, max_tokens: req.maxOutputTokens, system: req.system, messages: [{ role: "user", content: req.user }],
-        tools: [{ name: "report", description: "Registra o resultado da avaliação.", input_schema: req.schema }], tool_choice: { type: "tool", name: "report" },
+        output_config: { effort: "low", format: { type: "json_schema", schema: req.schema } },
       }),
     });
-    if (!res.ok) throw new ProviderError(`provedor de IA respondeu ${res.status}`, res.status === 429 || res.status >= 500);
-    const body = (await res.json()) as { content: { type: string; input?: unknown }[]; usage: { input_tokens: number; output_tokens: number } };
-    return { json: body.content.find((c) => c.type === "tool_use")?.input, inputTokens: body.usage.input_tokens, outputTokens: body.usage.output_tokens };
+    if (!res.ok) {
+      const why = ((await res.json().catch(() => null)) as { error?: { type?: string } } | null)?.error?.type;
+      throw new ProviderError(`provedor de IA respondeu ${res.status}${why ? ` (${why})` : ""}`, res.status === 429 || res.status >= 500);
+    }
+    const body = (await res.json()) as { content: { type: string; text?: string }[]; stop_reason: string; usage: { input_tokens: number; output_tokens: number } };
+    const used = { json: null, inputTokens: body.usage.input_tokens, outputTokens: body.usage.output_tokens };
+    if (body.stop_reason !== "end_turn") throw new ProviderError(`resposta interrompida (${body.stop_reason})`, body.stop_reason !== "refusal", used);
+    let json: unknown;
+    try { json = JSON.parse(body.content.filter((c) => c.type === "text").map((c) => c.text).join("")); } catch { throw new ProviderError("saída estruturada inválida", true, used); }
+    return { ...used, json };
   }
 }
 export class ProviderError extends Error {
   retryable: boolean;
-  constructor(message: string, retryable: boolean) { super(message); this.retryable = retryable; }
+  /** Consumo cobrado mesmo sem resposta útil, como em uma resposta cortada. */
+  used: ModelResponse | undefined;
+  constructor(message: string, retryable: boolean, used?: ModelResponse) { super(message); this.retryable = retryable; this.used = used; }
 }
 
 export class Budget {
@@ -53,12 +63,13 @@ export class Budget {
   }
 }
 
+// Só palavras-chave aceitas pela API: limites de tamanho e quantidade são conferidos em validateOutput.
 const SCHEMA = {
   type: "object", required: ["results"], additionalProperties: false,
   properties: { results: { type: "array", items: { type: "object", required: ["criterion", "status", "score", "rationale_pt", "rationale_en", "evidence"], additionalProperties: false, properties: {
-    criterion: { type: "string" }, status: { enum: ["scored", "not_applicable", "insufficient_evidence"] }, score: { type: "integer", minimum: 0, maximum: 4 },
-    rationale_pt: { type: "string", maxLength: 500 }, rationale_en: { type: "string", maxLength: 500 },
-    evidence: { type: "array", maxItems: 5, items: { type: "object", required: ["path", "line", "quote"], additionalProperties: false, properties: { path: { type: "string" }, line: { type: "integer" }, quote: { type: "string", maxLength: 200 } } } },
+    criterion: { type: "string" }, status: { type: "string", enum: ["scored", "not_applicable", "insufficient_evidence"] }, score: { type: "integer", enum: [0, 1, 2, 3, 4] },
+    rationale_pt: { type: "string" }, rationale_en: { type: "string" },
+    evidence: { type: "array", items: { type: "object", required: ["path", "line", "quote"], additionalProperties: false, properties: { path: { type: "string" }, line: { type: "integer" }, quote: { type: "string" } } } },
   } } } },
 };
 
@@ -72,9 +83,10 @@ Regras:
 - Documentação sozinha não prova implementação. Popularidade não prova impacto.
 - Não premie volume de código nem complexidade. Solução simples e adequada pode receber 4.
 - Diferencie intenção declarada, potencial e efeito demonstrado.
-Responda só pela ferramenta report, com um resultado por critério.`;
+- Justificativas com até 500 caracteres; citações com até 200, de uma única linha.
+Entregue um resultado por critério.`;
   const rubric = criteria.map((c) => `${c.id} — ${c.name.pt}\n${c.rubric.pt.map((r, i) => `  ${i}: ${r}`).join("\n")}${c.needs_source_evidence ? "\n  Exige ao menos uma evidência em código-fonte." : ""}`).join("\n\n");
-  let room = maxTokens * 3.2 - system.length - rubric.length - 2000;   // ~3,2 caracteres por token, com folga
+  let room = maxTokens * 2.6 - system.length - rubric.length - 2000;   // 2,6 caracteres por token: código e números de linha rendem menos que prosa
   const chosen = [p.readme, ...p.docs.filter((d) => /adr|architect|arquitet|purpose|propos|impact|security|privac/i.test(d.path)).slice(0, 6),
     ...p.snap.find(/(^|\/)(package\.json|pyproject\.toml|go\.mod|Cargo\.toml|pubspec\.yaml|[^/]+\.csproj|Dockerfile)$/).slice(0, 4),
     ...rankSource(p)].filter((f): f is NonNullable<typeof f> => f?.text != null);

@@ -17,6 +17,7 @@ if (!canSee({ account_id: null, is_private: 0, depth: "index", profile_visibilit
 const a = latestReport(ctx, repo.id, null, "index");
 const active = ctx.db.get("SELECT u.id, u.state FROM assessment_runs u JOIN assessments x ON x.id = u.assessment_id WHERE x.repository_id = ? AND x.account_id IS NULL AND u.state IN ('queued','running')", repo.id);
 const deep = history(ctx, repo.id, viewer, "deep").at(-1);
+const top = a?.recommendations.slice(0, 3) ?? [];
 const isOwner = viewer?.login.toLowerCase() === String(repo.owner).toLowerCase();
 const dims = a?.dimensions.map((d) => ({ label: ctx.methodology.dimensions.find((x) => x.id === d.dimension)!.name[lang], value: d.score, coverage: d.coverage, na: !d.applicable }));
 const tech = a ? [...a.classification.languages.slice(0, 4).map((l) => l.name), ...a.classification.frameworks.slice(0, 5)] : [];
@@ -27,24 +28,28 @@ const tech = a ? [...a.classification.languages.slice(0, 4).map((l) => l.name), 
     <h1 style="overflow-wrap:anywhere">{repo.full_name.split("/")[1]}</h1>
     {repo.description && <p class="lead" style="margin-top:.8rem">{repo.description}</p>}
     <p class="dim" style="margin-top:.6rem"><a href={repo.url} rel="noopener noreferrer nofollow">{t("Abrir no GitHub", "Open on GitHub")}</a>{a && <>{" "}<span class="tag">{KIND[a.classification.kind][lang]}</span> <span class="tag">{STAGE[a.classification.stage][lang]}</span></>}</p>
-    <div class="panel noprint" style="margin-top:1.6rem">
-      <p><strong>{t("Esta é a análise inicial.", "This is the initial analysis.")}</strong> {t("Ela usa sinais automáticos e não valida o projeto a fundo.", "It uses automatic signals and does not validate the project in depth.")}</p>
-      <div class="row" style="margin-top:1rem"><a class="btn" href={`/analisar/${repo.id}`}>{t("Ver custo da análise profunda", "See deep analysis cost")}</a><Post action="analise-inicial"><input type="hidden" name="repo" value={repo.id} /><button class="btn quiet">{t("Reanalisar o commit atual", "Reanalyze the current commit")}</button></Post>{ctx.cfg.mode === "demo" && <Post action="demo-novo-commit"><input type="hidden" name="repo" value={repo.id} /><button class="link">{t("Simular um novo commit", "Simulate a new commit")}</button></Post>}</div>
-      {deep && <p style="margin-top:.8rem"><a href={`/analises/${deep.id}`}>{t("Abrir a análise profunda de", "Open the deep analysis of")} {date(deep.finished_at, lang)}</a></p>}
-    </div>
-    {active && <p class="flash" role="status">{t("Uma nova análise inicial está em andamento.", "A new initial analysis is running.")} {STATE[active.state]![lang]}. <a href={Astro.url.pathname}>{t("Recarregar", "Reload")}</a></p>}
+    <p class="dim" style="margin-top:.6rem">{t("Este é o raio-x.", "This is the X-ray.")} {t("Ele lê o projeto inteiro com regras automáticas, sem IA.", "It reads the whole project with automatic rules, without AI.")}</p>
+    <div class="row noprint" style="margin-top:1rem"><Post action="analise-inicial"><input type="hidden" name="repo" value={repo.id} /><button class="btn quiet">{t("Atualizar o raio-x", "Refresh the X-ray")}</button></Post>{ctx.cfg.mode === "demo" && <Post action="demo-novo-commit"><input type="hidden" name="repo" value={repo.id} /><button class="link">{t("Simular um novo commit", "Simulate a new commit")}</button></Post>}</div>
+    {active && <p class="flash" role="status">{t("Um novo raio-x está em andamento.", "A new X-ray is running.")} {STATE[active.state]![lang]}. <a href={Astro.url.pathname}>{t("Recarregar", "Reload")}</a></p>}
     {a ? <>
+      {top.length > 0 && <section class="section"><h2>{t("Comece por aqui", "Start here")}</h2>
+        <ol class="items" style="margin-top:1.2rem">{top.map((r) => <li><h3><a href={`#${r.criterionId}`}>{ctx.methodology.criteria.find((c) => c.id === r.criterionId)!.name[lang]}</a></h3><p>{r.text[lang]}</p></li>)}</ol></section>}
+      <section class="panel noprint stack" style="margin-top:2.4rem"><h2>{deep ? t("O plano completo já foi feito", "The full plan is ready") : t("Quer o plano completo?", "Want the full plan?")}</h2>
+        {deep ? <p class="row"><a class="btn" href={`/analises/${deep.id}`}>{t("Abrir a análise completa de", "Open the full analysis of")} {date(deep.finished_at, lang)}</a> <a class="btn quiet" href={`/analisar/${repo.id}`}>{t("Analisar de novo depois das mudanças", "Analyse again after changes")}</a></p>
+        : <><p>{t("A análise completa lê o código com IA, confere cada citação e monta um plano em ordem de prioridade, com o arquivo e a linha. Você leva o plano para o Cursor.", "The full analysis reads the code with AI, checks every quote and builds a plan in priority order, with file and line. You take the plan to Cursor.")}</p>
+        <div class="row"><a class="btn" href={`/analisar/${repo.id}`}>{t("Fazer a análise completa", "Get the full analysis")}</a><a class="btn quiet" href="/planos">{t("Ver a assinatura", "See the subscription")}</a></div></>}
+        <p class="hint">{t("Pagar não muda nenhuma nota.", "Paying does not change any score.")}</p></section>
       <section class="section"><div class="cols two" style="align-items:center">
         <figure><Orbit items={dims!} title={t("Notas por dimensão", "Scores by dimension")} /></figure>
         <div class="stack"><h2>{t("O que as evidências mostram", "What the evidence shows")}</h2>
           <table><thead><tr><th>{t("Dimensão", "Dimension")}</th><th class="n">{t("Nota", "Score")}</th><th class="n">{t("Cobertura", "Coverage")}</th></tr></thead><tbody>{a.dimensions.map((d, i) => <tr><td><a href={`#dim-${d.dimension}`}>{dims![i]!.label}</a></td><td class="n">{d.score == null ? "—" : num(d.score, lang)}</td><td class="n">{d.applicable ? `${Math.round(d.coverage * 100)}%` : t("n/a", "n/a")}</td></tr>)}</tbody></table>
-          <p class="hint">{t("Sem índice geral: a análise inicial não reúne evidência suficiente para um número único.", "No overall index: the initial analysis does not gather enough evidence for a single number.")}</p></div>
+          <p class="hint">{t("Sem índice geral: o raio-x não reúne evidência suficiente para um número único.", "No overall index: the X-ray does not gather enough evidence for a single number.")}</p></div>
       </div></section>
       <section class="section"><h2>{t("Propósito e impacto", "Purpose and impact")}</h2><div style="margin-top:1.4rem"><Purpose a={a} /></div></section>
       <section class="section"><h2>{t("Critérios e evidências", "Criteria and evidence")}</h2><div style="margin-top:1.4rem"><Dimensions a={a} runId={a.runId} canDispute={isOwner} /></div></section>
       <section class="section cols two"><div class="stack"><h2>{t("Tecnologias identificadas", "Technologies identified")}</h2><p>{tech.join(", ") || t("Nenhuma reconhecida.", "None recognized.")}</p><p class="hint">{a.classification.reasons.map((r) => r[lang]).join(" ")}</p></div>
         <div class="stack"><h2>{t("Limitações", "Limitations")}</h2><ul class="stack" style="--gap:.5rem;padding-left:1.2rem">{a.limitations.map((l) => <li>{l[lang]}</li>)}</ul></div></section>
       <p class="hint" style="margin-top:2.5rem">{t("Commit", "Commit")} <code>{a.commit.slice(0, 12)}</code>, {t("metodologia", "methodology")} SAF {a.methodology.version}, {date(a.createdAt, lang)}. <a href={`/r/${repo.full_name}/historico`}>{t("Ver evolução", "See history")}</a></p>
-    </> : !active && <p class="section">{t("Este projeto ainda não foi analisado. Use “Reanalisar o commit atual” para começar.", "This project has not been analyzed yet. Use “Reanalyze the current commit” to start.")}</p>}
+    </> : !active && <p class="section">{t("Este projeto ainda não foi analisado. Use “Atualizar o raio-x” para começar.", "This project has not been analyzed yet. Use “Refresh the X-ray” to start.")}</p>}
   </div>
 </Base>

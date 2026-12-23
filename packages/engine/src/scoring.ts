@@ -37,7 +37,7 @@ export function aggregate(m: Methodology, dims: DimensionScore[], depth: Depth):
   const W = applicable.reduce((s, d) => s + weight.get(d.dimension)!, 0);
   const coverage = W ? round(applicable.reduce((s, d) => s + weight.get(d.dimension)! * d.coverage, 0) / W, 4) : 0;
   const blockers: Text[] = [];
-  if (!m.aggregate.depths.includes(depth)) blockers.push({ pt: "A análise inicial não calcula índice geral.", en: "The initial analysis does not compute an overall index." });
+  if (!m.aggregate.depths.includes(depth)) blockers.push({ pt: "O raio-x não calcula índice geral.", en: "The X-ray does not compute an overall index." });
   if (coverage < m.aggregate.min_coverage) blockers.push({ pt: `Cobertura de ${pct(coverage)}, abaixo do mínimo de ${pct(m.aggregate.min_coverage)}.`, en: `Coverage of ${pct(coverage)}, below the ${pct(m.aggregate.min_coverage)} minimum.` });
   for (const id of m.aggregate.essential_dimensions) {
     const d = dims.find((x) => x.dimension === id)!;

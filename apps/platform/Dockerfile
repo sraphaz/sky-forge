@@ -14,6 +14,7 @@ COPY --from=build /app/apps/platform/dist dist
 COPY --from=build /app/apps/platform/node_modules node_modules
 COPY apps/platform/package.json package.json
 COPY apps/platform/migrations migrations
+COPY apps/platform/scripts/backup.mjs scripts/backup.mjs
 COPY methodology /app/methodology
 COPY commercial /app/commercial
 COPY sky.config.yaml /app/sky.config.yaml

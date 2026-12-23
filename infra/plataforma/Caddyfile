@@ -1,0 +1,7 @@
+{$SKY_DOMAIN} {
+	encode gzip
+	# O endereço de quem visita sustenta o limite de uso; o cabeçalho é sempre reescrito aqui.
+	reverse_proxy app:4330 {
+		header_up X-Real-IP {remote_host}
+	}
+}

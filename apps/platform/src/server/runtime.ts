@@ -7,10 +7,11 @@ import { hmac } from "./crypto.ts";
 import { Db } from "./db.ts";
 import { DemoGitHub } from "./demo.ts";
 import { GitHubClient, type GitHubSource } from "./github.ts";
+import { GoogleClient } from "./google.ts";
 import { osv } from "./osv.ts";
 import { Worker } from "./runs.ts";
 
-export function createContext(cfg: Config, over: Partial<Pick<Ctx, "gh" | "model" | "vulnerabilities">> = {}): Ctx {
+export function createContext(cfg: Config, over: Partial<Pick<Ctx, "gh" | "google" | "model" | "vulnerabilities">> = {}): Ctx {
   const db = new Db(cfg.dbPath, join(cfg.root, "apps/platform/migrations"));
   // Um banco de demonstração nunca vira produção, nem o contrário: evita dado fictício com aparência de real.
   db.raw.exec("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
@@ -21,7 +22,7 @@ export function createContext(cfg: Config, over: Partial<Pick<Ctx, "gh" | "model
   const provider = new SandboxProvider(hmac(cfg.dataKey, "sandbox-webhook"));
   const gh: GitHubSource = over.gh ?? (cfg.mode === "demo" ? new DemoGitHub() : new GitHubClient(db, cfg.github));
   return {
-    cfg, db, gh, commercial, provider, methodology: loadMethodology(cfg.root), progression: loadProgression(cfg.root),
+    cfg, db, gh, google: over.google ?? new GoogleClient(cfg.google), commercial, provider, methodology: loadMethodology(cfg.root), progression: loadProgression(cfg.root),
     billing: new Billing(db, commercial, provider, (...a) => audit(db, ...a)),
     model: over.model !== undefined ? over.model : cfg.mode === "live" && cfg.ai.key ? new AnthropicProvider(cfg.ai.key, cfg.ai.model ?? commercial.ai.default_model) : null,
     vulnerabilities: over.vulnerabilities !== undefined ? over.vulnerabilities : cfg.mode === "live" ? osv : null,

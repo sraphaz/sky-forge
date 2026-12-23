@@ -10,10 +10,12 @@ export interface Plan {
 }
 export interface Commercial {
   version: string; currency: string; hypothesis: boolean; fx: { usd_brl: number }; plans: Plan[]; size_classes: SizeClass[];
+  /** Abatimento de uma análise avulsa recente no primeiro mês da assinatura. */
+  upgrade?: { days: number; max_discount_cents: number };
   ai: { default_model: string; prices: Record<string, { input: number; output: number }>; max_run_usd: number; retries_reserved: number };
   retention: { private_evidence_days: number; finished_job_days: number; session_days: number };
 }
-export const loadCommercial = (root: string, version = 1): Commercial => parse(readFileSync(join(root, "commercial", `v${version}.yaml`), "utf8")) as Commercial;
+export const loadCommercial = (root: string, version = 2): Commercial => parse(readFileSync(join(root, "commercial", `v${version}.yaml`), "utf8")) as Commercial;
 
 export function usd(c: Commercial, model: string, input: number, output: number): number {
   const p = c.ai.prices[model];

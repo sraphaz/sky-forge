@@ -44,7 +44,7 @@ export async function revalidate(ctx: Ctx, limit = 20, maxAge = 24 * HOUR): Prom
 }
 export const isSuppressed = (ctx: Ctx, login: string) => !!ctx.db.get("SELECT 1 FROM suppressed_logins WHERE login_hash = ?", sha256(login.toLowerCase()));
 
-/** Descobre o portfólio e enfileira a análise inicial dos projetos mais recentes. */
+/** Descobre o portfólio e enfileira o raio-x dos projetos mais recentes. */
 export async function indexProfile(ctx: Ctx, login: string, v: Viewer | null): Promise<string> {
   if (isSuppressed(ctx, login)) throw new AppError(410, "opted_out", "Esta pessoa pediu para não aparecer no Skyforge.", "This person asked not to appear on Skyforge.");
   const cur = ctx.db.get("SELECT * FROM portfolios WHERE login = ?", login);
@@ -116,7 +116,7 @@ export function profile(ctx: Ctx, login: string, v: Viewer | null) {
 /** Cópia idêntica de um projeto mais antigo não gera XP nem posição. */
 const isCopy = (ctx: Ctx, repoId: number, fingerprint: string) => !!ctx.db.get("SELECT 1 FROM repository_snapshots s JOIN repositories r ON r.id = s.repository_id JOIN repositories me ON me.id = ? WHERE s.fingerprint = ? AND r.id != me.id AND r.is_private = 0 AND (COALESCE(r.created_at, '') < COALESCE(me.created_at, '') OR (COALESCE(r.created_at,'') = COALESCE(me.created_at,'') AND r.id < me.id))", repoId, fingerprint);
 
-/** Recalcula ranking e concede XP a partir da análise inicial vigente. Idempotente. */
+/** Recalcula ranking e concede XP a partir do raio-x vigente. Idempotente. */
 export function refreshRecognition(ctx: Ctx, login: string) {
   const { db, methodology: m, progression: g } = ctx;
   const p = db.get("SELECT * FROM portfolios WHERE login = ?", login);

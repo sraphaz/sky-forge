@@ -8,7 +8,8 @@ export interface BillingEvent { id: string; type: BillingEventType; orderId: str
 /** O que um provedor real precisa oferecer. O domínio não conhece Stripe, Asaas nem outro. */
 export interface BillingProvider {
   readonly id: string;
-  createCheckout(order: { id: string; amountCents: number; currency: string; recurring: boolean }): Promise<{ url: string; ref: string | null }>;
+  /** Em assinatura, `amountCents` é o primeiro pagamento e `recurringCents` é o valor de cada renovação. */
+  createCheckout(order: { id: string; amountCents: number; currency: string; recurring: boolean; recurringCents: number | null }): Promise<{ url: string; ref: string | null }>;
   /** Verifica a assinatura e traduz o evento; null quando o tipo não interessa. */
   parseWebhook(rawBody: string, signature: string | null): BillingEvent | null;
   cancelAtPeriodEnd(subscriptionRef: string): Promise<void>;
@@ -48,14 +49,15 @@ export class Billing {
 
   async checkout(accountId: number, want: { kind: "one_off"; repositoryId: number; sizeClass: string } | { kind: "subscription"; plan: string }): Promise<string> {
     const c = this.commercial;
-    let amount: number, plan: string | null = null, repo: number | null = null, size: string | null = null;
+    let amount: number, plan: string | null = null, repo: number | null = null, size: string | null = null, credit: { orderId: string; cents: number } | null = null;
     if (want.kind === "subscription") {
       const p = c.plans.find((x) => x.id === want.plan && x.price_cents > 0);
       if (!p) throw invalid("Plano inexistente.", "Unknown plan.");
       const isOrg = !!this.#db.get("SELECT 1 FROM accounts WHERE id = ? AND org_id IS NOT NULL", accountId);
-      if (isOrg !== p.features.includes("organization")) throw invalid(isOrg ? "Organizações usam o plano Teams." : "O plano Teams é contratado por uma organização. Crie a sua primeiro.", isOrg ? "Organizations use the Teams plan." : "Teams is purchased by an organization. Create yours first.");
+      if (isOrg !== p.features.includes("organization")) throw invalid(isOrg ? "Organizações usam o plano Equipe." : "O plano Equipe é contratado por uma organização. Crie a sua primeiro.", isOrg ? "Organizations use the Team plan." : "The Team plan is purchased by an organization. Create yours first.");
       if (this.plan(accountId).id === p.id) throw invalid("Esse plano já está ativo.", "That plan is already active.");
-      amount = p.price_cents; plan = p.id;
+      credit = isOrg ? null : this.upgradeCredit(accountId);
+      amount = p.price_cents - (credit?.cents ?? 0); plan = p.id;
     } else {
       const s = c.size_classes.find((x) => x.id === want.sizeClass);
       if (!s) throw invalid("Classe de tamanho inexistente.", "Unknown size class.");
@@ -69,10 +71,17 @@ export class Billing {
       if (Date.now() - Date.parse(open.created_at) < 30 * 60_000) throw invalid("Há outro pagamento em aberto. Conclua esse pagamento ou espere 30 minutos para começar um novo.", "Another payment is open. Complete it, or wait 30 minutes to start a new one.");
     }
     const id = `ord_${token(12)}`;
-    this.#db.run("INSERT INTO orders (id, account_id, kind, plan, repository_id, size_class, amount_cents, currency, commercial_version, provider, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)", id, accountId, want.kind, plan, repo, size, amount, c.currency, c.version, this.provider.id, now());
-    const { url, ref } = await this.provider.createCheckout({ id, amountCents: amount, currency: c.currency, recurring: want.kind === "subscription" });
+    this.#db.run("INSERT INTO orders (id, account_id, kind, plan, repository_id, size_class, amount_cents, currency, commercial_version, provider, created_at, discount_cents, discount_order_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", id, accountId, want.kind, plan, repo, size, amount, c.currency, c.version, this.provider.id, now(), credit?.cents ?? 0, credit?.orderId ?? null);
+    const { url, ref } = await this.provider.createCheckout({ id, amountCents: amount, currency: c.currency, recurring: want.kind === "subscription", recurringCents: plan ? c.plans.find((p) => p.id === plan)!.price_cents : null });
     this.#db.run("UPDATE orders SET provider_ref = ?, checkout_url = ? WHERE id = ?", ref, url, id);
     return url;
+  }
+  /** Quem comprou uma avulsa há pouco abate o valor no primeiro mês. Vale uma vez, e só com a compra ainda paga. */
+  upgradeCredit(accountId: number): { orderId: string; cents: number; until: string } | null {
+    const u = this.commercial.upgrade;
+    if (!u) return null;
+    const o = this.#db.get("SELECT id, amount_cents, paid_at FROM orders o WHERE account_id = ? AND kind = 'one_off' AND state = 'paid' AND paid_at > ? AND NOT EXISTS (SELECT 1 FROM orders d WHERE d.discount_order_id = o.id AND d.state IN ('paid','refunded')) ORDER BY amount_cents DESC, paid_at DESC LIMIT 1", accountId, new Date(Date.now() - u.days * DAY).toISOString());
+    return o ? { orderId: o.id, cents: Math.min(o.amount_cents, u.max_discount_cents), until: new Date(Date.parse(o.paid_at) + u.days * DAY).toISOString() } : null;
   }
   order(id: string, accountIds: number[]): Row { const o = this.#db.get("SELECT o.*, r.full_name FROM orders o LEFT JOIN repositories r ON r.id = o.repository_id WHERE o.id = ?", id); if (!o || !accountIds.includes(o.account_id)) throw notFound(); return o; }
 
@@ -89,6 +98,8 @@ export class Billing {
         case "payment.succeeded": {
           if (o.state !== "pending" && o.state !== "failed") return "ignored";
           if (e.amountCents !== o.amount_cents || e.currency !== o.currency) throw new AppError(409, "amount_mismatch", "Valor pago diferente do pedido.", "Paid amount differs from the order.");
+          // Dois pedidos abertos não podem abater a mesma compra.
+          if (o.discount_order_id && this.#db.get("SELECT 1 FROM orders WHERE discount_order_id = ? AND id != ? AND state = 'paid'", o.discount_order_id, o.id)) throw new AppError(409, "discount_used", "Esse desconto já foi usado.", "That discount was already used.");
           this.#db.run("UPDATE orders SET state = 'paid', paid_at = ? WHERE id = ?", now(), o.id);
           if (o.kind === "one_off") this.#db.run("INSERT INTO entitlements (account_id, repository_id, size_class, order_id) VALUES (?,?,?,?)", o.account_id, o.repository_id, o.size_class, o.id);
           else this.#startPeriod(o, now());

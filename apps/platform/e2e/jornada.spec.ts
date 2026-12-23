@@ -9,7 +9,7 @@ async function check(page: Page, name: string, full = true) {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: full });
 }
 const signIn = async (page: Page, who: string, back = "/conta") => { await page.goto(`/entrar?volta=${back}`); await page.getByRole("button", { name: `Entrar como ${who}` }).click(); };
-const finished = async (page: Page, url: string) => { await expect(async () => { await page.goto(url); await expect(page.getByText(/análise\(s\) inicial\(is\) em andamento|Uma nova análise inicial está em andamento/)).toHaveCount(0); }).toPass({ timeout: 40_000 }); };
+const finished = async (page: Page, url: string) => { await expect(async () => { await page.goto(url); await expect(page.getByText(/raio-x em andamento|Um novo raio-x está em andamento/)).toHaveCount(0); }).toPass({ timeout: 40_000 }); };
 
 test.describe.configure({ mode: "serial" });
 
@@ -21,7 +21,7 @@ test("visitante: landing, busca, perfil e projeto com evidência", async ({ page
   await expect(page.getByText("Perfil não reivindicado")).toBeVisible(); await expect(page.getByRole("img", { name: /Radar de competências/ })).toBeVisible();
   await check(page, "02-perfil");
   await page.getByRole("link", { name: "horta-do-bairro" }).first().click();
-  await expect(page.getByText("Esta é a análise inicial.")).toBeVisible(); await expect(page.getByText("Sem índice geral")).toBeVisible();
+  await expect(page.getByText("Este é o raio-x.")).toBeVisible(); await expect(page.getByText("Sem índice geral")).toBeVisible();
   await page.locator("#A5 summary").click(); await expect(page.locator("#A5 .ev a").first()).toHaveAttribute("href", /github\.com\/demo-ana\/horta-do-bairro\/blob\/[0-9a-f]{40}\/src\/api\/server\.ts#L\d+/);
   await check(page, "03-projeto-inicial");
   await page.locator("#A5").getByRole("link", { name: "Ver a proveniência completa" }).click(); await expect(page.getByText(/deterministic:A5@/).first()).toBeVisible(); await check(page, "04-evidencias");
@@ -49,27 +49,28 @@ test("reivindica, participa de rankings e vê níveis e conquistas", async ({ br
 
 test("compra avulsa, acompanha, recebe relatório, melhora e compara", async ({ page }) => {
   await signIn(page, "demo-ana", "/r/demo-ana/horta-do-bairro");
-  await page.getByRole("link", { name: "Ver custo da análise profunda" }).click(); await expect(page.getByRole("cell", { name: "6 créditos" })).toBeVisible(); await check(page, "13-custo");
+  await page.getByRole("link", { name: "Fazer a análise completa" }).click(); await expect(page.getByRole("cell", { name: "1 análise" })).toBeVisible(); await check(page, "13-custo");
   await page.getByRole("button", { name: /Comprar esta análise por/ }).click(); await expect(page.getByRole("heading", { name: "Pagamento simulado" })).toBeVisible(); await check(page, "14-pagamento-simulado");
   await page.getByRole("button", { name: "Simular recusa" }).click(); await expect(page.getByRole("alert")).toContainText("Nada foi liberado");
   await page.getByRole("button", { name: "Simular pagamento aprovado" }).click(); await page.getByRole("link", { name: "Continuar para a análise" }).click();
   await page.getByRole("button", { name: "Usar a análise que você comprou" }).click(); await expect(page).toHaveURL(/\/analises\//); await expect(page.getByText("Ler o commit no GitHub")).toBeVisible(); await check(page, "15-monitoramento");
   await expect(page.getByRole("heading", { name: "O que melhorar primeiro" })).toBeVisible({ timeout: 20_000 }); await check(page, "16-relatorio");
   const url = page.url();
+  const cur = await page.request.get(`${url}/exportar.plano`); expect(cur.headers()["content-disposition"]).toContain("plano.md"); expect(await cur.text()).toContain("Leia o PLANO.md"); await expect(page.getByRole("link", { name: "Levar o plano ao Cursor" })).toBeVisible();
   const md = await page.request.get(`${url}/exportar.md`); expect(await md.text()).toContain("Dados de demonstração"); expect((await (await page.request.get(`${url}/exportar.json`)).json()).demonstration).toBe(true);
   // Mesmo commit: reaproveita, sem cobrar.
   await page.getByRole("link", { name: "Reavaliar após melhorias" }).click(); await expect(page.getByText("Este commit já foi analisado")).toBeVisible();
-  await page.goto("/planos"); await check(page, "17-planos"); await page.getByRole("button", { name: "Assinar Builder" }).click(); await page.getByRole("button", { name: "Simular pagamento aprovado" }).click(); await page.getByRole("link", { name: "Ver plano e créditos" }).click(); await expect(page.getByRole("heading", { name: "60 créditos" })).toBeVisible();
-  await page.goto("/r/demo-ana/horta-do-bairro"); await page.getByRole("button", { name: "Simular um novo commit" }).click(); await page.getByRole("link", { name: "Ver custo da análise profunda" }).click(); await page.getByRole("button", { name: "Iniciar por 6 créditos" }).click();
+  await page.goto("/planos"); await check(page, "17-planos"); await page.getByRole("button", { name: /Assinar por R\$\s30 no primeiro mês/ }).click(); await page.getByRole("button", { name: "Simular pagamento aprovado" }).click(); await page.getByRole("link", { name: "Ver plano e saldo" }).click(); await expect(page.getByRole("heading", { name: "5 análises" })).toBeVisible();
+  await page.goto("/r/demo-ana/horta-do-bairro"); await page.getByRole("button", { name: "Simular um novo commit" }).click(); await page.getByRole("link", { name: "Analisar de novo depois das mudanças" }).click(); await page.getByRole("button", { name: "Usar 1 análise do saldo" }).click();
   await expect(page.getByRole("heading", { name: /Índice geral|Sem índice geral/ })).toBeVisible({ timeout: 20_000 }); await check(page, "18-relatorio-apos-melhorias");
   await page.goto("/r/demo-ana/horta-do-bairro/historico?tipo=profunda"); await expect(page.getByRole("heading", { name: "O que mudou na última análise" })).toBeVisible(); await check(page, "19-historico");
-  await page.goto("/conta/creditos"); await expect(page.getByRole("heading", { name: "54 créditos" })).toBeVisible(); await check(page, "20-creditos"); await page.goto("/conta"); await check(page, "21-conta");
+  await page.goto("/conta/creditos"); await expect(page.getByRole("heading", { name: "4 análises" })).toBeVisible(); await check(page, "20-creditos"); await page.goto("/conta"); await check(page, "21-conta");
   const other = await page.context().browser()!.newContext(); const p2 = await other.newPage(); const res = await p2.goto(url); expect(res!.status()).toBe(404); await other.close();
 });
 
 test("repositório privado: escolha explícita, isolamento e revogação", async ({ page, browser }) => {
   await signIn(page, "demo-ana", "/conta/repositorios"); await page.getByLabel("demo-ana/atlas-interno").check(); await check(page, "22-repositorios"); await page.getByRole("button", { name: "Autorizar selecionados" }).click(); await expect(page.getByRole("status")).toContainText("autorizados");
-  await page.getByRole("link", { name: "Ver custo da análise" }).click(); const priv = page.url(); await page.getByRole("button", { name: "Iniciar por 6 créditos" }).click(); await expect(page.getByRole("heading", { name: "O que melhorar primeiro" })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("link", { name: "Ver custo da análise" }).click(); const priv = page.url(); await page.getByRole("button", { name: "Usar 1 análise do saldo" }).click(); await expect(page.getByRole("heading", { name: "O que melhorar primeiro" })).toBeVisible({ timeout: 20_000 });
   const run = page.url(); const c = await browser.newContext(); const p2 = await c.newPage(); await signIn(p2, "demo-bia");
   for (const u of [run, `${run}/evidencias`, `${run}/exportar.json`, priv, "/r/demo-ana/atlas-interno", `/api/v1/runs/${run.split("/").at(-1)}`]) expect((await p2.request.get(u)).status(), u).toBe(404);
   await c.close(); await page.goto("/conta/repositorios"); await page.getByRole("button", { name: "Retirar acesso" }).click(); expect((await page.request.get(priv)).status()).toBe(404);
@@ -79,7 +80,7 @@ test("organização, plano Teams e avaliação recorrente", async ({ page }) => 
   await signIn(page, "demo-ana"); await page.getByLabel("Nome da nova organização").fill("Cooperativa Raiz"); await page.getByRole("button", { name: "Criar organização" }).click(); await expect(page.getByRole("heading", { name: "Cooperativa Raiz" })).toBeVisible();
   await page.goto("/planos"); await page.getByRole("button", { name: "Assinar para Cooperativa Raiz" }).click(); await page.getByRole("button", { name: "Simular pagamento aprovado" }).click();
   await page.goto("/org/cooperativa-raiz"); await page.getByLabel("Login no GitHub").fill("demo-bia"); await page.getByRole("button", { name: "Adicionar pessoa" }).click(); await expect(page.getByText(/demo-bia, membro/)).toBeVisible();
-  for (const r of ["horta-do-bairro", "medidas-de-campo"]) { await page.goto(`/r/demo-ana/${r}`); await page.getByRole("link", { name: "Ver custo da análise profunda" }).click(); await page.getByLabel("Pagar e guardar em").selectOption({ label: "Cooperativa Raiz" }); await page.getByRole("button", { name: "Trocar conta" }).click(); await page.getByRole("button", { name: /Iniciar por/ }).click(); await expect(page.getByRole("heading", { name: "O que melhorar primeiro" })).toBeVisible({ timeout: 20_000 }); }
+  for (const r of ["horta-do-bairro", "medidas-de-campo"]) { await page.goto(`/r/demo-ana/${r}`); await page.getByRole("link", { name: /Fazer a análise completa|Analisar de novo/ }).click(); await page.getByLabel("Pagar e guardar em").selectOption({ label: "Cooperativa Raiz" }); await page.getByRole("button", { name: "Trocar conta" }).click(); await page.getByRole("button", { name: /do saldo/ }).click(); await expect(page.getByRole("heading", { name: "O que melhorar primeiro" })).toBeVisible({ timeout: 20_000 }); }
   await page.goto("/org/cooperativa-raiz"); await page.getByLabel("demo-ana/horta-do-bairro").selectOption("7"); await page.locator("li", { hasText: "demo-ana/horta-do-bairro" }).getByRole("button", { name: "Salvar" }).click(); await expect(page.getByRole("status")).toContainText("Agenda salva"); await expect(page.getByLabel("demo-ana/horta-do-bairro")).toHaveValue("7"); await check(page, "23-organizacao");
 });
 

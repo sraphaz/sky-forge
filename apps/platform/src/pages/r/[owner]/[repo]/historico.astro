@@ -20,7 +20,7 @@ const W = 240, H = 90, x = (i: number) => (runs.length < 2 ? W / 2 : 12 + (i * (
   <div class="page wrap">
     <p>{row.is_private ? row.full_name : <a href={`/r/${row.full_name}`}>{row.full_name}</a>}</p>
     <h1>{t("Evolução do projeto", "Project history")}</h1>
-    <p class="row" style="margin-top:1rem"><a href="?tipo=inicial" aria-current={depth === "index" ? "true" : undefined}>{t("Análises iniciais", "Initial analyses")}</a><a href="?tipo=profunda" aria-current={depth === "deep" ? "true" : undefined}>{t("Análises profundas", "Deep analyses")}</a></p>
+    <p class="row" style="margin-top:1rem"><a href="?tipo=inicial" aria-current={depth === "index" ? "true" : undefined}>{t("Raios-x", "X-rays")}</a><a href="?tipo=profunda" aria-current={depth === "deep" ? "true" : undefined}>{t("Análises completas", "Full analyses")}</a></p>
     {!runs.length ? <p class="section">{t("Nenhuma análise concluída deste tipo que você possa ver.", "No finished analysis of this kind that you can see.")}</p> : <>
       {older > 0 && <p class="flash">{t(`${older} análise(s) usaram outra versão da metodologia e não entram na comparação.`, `${older} analysis(es) used another methodology version and are left out of the comparison.`)}</p>}
       <section class="section"><h2>{t("Nota por dimensão", "Score by dimension")}</h2>

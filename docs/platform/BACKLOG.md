@@ -11,7 +11,7 @@ Fases 1 a 5 da missão em ambiente de demonstração. Ver [RELATORIO](RELATORIO.
 |---|---|---|
 | P-01 | Decidir licença e local do código da plataforma | Decisão registrada em ADR antes do merge |
 | P-02 | Criar o GitHub App e validar login e instalação | Uma conta real entra, autoriza um repositório privado e revoga |
-| P-03 | Validar a leitura por IA com chamadas reais | 10 execuções do mesmo commit; variação por critério e custo publicados em CALIBRACAO |
+| P-03 | Validar a leitura por IA com chamadas reais. O comando está pronto (`sky-validate-ai`); falta a chave do dono | Metas de estabilidade e citação atingidas em 3 projetos; variação por critério e custo publicados em TESTES |
 | P-04 | Revisão jurídica: LGPD, termos, perfis não reivindicados | Textos aprovados; base legal documentada |
 | P-05 | Rodar o harness PowerShell na branch | `run-harness.ps1` verde e grafo de agentes regenerado |
 | P-06 | Construir a imagem e ensaiar restauração | Imagem sobe; backup restaurado com relatório legível |
@@ -21,7 +21,7 @@ Fases 1 a 5 da missão em ambiente de demonstração. Ver [RELATORIO](RELATORIO.
 | ID | Item | Critério de aceite |
 |---|---|---|
 | S-01 | Conferir a carta com a API real do GitHub depois de publicar | Três perfis lidos sem erro, inclusive um grande |
-| S-02 | Entrar com GitHub e com Google | GitHub amplia o limite, lê mais projetos e permite autorizar repositórios privados um a um. Google cria a conta, e a pessoa vincula o GitHub depois. Exige a plataforma hospedada e os aplicativos registrados em nome do dono: o GitHub Pages não guarda segredo |
+| S-02 | Ligar a entrada com GitHub e com Google | Código pronto na plataforma, com vínculo entre as duas contas. Falta hospedar e registrar os dois aplicativos em nome do dono |
 | S-03 | Instalar a seção de README em um perfil real depois do merge | Seção criada, atualizada na semana seguinte e removida sem deixar resto |
 | S-04 | Site em inglês | Todas as páginas públicas com os dois idiomas |
 | S-06 | Interpretar temas e propósito com IA | Concordância com leitura humana medida em 20 projetos |

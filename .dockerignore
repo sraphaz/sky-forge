@@ -3,3 +3,6 @@
 **/.data
 .git
 **/test-results
+**/.env
+**/.env.*
+!**/.env.example

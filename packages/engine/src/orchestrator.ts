@@ -90,7 +90,7 @@ async function semanticStage(p: Project, cls: ReturnType<typeof classify>, appli
     return;
   }
   const { provider, budget } = o;
-  const maxIn = o.tokensInPerAgent ?? 12_000, maxOut = o.tokensOutPerAgent ?? 1500;
+  const maxIn = o.tokensInPerAgent ?? 12_000, maxOut = o.tokensOutPerAgent ?? 4000;
   let done = 0;
   const run = async ([agent, list]: [string, Criterion[]]) => {
     let json: unknown = o.checkpoint?.[agent];
@@ -101,14 +101,16 @@ async function semanticStage(p: Project, cls: ReturnType<typeof classify>, appli
       o.signal?.throwIfAborted();
       const reserved = budget.reserve(maxIn, maxOut);
       if (reserved == null) { limitations.push({ pt: `Limite de custo atingido antes de concluir ${agent}.`, en: `Cost limit reached before finishing ${agent}.` }); break; }
+      let settled = false;
       const timeout = AbortSignal.timeout(o.callTimeoutMs ?? 90_000);
       try {
         const res = await provider.complete({ system, user, schema: outputSchema, maxOutputTokens: maxOut, signal: o.signal ? AbortSignal.any([o.signal, timeout]) : timeout });
-        budget.settle(reserved, res);
+        budget.settle(reserved, res); settled = true;
         parsed = validateOutput(res.json, list, p);
         o.onCheckpoint?.(agent, res.json);
       } catch (e) {
-        if (!(e instanceof ProviderError)) budget.settle(reserved); else if (e.message !== "saída estruturada inválida") budget.settle(reserved, { json: null, inputTokens: 0, outputTokens: 0 });
+        // Falha sem resposta conhecida assume o pior caso; erro do provedor registra só o que ele informou ter cobrado.
+        if (!settled) budget.settle(reserved, e instanceof ProviderError ? e.used ?? { json: null, inputTokens: 0, outputTokens: 0 } : undefined);
         o.signal?.throwIfAborted();
         const retryable = !(e instanceof ProviderError) || e.retryable;
         if (!retryable || attempt >= (o.retries ?? 1)) { limitations.push({ pt: `A avaliação semântica de ${agent} não foi concluída.`, en: `The semantic evaluation by ${agent} did not complete.` }); break; }

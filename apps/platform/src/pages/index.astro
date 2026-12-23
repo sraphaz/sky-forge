@@ -60,17 +60,17 @@ commit 4f1c9a7e02bd
     <h2>{t("Duas análises, dois propósitos", "Two analyses, two purposes")}</h2>
     <div class="scroll" style="margin-top:1.4rem">
       <table class="fold">
-        <thead><tr><th><span class="sr">{t("Característica", "Feature")}</span></th><th>{t("Análise inicial", "Initial analysis")}</th><th>{t("Análise profunda", "Deep analysis")}</th></tr></thead>
+        <thead><tr><th><span class="sr">{t("Característica", "Feature")}</span></th><th>{t("Raio-x", "X-ray")}</th><th>{t("Análise completa", "Full analysis")}</th></tr></thead>
         <tbody>
           <tr><th>{t("Para quê", "What for")}</th><td data-l={t("Inicial", "Initial")}>{t("Conhecer um perfil ou projeto e participar de rankings", "Get to know a profile or project and join rankings")}</td><td data-l={t("Profunda", "Deep")}>{t("Decidir o que melhorar e acompanhar a evolução", "Decide what to improve and track progress")}</td></tr>
           <tr><th>{t("O que lê", "What it reads")}</th><td data-l={t("Inicial", "Initial")}>{t("Sinais automáticos em repositórios públicos", "Automatic signals in public repositories")}</td><td data-l={t("Profunda", "Deep")}>{t("Tudo da inicial, leitura do código, vulnerabilidades, issues e pull requests", "Everything above plus code reading, vulnerabilities, issues and pull requests")}</td></tr>
           <tr><th>{t("Índice geral", "Overall index")}</th><td data-l={t("Inicial", "Initial")}>{t("Não publica", "Not published")}</td><td data-l={t("Profunda", "Deep")}>{t("Só com cobertura mínima de 70%", "Only with at least 70% coverage")}</td></tr>
           <tr><th>{t("Repositórios privados", "Private repositories")}</th><td data-l={t("Inicial", "Initial")}>{t("Não", "No")}</td><td data-l={t("Profunda", "Deep")}>{t("Sim, um a um, com sua autorização", "Yes, one by one, with your authorization")}</td></tr>
-          <tr><th>{t("Preço", "Price")}</th><td data-l={t("Inicial", "Initial")}>{t("Grátis", "Free")}</td><td data-l={t("Profunda", "Deep")}>{t("De", "From")} {money(Math.min(...prices), lang)} {t("a", "to")} {money(Math.max(...prices), lang)}{t(", ou por plano", ", or by plan")}</td></tr>
+          <tr><th>{t("Preço", "Price")}</th><td data-l={t("Inicial", "Initial")}>{t("Grátis", "Free")}</td><td data-l={t("Profunda", "Deep")}>{money(Math.min(...prices), lang)}{t(" por projeto, ou na assinatura", " per project, or in a subscription")}</td></tr>
         </tbody>
       </table>
     </div>
     <p class="row" style="margin-top:1.6rem"><a class="btn quiet" href="/planos">{t("Ver planos", "See plans")}</a><a href="/metodologia">{t("Ler a metodologia", "Read the methodology")}</a></p>
-    <p class="hint" style="margin-top:1rem">{t("Contratar não muda posição em ranking, nível nem conquista: tudo isso usa só a análise inicial, igual para todos.", "Paying does not change rankings, levels or achievements: those use only the initial analysis, the same for everyone.")}</p>
+    <p class="hint" style="margin-top:1rem">{t("Contratar não muda posição em ranking, nível nem conquista: tudo isso usa só o raio-x, igual para todos.", "Paying does not change rankings, levels or achievements: those use only the X-ray, the same for everyone.")}</p>
   </section>
 </Base>

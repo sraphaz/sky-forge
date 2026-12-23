@@ -10,7 +10,7 @@ import { Worker } from "../src/server/runs.ts";
 
 process.env.SKY_DEMO_DELAY_MS = "0";
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-export const config = (o: Partial<Config> = {}): Config => ({ root: ROOT, mode: "demo", baseUrl: "http://localhost:4330", dbPath: ":memory:", dataKey: Buffer.alloc(32, 9), github: {}, ai: {}, admins: new Set(["demo-caio"]), billing: "sandbox", ...o });
+export const config = (o: Partial<Config> = {}): Config => ({ root: ROOT, mode: "demo", baseUrl: "http://localhost:4330", dbPath: ":memory:", dataKey: Buffer.alloc(32, 9), github: {}, google: {}, ai: {}, admins: new Set(["demo-caio"]), billing: "sandbox", ...o });
 export function setup(over: Parameters<typeof createContext>[1] = {}) {
   const ctx = createContext(config(), over);
   const worker = new Worker(ctx);

@@ -52,7 +52,7 @@ export function enqueue(ctx: Ctx, r: { repositoryId: number; accountId: number |
     return { id, reused: false };
   });
 }
-/** Análise inicial sob demanda. Privada quando o repositório é privado. */
+/** Raio-x sob demanda. Privada quando o repositório é privado. */
 export async function startIndex(ctx: Ctx, v: Viewer | null, repoId: number, accountId: number | null): Promise<string> {
   if (accountId) requireAccount(v, accountId);
   const repo = repoFor(ctx, repoId, accountId);
@@ -60,7 +60,7 @@ export async function startIndex(ctx: Ctx, v: Viewer | null, repoId: number, acc
   const plan = ctx.billing.plan(accountId);
   if (v) {
     const today = ctx.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM audit_log WHERE actor = ? AND action = 'index.requested' AND at > ?", actorOf(v), new Date(Date.now() - DAY).toISOString())!.n;
-    if (today >= plan.limits.index_runs_per_day) throw new AppError(429, "daily_limit", "Você atingiu o limite de análises iniciais de hoje.", "You reached today's initial analysis limit.");
+    if (today >= plan.limits.index_runs_per_day) throw new AppError(429, "daily_limit", "Você atingiu o limite de raios-x de hoje.", "You reached today's X-ray limit.");
   }
   const sha = await ctx.gh.head(repo.full_name, repo.default_branch, await authFor(ctx, repo));
   const { id } = enqueue(ctx, { repositoryId: repo.id, accountId: scope, depth: "index", sha });
@@ -76,7 +76,7 @@ export async function quote(ctx: Ctx, v: Viewer | null, accountId: number, repoI
   if (!ctx.db.get("SELECT 1 FROM repository_snapshots WHERE repository_id = ? AND commit_sha = ?", repo.id, sha)) await snapshot(ctx, repo, sha, false, AbortSignal.timeout(120_000));
   const bytes = ctx.db.get("SELECT source_bytes FROM repository_snapshots WHERE repository_id = ? AND commit_sha = ?", repo.id, sha)!.source_bytes as number;
   let est: Estimate;
-  try { est = estimate(ctx.commercial, ctx.methodology, bytes, ctx.model?.model); } catch { throw new AppError(413, "too_large", "Esse repositório passa do tamanho atendido pela análise profunda.", "That repository exceeds the size covered by deep analysis."); }
+  try { est = estimate(ctx.commercial, ctx.methodology, bytes, ctx.model?.model); } catch { throw new AppError(413, "too_large", "Esse repositório passa do tamanho atendido pela análise completa.", "That repository exceeds the size covered by full analysis."); }
   const model = modelFor(ctx, repo);
   const existing = ctx.db.get("SELECT u.id FROM assessment_runs u JOIN assessments a ON a.id = u.assessment_id WHERE a.account_id = ? AND a.repository_id = ? AND u.depth = 'deep' AND u.commit_sha = ? AND u.methodology_hash = ? AND u.engine_version = ? AND u.model = ? AND u.state IN ('queued','running','succeeded')", accountId, repo.id, sha, ctx.methodology.hash, ENGINE_VERSION, model)?.id ?? null;
   const order = ctx.commercial.size_classes.map((s) => s.id);
@@ -97,10 +97,10 @@ export async function startDeep(ctx: Ctx, v: Viewer | null, accountId: number, r
       if (!q.passId || !db.run("UPDATE entitlements SET state = 'used' WHERE id = ? AND state = 'available'", q.passId).changes) throw new AppError(402, "no_pass", "Não há análise avulsa paga para esse repositório.", "There is no paid one-off analysis for that repository.");
       db.run("UPDATE assessment_runs SET entitlement_id = ? WHERE id = ?", q.passId, created.id);
     } else {
-      if (!plan.features.includes("deep")) throw new AppError(402, "no_plan", "Créditos fazem parte dos planos Builder e Teams.", "Credits are part of the Builder and Teams plans.");
+      if (!plan.features.includes("deep")) throw new AppError(402, "no_plan", "As análises do mês fazem parte dos planos Pro e Equipe.", "Monthly analyses are part of the Pro and Team plans.");
       // O commit pode ter mudado entre a tela e o clique; ninguém paga mais do que viu.
-      if (confirmedCredits !== undefined && q.est.credits > confirmedCredits) throw new AppError(409, "price_changed", `O repositório cresceu e agora consome ${q.est.credits} créditos. Confira e confirme de novo.`, `The repository grew and now takes ${q.est.credits} credits. Review and confirm again.`);
-      if (billing.balance(accountId) < q.est.credits) throw new AppError(402, "no_credits", `São necessários ${q.est.credits} créditos e o saldo é ${billing.balance(accountId)}.`, `${q.est.credits} credits are required and the balance is ${billing.balance(accountId)}.`);
+      if (confirmedCredits !== undefined && q.est.credits > confirmedCredits) throw new AppError(409, "price_changed", `O repositório cresceu e agora conta como ${q.est.credits} análises. Confira e confirme de novo.`, `The repository grew and now counts as ${q.est.credits} analyses. Review and confirm again.`);
+      if (billing.balance(accountId) < q.est.credits) throw new AppError(402, "no_credits", `Este projeto conta como ${q.est.credits} e o seu saldo é ${billing.balance(accountId)}.`, `This project counts as ${q.est.credits} and your balance is ${billing.balance(accountId)}.`);
       billing.entry(accountId, "reserve", -q.est.credits, created.id);
       db.run("UPDATE assessment_runs SET credits = ? WHERE id = ?", q.est.credits, created.id);
     }
@@ -140,7 +140,7 @@ export function cancelRun(ctx: Ctx, id: string, v: Viewer | null) {
   requireAccount(v, r.account_id);
   if (ctx.db.run("UPDATE assessment_runs SET cancel_requested = 1 WHERE id = ? AND state IN ('queued','running')", id).changes) audit(ctx.db, actorOf(v), "run.cancel_requested", `run:${id}`);
 }
-/** Só quem comprovou ser titular do repositório publica uma análise profunda sobre ele. */
+/** Só quem comprovou ser titular do repositório publica uma análise completa sobre ele. */
 export function publishRun(ctx: Ctx, id: string, v: Viewer | null, on: boolean) {
   const r = getRun(ctx, id, v);
   if (!v) throw signIn();
@@ -178,7 +178,7 @@ export function schedule(ctx: Ctx, v: Viewer | null, accountId: number, repoId: 
   repoFor(ctx, repoId, accountId);
   if (days === 0) { ctx.db.run("DELETE FROM schedules WHERE account_id = ? AND repository_id = ?", accountId, repoId); return; }
   if (days !== 7 && days !== 30) throw invalid("Escolha semanal ou mensal.", "Choose weekly or monthly.");
-  if (!ctx.billing.plan(accountId).features.includes("recurring")) throw new AppError(402, "no_plan", "Avaliações recorrentes fazem parte do plano Teams.", "Recurring assessments are part of the Teams plan.");
+  if (!ctx.billing.plan(accountId).features.includes("recurring")) throw new AppError(402, "no_plan", "Avaliações recorrentes fazem parte do plano Equipe.", "Recurring assessments are part of the Team plan.");
   ctx.db.run("INSERT INTO schedules (account_id, repository_id, every_days, next_at) VALUES (?,?,?,?) ON CONFLICT DO UPDATE SET every_days = excluded.every_days, next_at = excluded.next_at", accountId, repoId, days, later(days * DAY));
   audit(ctx.db, actorOf(v), "schedule.set", `account:${accountId}/repo:${repoId}`, "ok", `${days}`);
 }

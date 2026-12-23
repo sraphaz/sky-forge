@@ -3,13 +3,15 @@ import type { Billing, BillingProvider } from "./billing.ts";
 import type { Config } from "./config.ts";
 import { now, type Db, type Row } from "./db.ts";
 import type { GitHubSource } from "./github.ts";
+import type { GoogleClient } from "./google.ts";
 
 export interface Ctx {
-  cfg: Config; db: Db; gh: GitHubSource; billing: Billing; provider: BillingProvider; commercial: Commercial; methodology: Methodology; progression: Progression;
+  cfg: Config; db: Db; gh: GitHubSource; google: GoogleClient; billing: Billing; provider: BillingProvider; commercial: Commercial; methodology: Methodology; progression: Progression;
   model: ModelProvider | null; vulnerabilities: VulnerabilitySource | null;
 }
 export type Role = "owner" | "admin" | "member";
 export interface Account { id: number; kind: "user" | "org"; name: string; slug: string; role: Role }
+/** `login` é o do GitHub, e fica vazio em quem entrou só com o Google. */
 export interface Viewer { userId: number; login: string; name: string | null; avatarUrl: string | null; accounts: Account[]; isAdmin: boolean }
 
 /** O ator é um id interno, nunca nome ou e-mail. */

@@ -8,9 +8,9 @@ import { GitHubClient } from "../../server/github.ts";
 import { DAY } from "../../server/db.ts";
 import { OAUTH, SESSION, cookieOpts, safePath } from "../../server/http.ts";
 export const GET: APIRoute = async (c) => {
-  const { ctx, sessionToken } = c.locals, gh = ctx.gh, q = c.url.searchParams;
+  const { ctx, sessionToken, viewer } = c.locals, gh = ctx.gh, q = c.url.searchParams;
   if (!(gh instanceof GitHubClient) || !gh.canSignIn) throw notFound();
-  const saved = json<{ state?: string; verifier?: string; back?: string }>(c.cookies.get(OAUTH)?.value, {});
+  const saved = json<{ state?: string; verifier?: string; back?: string; link?: number }>(c.cookies.get(OAUTH)?.value, {});
   c.cookies.delete(OAUTH, { path: "/" });
   const bad = () => new AppError(400, "bad_state", "O login expirou ou veio de outra janela. Comece de novo.", "The sign-in expired or came from another window. Start again.");
   if (!saved.state || !saved.verifier || !safeEqual(saved.state, q.get("state") ?? "")) throw bad();
@@ -23,8 +23,9 @@ export const GET: APIRoute = async (c) => {
   const code = q.get("code"); if (!code) throw bad();
   const r = await gh.exchange(code, saved.verifier, `${ctx.cfg.baseUrl}/auth/callback`);
   const accounts = new Map(r.installations.map((i) => [i.id, i.account]));
+  if (saved.link && saved.link !== viewer?.userId) throw bad();
+  const s = signInAs(ctx, r.user, r.repositories.map((x) => ({ installation: x.installation, account: accounts.get(x.installation) ?? x.repo.owner, repo: x.repo })), saved.link);
   signOut(ctx, sessionToken);
-  const s = signInAs(ctx, r.user, r.repositories.map((x) => ({ installation: x.installation, account: accounts.get(x.installation) ?? x.repo.owner, repo: x.repo })));
   c.cookies.set(SESSION, s.token, cookieOpts(c, (ctx.commercial.retention.session_days * DAY) / 1000));
   return c.redirect(safePath(saved.back, "/conta"), 303);
 };

@@ -1,28 +1,40 @@
 # Modelo de negócio
 
-Preços são **hipóteses**, em [`commercial/v1.yaml`](../../commercial/v1.yaml). Cada pedido guarda a versão comercial usada.
+Preços são **hipóteses**, em [`commercial/v2.yaml`](../../commercial/v2.yaml). Cada pedido guarda a versão comercial usada. O caminho até a venda está em [ABRIR_VENDA.md](ABRIR_VENDA.md).
 
 | Oferta | Preço | Inclui |
 |---|---:|---|
-| Index Free | R$ 0 | Perfil, análise inicial, rankings, níveis e conquistas |
-| Assessment avulso | R$ 49 a R$ 99 | Uma análise profunda de um repositório |
-| Builder | R$ 79 por mês | 60 créditos, 10 repositórios privados, histórico |
-| Teams | R$ 299 por mês | 260 créditos, 15 pessoas, portfólio, recorrência |
+| Grátis | R$ 0 | Carta, perfil, raio-x de projetos públicos com as três primeiras melhorias, rankings |
+| Uma análise | R$ 49 (projeto muito grande, R$ 99) | Análise completa de um projeto e plano para o Cursor |
+| Pro | R$ 79 por mês | 5 análises, 10 projetos privados, evolução |
+| Equipe | R$ 299 por mês | 20 análises, 15 pessoas, 50 projetos privados, recorrência |
+
+Quem compra uma análise e assina o Pro em até 7 dias abate até R$ 49 no primeiro mês, uma vez.
+
+O raio-x não usa IA e não tem custo relevante por uso. Por isso fica livre em projetos públicos, com limite diário só contra abuso.
 
 ## Custo por análise
 
-Teto de IA com `claude-sonnet-5-6` (US$ 2 por milhão de tokens de entrada e US$ 10 de saída, [claude.com/pricing](https://claude.com/pricing), 2026-12-23), 7 agentes, câmbio hipotético de R$ 5,50.
+Teto de IA com `claude-sonnet-5-6` (US$ 2 por milhão de tokens de entrada e US$ 10 de saída, [claude.com/pricing](https://claude.com/pricing), 2026-12-23), 7 agentes, câmbio hipotético de R$ 5,50. O teto de saída inclui o raciocínio do modelo, que não pode ser desligado.
 
-| Classe | Código | Créditos | Avulsa | Uma passada | Teto com retentativa |
+| Classe | Código | Análises | Avulsa | Uma passada | Teto com retentativa |
 |---|---|---:|---:|---:|---:|
-| S | até 250 KB | 6 | R$ 49 | US$ 0,27 (R$ 1,50) | US$ 0,55 (R$ 3,00) |
-| M | até 1,5 MB | 12 | R$ 69 | US$ 0,48 (R$ 2,62) | US$ 0,95 (R$ 5,24) |
-| L | até 6 MB | 22 | R$ 89 | US$ 0,74 (R$ 4,04) | US$ 1,47 (R$ 8,09) |
-| XL | até 40 MB | 40 | R$ 99 | US$ 1,05 (R$ 5,78) | US$ 2,10 (R$ 11,55) |
+| S | até 250 KB | 1 | R$ 49 | R$ 2,46 | R$ 4,93 |
+| M | até 1,5 MB | 1 | R$ 49 | R$ 3,58 | R$ 7,16 |
+| L | até 6 MB | 2 | R$ 99 | R$ 5,01 | R$ 10,01 |
+| XL | até 40 MB | 2 | R$ 99 | R$ 6,93 | R$ 13,86 |
 
-A análise inicial não usa IA. Os valores são tetos calculados, não gasto medido: nenhuma chamada real foi feita. Se todos os 60 créditos do Builder forem para a classe S, são 10 análises e até R$ 30 de IA. O teto por crédito cai nas classes maiores, então esse é o pior caso.
+São tetos calculados, não gasto medido: nenhuma chamada real foi feita.
 
-Fora da conta: tarifa de pagamento, impostos, hospedagem, suporte e revisão de contestações.
+Sobra no pior caso (todo o saldo usado em projetos da classe M, sempre com retentativa), depois da IA e de uma tarifa de cartão de 3,99% mais R$ 0,39:
+
+| Oferta | Sobra |
+|---|---:|
+| Uma análise | R$ 39 |
+| Pro | R$ 40 |
+| Equipe | R$ 144 |
+
+Nessa conta, R$ 5 mil por mês pedem cerca de 126 assinantes do Pro. Fora dela: impostos, hospedagem, suporte e contestações.
 
 ## O que se vende
 

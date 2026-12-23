@@ -27,15 +27,15 @@ const ACTIONS: Record<string, (a: A) => Promise<Out> | Out> = {
   },
   sair: ({ c }) => { signOut(c.locals.ctx, c.locals.sessionToken); c.cookies.delete(SESSION, { path: "/" }); return "/"; },
   "perfil-reivindicar": async ({ c, v }) => { claimProfile(c.locals.ctx, v); await indexProfile(c.locals.ctx, v.login, v); say(c, "Perfil reivindicado. Agora você controla o que aparece.", "Profile claimed. You now control what is shown."); return `/p/${v.login}`; },
-  "perfil-atualizar-dados": async ({ c, v }) => { await indexProfile(c.locals.ctx, v.login, v); say(c, "Dados do GitHub conferidos.", "GitHub data checked."); return `/p/${v.login}`; },
+  "perfil-atualizar-dados": async ({ c, v }) => { if (!v.login) throw invalid("Conecte o GitHub primeiro.", "Connect GitHub first."); await indexProfile(c.locals.ctx, v.login, v); say(c, "Dados do GitHub conferidos.", "GitHub data checked."); return `/p/${v.login}`; },
   "perfil-salvar": ({ c, v, s, f }) => { updateProfile(c.locals.ctx, v, { visibility: s("visibilidade"), rankingOptIn: f.has("rankings"), statement: s("declaracao") }); say(c, "Perfil salvo.", "Profile saved."); },
   "conta-excluir": async ({ c, v, s }) => {
-    if (s("confirmar").trim().toLowerCase() !== v.login.toLowerCase()) throw invalid("A confirmação não confere com seu login.", "The confirmation does not match your login.");
+    if (s("confirmar").trim().toLowerCase() !== (v.login.toLowerCase() || "excluir")) throw invalid("A confirmação não confere.", "The confirmation does not match.");
     await deleteAccount(c.locals.ctx, v); c.cookies.delete(SESSION, { path: "/" }); say(c, "Conta e perfil excluídos.", "Account and profile deleted."); return "/";
   },
   "repo-autorizar": ({ c, v, f, n }) => { grantRepos(c.locals.ctx, v, c.locals.sessionToken!, n("conta"), f.getAll("repo").map(Number), { ai: f.has("ia"), osv: f.has("osv") }); say(c, "Repositórios autorizados.", "Repositories authorized."); },
   "repo-revogar": ({ c, v, n }) => { revokeRepo(c.locals.ctx, v, n("conta"), n("repo")); say(c, "Acesso retirado.", "Access withdrawn."); },
-  "analise-inicial": async ({ c, n }) => { limit(c, "index", 20); const id = await startIndex(c.locals.ctx, c.locals.viewer, n("repo"), null); const r = c.locals.ctx.db.get("SELECT state FROM assessment_runs WHERE id = ?", id)!; r.state === "succeeded" ? say(c, "O commit atual já foi analisado. O resultado é este.", "The current commit was already analyzed. This is the result.") : say(c, "Análise inicial iniciada.", "Initial analysis started."); },
+  "analise-inicial": async ({ c, n }) => { limit(c, "index", 20); const id = await startIndex(c.locals.ctx, c.locals.viewer, n("repo"), null); const r = c.locals.ctx.db.get("SELECT state FROM assessment_runs WHERE id = ?", id)!; r.state === "succeeded" ? say(c, "O commit atual já foi analisado. O resultado é este.", "The current commit was already analyzed. This is the result.") : say(c, "Raio-x iniciado.", "X-ray started."); },
   "analise-iniciar": async ({ c, v, n, s }) => { const r = await startDeep(c.locals.ctx, v, n("conta"), n("repo"), s("pagar") === "pass" ? "pass" : "credits", s("creditos") ? n("creditos") : undefined); return `/analises/${r.id}`; },
   "analise-cancelar": ({ c, v, s }) => cancelRun(c.locals.ctx, s("run"), v),
   "analise-publicar": ({ c, v, s }) => { const on = s("publicar") === "1"; publishRun(c.locals.ctx, s("run"), v, on); on ? say(c, "Análise publicada.", "Analysis published.") : say(c, "Análise despublicada.", "Analysis unpublished."); },

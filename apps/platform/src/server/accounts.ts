@@ -3,37 +3,69 @@ import { audit, json, type Account, type Ctx, type Role, type Viewer } from "./c
 import { DAY, later, now } from "./db.ts";
 import { forbidden, invalid, notFound, signIn } from "./errors.ts";
 import type { GhRepo, GhUser } from "./github.ts";
+import type { GoogleUser } from "./google.ts";
 import { upsertRepo, forgetProfile, refreshRecognition } from "./portfolio.ts";
 
 export interface PendingRepo { installation: number | null; account: string; repo: GhRepo }
 
 // ── Sessão ────────────────────────────────────────────────────────
-export function signInAs(ctx: Ctx, u: GhUser, pending: PendingRepo[] = []): { token: string; viewer: Viewer } {
+/** `link` é a conta aberta de quem pediu para conectar o GitHub a ela. */
+export function signInAs(ctx: Ctx, u: GhUser, pending: PendingRepo[] = [], link?: number): { token: string; viewer: Viewer } {
   const { db } = ctx;
   return db.tx(() => {
+    if (link) {
+      const taken = db.get("SELECT user_id FROM github_identities WHERE github_id = ?", u.id)?.user_id, mine = db.get("SELECT github_id FROM github_identities WHERE user_id = ?", link)?.github_id;
+      if (taken && taken !== link) throw invalid("Esse GitHub já pertence a outra conta do Skyforge. Saia e entre com o GitHub.", "That GitHub account already belongs to another Skyforge account. Sign out and sign in with GitHub.");
+      if (mine && mine !== u.id) throw invalid("Sua conta já tem outro GitHub conectado.", "Your account already has another GitHub connected.");
+    }
     let id = db.get("SELECT user_id FROM github_identities WHERE github_id = ?", u.id)?.user_id as number | undefined;
     // Login reciclado no GitHub: o antigo dono perde o nome, não a conta. O id numérico é a identidade.
     db.run("UPDATE github_identities SET login = login || '~' || github_id WHERE login = ? AND github_id != ?", u.login, u.id);
     if (id === undefined) {
-      id = db.run("INSERT INTO users (created_at) VALUES (?)", now()).id;
-      db.run("INSERT INTO accounts (user_id) VALUES (?)", id);
+      id = link ?? newUser(ctx);
       db.run("INSERT INTO github_identities VALUES (?,?,?,?,?,?)", id, u.id, u.login, u.name, u.avatarUrl, now());
-      audit(db, `user:${id}`, "account.created", `user:${id}`);
+      if (link) audit(db, `user:${id}`, "identity.linked", `user:${id}`, "ok", "github");
     } else db.run("UPDATE github_identities SET login = ?, name = ?, avatar_url = ? WHERE user_id = ?", u.login, u.name, u.avatarUrl, id);
-    const t = token();
-    db.run("INSERT INTO sessions (token_hash, user_id, expires_at, pending) VALUES (?,?,?,?)", sha256(t), id, later(ctx.commercial.retention.session_days * DAY), pending.length ? seal(ctx.cfg.dataKey, JSON.stringify(pending), sha256(t)) : null);
-    audit(db, `user:${id}`, "session.created", `user:${id}`);
-    return { token: t, viewer: viewer(ctx, t)! };
+    return newSession(ctx, id, pending);
+  });
+}
+function newUser(ctx: Ctx): number {
+  // O SQLite reaproveita o número da última linha apagada. A auditoria não apaga nada, então ela diz qual número nunca foi usado.
+  const last = ctx.db.get<{ n: number }>("SELECT MAX(COALESCE((SELECT MAX(id) FROM users), 0), COALESCE((SELECT MAX(CAST(SUBSTR(target, 6) AS INTEGER)) FROM audit_log WHERE action = 'account.created'), 0)) AS n")!.n;
+  const id = ctx.db.run("INSERT INTO users (id, created_at) VALUES (?,?)", last + 1, now()).id;
+  ctx.db.run("INSERT INTO accounts (user_id) VALUES (?)", id);
+  audit(ctx.db, `user:${id}`, "account.created", `user:${id}`);
+  return id;
+}
+function newSession(ctx: Ctx, id: number, pending: PendingRepo[] = []) {
+  const t = token();
+  ctx.db.run("INSERT INTO sessions (token_hash, user_id, expires_at, pending) VALUES (?,?,?,?)", sha256(t), id, later(ctx.commercial.retention.session_days * DAY), pending.length ? seal(ctx.cfg.dataKey, JSON.stringify(pending), sha256(t)) : null);
+  audit(ctx.db, `user:${id}`, "session.created", `user:${id}`);
+  return { token: t, viewer: viewer(ctx, t)! };
+}
+/** A identidade é o `sub` do Google. Contas nunca são unidas por e-mail ou nome parecido. */
+export function signInWithGoogle(ctx: Ctx, u: GoogleUser, link?: number): { token: string; viewer: Viewer } {
+  const { db } = ctx;
+  return db.tx(() => {
+    let id = db.get("SELECT user_id FROM google_identities WHERE google_sub = ?", u.sub)?.user_id as number | undefined;
+    if (link && id !== undefined && id !== link) throw invalid("Esse Google já pertence a outra conta do Skyforge.", "That Google account already belongs to another Skyforge account.");
+    if (id === undefined) {
+      if (link && db.get("SELECT 1 FROM google_identities WHERE user_id = ?", link)) throw invalid("Sua conta já tem outro Google conectado.", "Your account already has another Google connected.");
+      id = link ?? newUser(ctx);
+      db.run("INSERT INTO google_identities VALUES (?,?,?,?)", id, u.sub, u.name, now());
+      if (link) audit(db, `user:${id}`, "identity.linked", `user:${id}`, "ok", "google");
+    } else db.run("UPDATE google_identities SET name = ? WHERE user_id = ?", u.name, id);
+    return newSession(ctx, id);
   });
 }
 export function viewer(ctx: Ctx, t: string | undefined): Viewer | null {
   if (!t) return null;
-  const s = ctx.db.get("SELECT i.* FROM sessions s JOIN github_identities i ON i.user_id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?", sha256(t), now());
+  const s = ctx.db.get("SELECT s.user_id, COALESCE(i.login, '') AS login, COALESCE(i.name, g.name) AS name, i.avatar_url FROM sessions s LEFT JOIN github_identities i ON i.user_id = s.user_id LEFT JOIN google_identities g ON g.user_id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?", sha256(t), now());
   if (!s) return null;
   const own = ctx.db.get("SELECT id FROM accounts WHERE user_id = ?", s.user_id)!;
   const orgs = ctx.db.all("SELECT a.id, o.name, o.slug, m.role FROM memberships m JOIN organizations o ON o.id = m.org_id JOIN accounts a ON a.org_id = o.id WHERE m.user_id = ? ORDER BY o.name", s.user_id);
-  return { userId: s.user_id, login: s.login, name: s.name, avatarUrl: s.avatar_url, isAdmin: ctx.cfg.admins.has(String(s.login).toLowerCase()),
-    accounts: [{ id: own.id, kind: "user", name: s.name ?? s.login, slug: s.login, role: "owner" }, ...orgs.map((o): Account => ({ id: o.id, kind: "org", name: o.name, slug: o.slug, role: o.role }))] };
+  return { userId: s.user_id, login: s.login, name: s.name, avatarUrl: s.avatar_url, isAdmin: !!s.login && ctx.cfg.admins.has(String(s.login).toLowerCase()),
+    accounts: [{ id: own.id, kind: "user", name: s.name ?? (s.login || "Conta"), slug: s.login, role: "owner" }, ...orgs.map((o): Account => ({ id: o.id, kind: "org", name: o.name, slug: o.slug, role: o.role }))] };
 }
 export const signOut = (ctx: Ctx, t: string | undefined) => { if (t) ctx.db.run("DELETE FROM sessions WHERE token_hash = ?", sha256(t)); };
 
@@ -126,6 +158,7 @@ export const members = (ctx: Ctx, accountId: number) => ctx.db.all("SELECT i.log
 
 // ── Perfil público e privacidade ──────────────────────────────────
 export function claimProfile(ctx: Ctx, v: Viewer) {
+  if (!v.login) throw invalid("Conecte o GitHub para reivindicar o seu perfil.", "Connect GitHub to claim your profile.");
   ctx.db.tx(() => {
     ctx.db.run("DELETE FROM suppressed_logins WHERE login_hash = ?", sha256(v.login.toLowerCase()));
     ctx.db.run("INSERT INTO portfolios (login, name, avatar_url, synced_at, is_demo) VALUES (?,?,?,'1970-01-01',?) ON CONFLICT DO NOTHING", v.login, v.name, v.avatarUrl, +(ctx.cfg.mode === "demo"));
@@ -151,7 +184,7 @@ export function updateProfile(ctx: Ctx, v: Viewer, p: { visibility?: string; ran
 export function exportData(ctx: Ctx, v: Viewer) {
   const { db } = ctx;
   const acc = v.accounts.find((a) => a.kind === "user")!.id;
-  return { exported_at: now(), identity: db.get("SELECT github_id, login, name, linked_at FROM github_identities WHERE user_id = ?", v.userId), profile: db.get("SELECT * FROM portfolios WHERE user_id = ?", v.userId) ?? null,
+  return { exported_at: now(), identity: db.get("SELECT github_id, login, name, linked_at FROM github_identities WHERE user_id = ?", v.userId) ?? null, google: db.get("SELECT name, linked_at FROM google_identities WHERE user_id = ?", v.userId) ?? null, profile: db.get("SELECT * FROM portfolios WHERE user_id = ?", v.userId) ?? null,
     organizations: v.accounts.filter((a) => a.kind === "org").map((a) => ({ name: a.name, role: a.role })), consents: db.all("SELECT purpose, granted, detail, at FROM consents WHERE user_id = ?", v.userId),
     repositories: db.all("SELECT r.full_name, g.allow_ai, g.allow_osv, g.granted_at FROM repository_grants g JOIN repositories r ON r.id = g.repository_id WHERE g.account_id = ?", acc),
     assessments: db.all("SELECT u.*, r.full_name FROM assessment_runs u JOIN assessments a ON a.id = u.assessment_id JOIN repositories r ON r.id = a.repository_id WHERE a.account_id = ?", acc).map((r) => ({ id: r.id, repository: r.full_name, depth: r.depth, commit: r.commit_sha, state: r.state, created_at: r.created_at, report: r.report ? json(open(ctx.cfg.dataKey, r.report, r.id), null) : null })),
@@ -167,7 +200,7 @@ export async function deleteAccount(ctx: Ctx, v: Viewer) {
     ctx.db.run("DELETE FROM assessments WHERE account_id = ?", acc);
     for (const t of ["repository_grants", "github_installations", "schedules"]) ctx.db.run(`DELETE FROM ${t} WHERE account_id = ?`, acc);
     ctx.db.run("DELETE FROM repositories WHERE is_private = 1 AND id NOT IN (SELECT repository_id FROM repository_grants) AND id NOT IN (SELECT repository_id FROM assessments)");
-    forgetProfile(ctx, v.login);
+    if (v.login) forgetProfile(ctx, v.login);
     ctx.db.run("DELETE FROM users WHERE id = ?", v.userId);     // pedidos e extrato ficam sem vínculo com a pessoa, por obrigação contábil
     audit(ctx.db, "system", "account.deleted", `user:${v.userId}`);
   });
