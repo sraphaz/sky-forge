@@ -14,7 +14,7 @@ Notas de 0 a 3 são leitura nossa: 0 não tem, 1 básico, 2 bom, 3 referência. 
 | 4 | Carta para guardar e compartilhar | 3 | 3 | 0 | 3 | Site |
 | 5 | Leitura do código, e não só da atividade | 0 | 1 | 3 | 3 | Site |
 | 6 | Movimento com função | 3 | 2 | 1 | 3 | Site |
-| 7 | Comparar dois perfis | 3 | 2 | 1 | 2 | Site |
+| 7 | Dois perfis: disputa no GitScout, soma no Skyforge | 3 | 2 | 1 | 3 | Site |
 | 8 | Evolução ao longo do tempo | 3 | 1 | 2 | 2 | Plataforma |
 | 9 | Selo vivo no README | 3 | 3 | 0 | 2 | Plataforma |
 | 10 | Rankings públicos | 3 | 3 | 2 | 2 | Plataforma |
@@ -31,7 +31,7 @@ Notas de 0 a 3 são leitura nossa: 0 não tem, 1 básico, 2 bom, 3 referência. 
 | 2 | Espera que ensina | Carregamento curto | As estrelas tomam posição a cada projeto lido, com arquivos e etapas visíveis |
 | 3 | Raridade | Bronze, prata, ouro, ícone | Seis acabamentos ligados à trajetória, para experimentar na página |
 | 4 | Toque e profundidade | Brilho e inclinação | Inclinação, brilho e verso com a base de cada nota |
-| 5 | Comparação | Duelo com placar e vencedor | Barras espelhadas, sem vencedor |
+| 5 | Dois perfis | Duelo com placar e vencedor | Dois céus que se encontram e mostram o que cada pessoa traz |
 | 6 | Imagem para compartilhar | Vários estilos | Um estilo, em alta resolução, gerado no navegador |
 | 7 | Cartas sazonais | Sim | Não |
 
@@ -42,7 +42,7 @@ Todo movimento respeita a preferência por menos movimento do sistema.
 - **Nota geral da pessoa.** Avaliamos projetos. A carta não traz um número único.
 - **Humilhação como atrativo** ("roast", categorias como "NPC" e "TRASH").
 - **Pontos por estrelas, seguidores ou volume de commits.**
-- **Duelo com vencedor e disputa mensal por quantidade de commits.** Premiam volume.
+- **Duelo com vencedor e disputa mensal por quantidade de commits.** Premiam volume. No lugar do duelo, mostramos o que uma pessoa pode levar à outra, com o arquivo de exemplo, o que as duas já fazem bem e o que falta às duas.
 
 ## Próximas etapas, em ordem
 

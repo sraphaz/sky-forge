@@ -1,4 +1,5 @@
 @import "../../../../packages/ui/src/sky-card.css";
+@import "../../../../packages/ui/src/union.css";
 /* Leitura de perfis: carta celeste, busca e resultados. Usa os tokens de landing.css. */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .fine { font-size: .86rem; line-height: 1.5; color: var(--text3); }
@@ -6,7 +7,7 @@
 .search:focus-within { border-color: var(--acc2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc2) 25%, transparent); }
 .search-pre { padding-left: .8rem; color: var(--text3); }
 .search input { flex: 1; min-width: 0; padding: .7rem .4rem; border: 0; outline: 0; background: none; color: var(--text); font: 600 1.05rem/1.2 var(--body); }
-#vs-form input { padding-left: .8rem; }
+#with-form input { padding-left: .8rem; }
 .search input::placeholder { color: var(--text3); font-weight: 400; }
 
 @keyframes grow { from { transform: scaleX(0); } }
@@ -53,21 +54,24 @@
 .pips { display: inline-flex; gap: 4px; } .pips i { width: 14px; height: 6px; border-radius: 2px; background: color-mix(in srgb, var(--text) 18%, transparent); } .pips .f { background: var(--acc2); }
 .evid { margin: .4rem 0 0; padding-left: 1.1rem; font-size: .9rem; } .evid li { padding: .3rem 0; } .evid a, .evid code { overflow-wrap: anywhere; }
 .notes { padding-left: 1.2rem; line-height: 1.6; color: var(--text2); } .notes li { margin-bottom: .45rem; } .rubric { margin: 0; }
-.vs-box { padding: 1.6rem; background: var(--bg2); border-radius: 18px; } .vs-box .search { margin-top: 1rem; background: var(--bg0); }
-.av-versus h1 { text-align: center; } .v-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 350px)); justify-content: center; gap: 2rem 4rem; margin: 2rem 0 3rem; }
-.v-rows { width: 100%; max-width: 56rem; margin: 0 auto 2rem; border-collapse: collapse; table-layout: fixed; } .v-rows th { padding: .75rem .6rem; font-weight: 600; } .v-rows thead th { font: 600 1.05rem/1.2 var(--display); overflow-wrap: anywhere; } .v-rows tbody tr { border-top: 1px solid var(--line); } .v-rows td b { font: 600 1.15rem/1 var(--display); min-width: 2.2rem; }
-.v-rows td { padding: .75rem 0; } .v-rows td .track { display: inline-block; vertical-align: middle; width: calc(100% - 3rem); height: 8px; } .l { text-align: right; } .l .track { transform: scaleX(-1); } .l b { float: right; text-align: right; } .r b { float: left; text-align: left; } .r { text-align: right; } .l { text-align: left; }
-.av-versus .notes, .av-versus > .fine { max-width: 56rem; margin-inline: auto; }
+.with-box { padding: 1.6rem; background: var(--bg2); border-radius: 18px; } .with-box .search { margin-top: 1rem; background: var(--bg0); }
 .av-problem { max-width: 38rem; } .av-problem .mk-btn-secondary { margin-top: 1rem; }
 .av-doc { max-width: 52rem; } .av-doc section, .av-doc > h2 { margin-top: 2.5rem; }
 .toast { position: fixed; z-index: 60; left: 50%; bottom: 1.5rem; margin: 0; padding: .75rem 1.2rem; border-radius: 10px; background: var(--text); color: var(--bg0); font-weight: 600; opacity: 0; transform: translate(-50%, 1rem); transition: .25s; pointer-events: none; } .toast.in { opacity: 1; transform: translate(-50%, 0); }
 @media (max-width: 900px) {
   .av { padding-top: 2rem; } .av-idle, .av-scan, .av-result { grid-template-columns: minmax(0, 1fr); } .sky-card { margin-inline: auto; } .r-side { position: static; } .r-acts { justify-content: center; }
-  .av-scan .sky-card { max-width: 260px; } .v-cards { gap: .8rem; } .tiers { grid-template-columns: repeat(3, 1fr); }
+  .av-scan .sky-card { max-width: 260px; } .tiers { grid-template-columns: repeat(3, 1fr); }
 }
-@media (max-width: 480px) { .search-pre { display: none; } .search input { padding-left: .8rem; } .search .mk-btn { padding-inline: 1rem; } .v-rows th { font-size: .85rem; padding-inline: .3rem; } .v-rows td .track { width: calc(100% - 2.5rem); } }
+@media (max-width: 480px) { .search-pre { display: none; } .search input { padding-left: .8rem; } .search .mk-btn { padding-inline: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .av *, .sky-card *, .sky-card *::after { animation: none !important; transition: none !important; } }
 .read-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 2.5rem 4rem; } .read-strip .mk-body { margin: .8rem 0 1.3rem; font-size: 1rem; }
 @media (max-width: 900px) { .mk-hero .sky-card { max-width: 320px; } }
 .proof { margin-top: .5rem; font-size: .9rem; } .av .proof summary { justify-content: flex-start; color: var(--acc2); font-weight: 600; padding: .3rem 0; } .proof ul { list-style: none; margin: .4rem 0 0; padding: 0; } .proof li { display: grid; grid-template-columns: 1fr auto; gap: .1rem .8rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--line); } .proof small { grid-column: 1 / -1; overflow-wrap: anywhere; color: var(--text2); font-size: .85rem; }
 .mk-site .search input:focus-visible { outline: none; }
+.j-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 2rem 3.5rem; align-items: center; margin-bottom: 3.5rem; } .j-top figure { margin: 0; } .j-top .mk-btn { margin-top: 1.3rem; }
+.j-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 2.5rem 4rem; } .j-more { margin: 3.5rem 0 2.5rem; }
+.j-two h3 { margin: 0 0 .4rem; font: 600 1.2rem/1.25 var(--display); color: var(--acc2); } #j-offers ul { list-style: none; margin: 0; padding: 0; } #j-offers li { padding: 1rem 0; border-bottom: 1px solid var(--line); } #j-offers li p { margin: .25rem 0 .35rem; line-height: 1.5; color: var(--text2); } #j-offers a { overflow-wrap: anywhere; }
+.tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; } .tags li { padding: .4rem .75rem; border-radius: 8px; background: var(--bg2); }
+#j-open .next { list-style: none; padding: 0; margin-top: .8rem; } #j-open .next li { padding-left: 0; }
+@media (max-width: 900px) { .j-top { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .with-box .search { flex-direction: column; align-items: stretch; } }

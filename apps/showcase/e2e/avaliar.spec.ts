@@ -39,10 +39,11 @@ test("da capa à carta: busca, leitura, evidência e imagem", async ({ page, con
   const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Baixar imagem" }).click()]); expect(d.suggestedFilename()).toBe("skyforge-ana.png");
   expect(alerts).toBe(0); expect(foreign).toEqual([]); expect(await wide(page)).toBeLessThanOrEqual(0); await axe(page);
 });
-test("dois perfis lado a lado, sem vencedor", async ({ page, context }) => {
-  await github(context, "Ana"); await page.goto("/sky-forge/avaliar/?u=ana&vs=beto");
-  await expect(page.locator("#v-title")).toHaveText("Ana e Beto", { timeout: 20_000 });
-  await expect(page.locator("#v-rows tbody tr")).toHaveCount(7); expect(await wide(page)).toBeLessThanOrEqual(0); await axe(page);
+test("dois perfis: o que somam, com exemplos", async ({ page, context }) => {
+  await github(context, "Ana"); await page.goto("/sky-forge/avaliar/?u=ana&com=beto");
+  await expect(page.locator("#j-title")).toHaveText("O que Ana e Beto somam", { timeout: 20_000 });
+  await expect(page.locator("#j-offers section")).toHaveCount(2); await expect(page.locator("#j-sky svg").first()).toHaveAttribute("aria-label", /Engenharia: /); expect(await wide(page)).toBeLessThanOrEqual(0); await axe(page);
+  await page.goto("/sky-forge/avaliar/?u=ana&com=ANA"); await expect(page.locator("#p-text")).toContainText("são o mesmo");
 });
 for (const [u, m] of [["ninguem", "não encontrou"], ["limite", /em (9|10|11) min/], ["nome inválido!", "não parece"]] as const) test(`erro com saída: ${u}`, async ({ page, context }) => {
   await github(context); await page.goto(`/sky-forge/avaliar/?u=${encodeURIComponent(u)}`); await expect(page.locator("#p-text")).toContainText(m); await axe(page);

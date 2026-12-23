@@ -22,7 +22,7 @@ Nenhum arquivo existente de CLI, agentes, skills, schemas, profiles, plugins ou 
 
 - Metodologia SAF v1: 8 dimensões, 42 critérios, português e inglês.
 - Motor com CLI `sky-evaluate`, IA opcional com citação conferida e teto de custo.
-- Index: busca, portfólio, papéis, radar, comparação, exploração, 12 temas, níveis e 11 conquistas.
+- Index: busca, portfólio, papéis, radar, soma de dois perfis, exploração, 12 temas, níveis e 11 conquistas.
 - Assessment: estimativa, execução com progresso e cancelamento, relatório, exportação, histórico e contestação.
 - Contas, organizações, recorrência, créditos, assinatura, avulsa, privacidade, exportação e exclusão.
 - API, webhooks, auditoria, retenção e CI.

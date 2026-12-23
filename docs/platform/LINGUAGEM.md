@@ -49,6 +49,7 @@ Lido em 23/12/2026. Trechos citados são curtos e servem só de referência.
 | arquivos que sustentam | proveniência, evidence | A evidência de uma nota |
 | o que melhorar primeiro | recomendações priorizadas | Os três próximos passos |
 | análise completa | Assessment, deep run | A leitura paga de um repositório |
+| somar com outro perfil | comparar, vs, duelo | O que uma pessoa pode levar à outra |
 | etapa | stage, gate | Parte do planejamento |
 | sua aprovação | gate humano | A decisão da pessoa entre etapas |
 

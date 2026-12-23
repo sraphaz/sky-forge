@@ -1,0 +1,39 @@
+---
+import { AS_STRENGTH, COMPETENCES, together, type Holder } from "@sky-forge/engine";
+import Base from "../layouts/Base.astro";
+import "../../../../packages/ui/src/union.css";
+import { renderUnion } from "../../../../packages/ui/src/union.ts";
+import { AppError } from "../server/errors.ts";
+import { parseTarget } from "../server/github.ts";
+import { profile } from "../server/portfolio.ts";
+const { t, lang, ctx, viewer } = Astro.locals;
+const get = (k: string) => { const raw = Astro.url.searchParams.get(k) ?? ""; const x = parseTarget(raw); if (!x) return { raw, d: null }; try { return { raw, d: profile(ctx, x.login, viewer) }; } catch (e) { if (e instanceof AppError) return { raw, d: null }; throw e; } };
+const a = get("a"), b = get("b"), same = !!a.d && a.d.p.login === b.d?.p.login;
+const side = (d: NonNullable<typeof a.d>) => ({ competences: d.competences, projects: d.owned.flatMap((o) => (o.report ? [{ name: o.repository.split("/")[1]!, role: o.role, assessment: o.report }] : [])) });
+const r = a.d && b.d && !same ? together(side(a.d), side(b.d), COMPETENCES.map((c) => c.id)) : null;
+const names = [a.d, b.d].map((d) => String(d?.p.name ?? d?.p.login ?? "")) as [string, string];
+const who = (h: Holder) => (h == null ? t("ainda não aparece", "not shown yet") : h === "both" ? t("em comum", "shared") : names[h]);
+const crit = (id: string) => ctx.methodology.criteria.find((c) => c.id === id)!.name[lang], comp = (id: string) => COMPETENCES.find((c) => c.id === id)!.name[lang];
+const safe = (u?: string) => (u && /^https:\/\//.test(u) ? u : undefined);
+---
+<Base title={t("O que dois perfis somam", "What two profiles add up to")}>
+  <div class="page wrap">
+    <h1>{r ? t(`O que ${names[0]} e ${names[1]} somam`, `What ${names[0]} and ${names[1]} add up to`) : t("O que dois perfis somam", "What two profiles add up to")}</h1>
+    <p class="lead" style="margin-top:.8rem">{t("Veja o que cada pessoa pode levar à outra, com exemplos dos próprios projetos.", "See what each person can bring to the other, with examples from their own projects.")}</p>
+    <form method="get" class="cols two" style="gap:1rem;margin-top:1.6rem"><div><label for="a">{t("Um perfil", "One profile")}</label><input id="a" name="a" value={a.raw} required /></div><div><label for="b">{t("Outro perfil", "Another profile")}</label><input id="b" name="b" value={b.raw} required /></div><div><button class="btn">{t("Ver o que somam", "See what they add up to")}</button></div></form>
+    {[a, b].map((x) => x.raw && !x.d && <p class="flash error">{t(`“${x.raw}” ainda não está no Skyforge. Analise o perfil na página inicial primeiro.`, `“${x.raw}” is not on Skyforge yet. Analyze the profile on the home page first.`)}</p>)}
+    {same && <p class="flash error">{t("Os dois perfis são o mesmo. Escolha outra pessoa.", "Both profiles are the same. Choose someone else.")}</p>}
+    {r && <>
+      <figure class="section" style="max-width:48rem;margin-inline:auto" set:html={renderUnion(names, r.sky.map((s) => ({ label: comp(s.id).split(/ e | and /)[0]!, scores: s.scores, holder: s.holder, who: who(s.holder) })), r.sky.map((s) => `${comp(s.id)}: ${who(s.holder)}`).join(". "))} />
+      <section class="section"><h2>{t("Como podem se ajudar", "How each can help the other")}</h2><div class="cols two" style="margin-top:1.2rem">
+        {([0, 1] as const).map((k) => <div class="stack"><h3>{t(`${names[k]} pode levar a ${names[k ? 0 : 1]}`, `${names[k]} can bring to ${names[k ? 0 : 1]}`)}</h3>
+          {r.offers[k].length ? r.offers[k].slice(0, 4).map((o) => <div><strong>{crit(o.criterionId)}</strong><p>{o.need.text[lang]}</p><p class="hint">{t("Falta em", "Missing in")} {o.need.project}. {t("Exemplo pronto:", "Ready example:")} <a href={safe(o.source.evidence?.url)} rel="noopener noreferrer nofollow">{o.source.project}{o.source.evidence?.path && `, ${o.source.evidence.path}`}</a></p></div>)
+            : <p>{t(`Nos projetos lidos, ${names[k ? 0 : 1]} já demonstra o que ${names[k]} demonstra.`, `In the projects read, ${names[k ? 0 : 1]} already shows what ${names[k]} shows.`)}</p>}</div>)}
+      </div></section>
+      <section class="section cols two">
+        <div><h2>{t("O que já têm em comum", "What they already share")}</h2><p style="margin-top:.8rem">{r.shared.length ? `${r.shared.map((c) => AS_STRENGTH[c]?.[lang] ?? crit(c)).join(", ")}.` : t("Ainda não há um ponto forte nos dois perfis.", "No strong point in both profiles yet.")}</p></div>
+        <div class="stack"><h2>{t("O que ainda falta", "What is still missing")}</h2>{r.open.length ? r.open.slice(0, 4).map((o) => <div><strong>{crit(o.criterionId)}</strong><p>{o.text[lang]}</p></div>) : <p>{t("Em todos os pontos conferidos, pelo menos um dos perfis já tem boa base.", "On every point checked, at least one of them has a solid base.")}</p>}</div>
+      </section>
+      <p class="hint">{t("Esta leitura junta projetos públicos. Ela não mede afinidade nem o valor de cada pessoa.", "This reading combines public projects. It does not measure affinity or anyone's worth.")}</p></>}
+  </div>
+</Base>

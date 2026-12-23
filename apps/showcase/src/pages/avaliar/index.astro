@@ -51,18 +51,20 @@ const n = m.criteria.filter((c) => c.depth === "index").length;
         <section aria-labelledby="h-next"><h2 id="h-next">O que melhorar primeiro</h2><div id="r-next"></div></section>
         <section aria-labelledby="h-ach"><h2 id="h-ach">Conquistas</h2><ul id="r-ach" class="ach"></ul></section>
         <section aria-labelledby="h-proj"><h2 id="h-proj">Projeto por projeto</h2><div id="r-projects" class="projs"></div></section>
-        <section aria-labelledby="h-vs" class="vs-box"><h2 id="h-vs">Comparar com outro perfil</h2><p class="mk-body">Veja no que cada pessoa é mais forte. Não há vencedor.</p>
-          <form id="vs-form" class="search"><label class="sr" for="vs-input">Outro usuário do GitHub</label><input id="vs-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="outro usuário" required /><button class="mk-btn mk-btn-primary">Comparar</button></form></section>
+        <section aria-labelledby="h-with" class="with-box"><h2 id="h-with">Somar com outro perfil</h2><p class="mk-body">Descubra o que cada pessoa pode levar à outra, com exemplos dos próprios projetos.</p>
+          <form id="with-form" class="search"><label class="sr" for="with-input">Outro usuário do GitHub</label><input id="with-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="outro usuário" required /><button class="mk-btn mk-btn-primary">Ver o que somam</button></form></section>
         <section aria-labelledby="h-lim"><h2 id="h-lim">O que esta carta não mostra</h2><ul id="r-notes" class="notes"></ul><p class="mk-body">A leitura é automática e olha só o que está público. Ela não mede o valor de quem fez. <a href={withBase("/avaliar/metodo/")}>Ver como as notas funcionam</a>.</p></section>
       </div>
     </section>
 
-    <section id="versus" class="av-versus" hidden>
-      <h1 id="v-title" tabindex="-1"></h1>
-      <div class="v-cards"><div class="sky-card" id="v-a"></div><div class="sky-card" id="v-b"></div></div>
-      <table class="v-rows" id="v-rows"></table>
-      <ul id="v-read" class="notes"></ul>
-      <p class="fine">Nota maior não significa mais capacidade: muito trabalho bom fica em repositórios privados.</p>
+    <section id="pair" class="av-pair" hidden>
+      <div class="j-top">
+        <div><h1 id="j-title" tabindex="-1"></h1><p class="mk-hero-lead" id="j-lead"></p><p id="j-langs" class="mk-body"></p><button class="mk-btn mk-btn-secondary" id="j-link">Copiar link</button></div>
+        <figure id="j-sky"></figure>
+      </div>
+      <h2>Como podem se ajudar</h2><div id="j-offers" class="j-two"></div>
+      <div class="j-two j-more"><section><h2>O que já têm em comum</h2><div id="j-shared"></div></section><section><h2>O que ainda falta</h2><p class="fine">Bom para aprender em conjunto ou chamar mais alguém.</p><div id="j-open"></div></section></div>
+      <p class="fine">Esta leitura junta projetos públicos. Ela não mede afinidade nem o valor de cada pessoa.</p>
     </section>
 
     <section id="problem" class="av-problem" hidden>

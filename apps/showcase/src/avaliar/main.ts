@@ -2,6 +2,8 @@ import displayFont from "@fontsource-variable/familjen-grotesk/files/familjen-gr
 import textFont from "@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url";
 import type { CriterionResult } from "../../../../packages/engine/src/types.ts";
 import { esc, type CardData, type TierId } from "../../../../packages/ui/src/card.ts";
+import { AS_STRENGTH, together, type Holder } from "../../../../packages/engine/src/together.ts";
+import { renderUnion } from "../../../../packages/ui/src/union.ts";
 import { demoCard, STARS, TIERS } from "./demo";
 import { parseLogin } from "./github";
 import { calm, cardPng, portrait, SkyCard } from "../../../../packages/ui/src/sky-card.ts";
@@ -14,8 +16,8 @@ const CONF = { high: "alta", medium: "média", low: "baixa" } as const;
 const ROLE: Record<string, string> = { author: "Autoria", maintainer: "Mantém o projeto", collaborator: "Projeto de equipe", contributor: "Contribuição pontual", unverified: "Autoria não verificada", fork: "Fork" };
 const KIND: Record<string, string> = { library: "biblioteca", cli: "ferramenta de linha de comando", application: "aplicação", service: "serviço", content: "conteúdo", community_platform: "plataforma comunitária", experiment: "experimento" };
 const page = new URL(location.href).pathname;
-const link = (u: string, vs?: string) => `${page}?u=${encodeURIComponent(u)}${vs ? `&vs=${encodeURIComponent(vs)}` : ""}`;
-const show = (id: "idle" | "scan" | "result" | "versus" | "problem") => { for (const s of ["idle", "scan", "result", "versus", "problem"]) $(s).hidden = s !== id; };
+const link = (u: string, other?: string) => `${page}?u=${encodeURIComponent(u)}${other ? `&com=${encodeURIComponent(other)}` : ""}`;
+const show = (id: "idle" | "scan" | "result" | "pair" | "problem") => { for (const s of ["idle", "scan", "result", "pair", "problem"]) $(s).hidden = s !== id; };
 const say = (t: string) => { $("live").textContent = t; };
 const safeUrl = (u?: string) => (u && /^https:\/\/github\.com\//.test(u) ? u : null);
 
@@ -114,19 +116,26 @@ function result(p: Portfolio, avatar: string | null) {
   if (p.projects.some((x) => x.assessment.limitations.some((l) => /amostra/.test(l.pt)))) n.push("Projetos grandes foram lidos por amostra, com confiança reduzida.");
   if (p.note) n.push(`A leitura parou antes do fim. ${p.note}`);
   $("r-notes").innerHTML = n.map((x) => `<li>${esc(x)}</li>`).join("");
-  $<HTMLInputElement>("vs-input").value = "";
+  $<HTMLInputElement>("with-input").value = "";
   show("result"); el.classList.add("flare"); void card.update(data); say(`Leitura de ${p.info.name} concluída.`); $("r-name").focus({ preventScroll: true }); scrollTo({ top: 0 });
 }
-function versus(a: { p: Portfolio; avatar: string | null }, b: { p: Portfolio; avatar: string | null }) {
-  document.title = `${a.p.info.name} e ${b.p.info.name} · Skyforge`;
-  const cards = [a, b].map((x, i) => { const d = toCard(x.p.info.login, x.p.info.name, x.avatar, x.p.projects.length, x.p.totals), el = $(i ? "v-b" : "v-a"); el.innerHTML = '<div class="sky-flip"><div class="sky-face"></div><span class="sky-shine" aria-hidden="true"></span></div>'; return { c: new SkyCard(el, d), d }; });
-  $("v-title").textContent = `${a.p.info.name} e ${b.p.info.name}`;
-  const get = (p: Portfolio, id: string) => p.totals.competences.find((c) => c.id === id);
-  $("v-rows").innerHTML = `<thead><tr><th scope="col">${esc(a.p.info.name)}</th><th scope="col">Competência</th><th scope="col">${esc(b.p.info.name)}</th></tr></thead><tbody>${STARS.map((s, i) => { const x = get(a.p, s.id), y = get(b.p, s.id), cell = (c: typeof x, side: string) => `<td class="${side}"><span class="track" aria-hidden="true"><i style="--w:${c?.score ?? 0}%;--d:${i * 90}ms"></i></span><b>${c?.score ?? "·"}</b>${c ? "" : '<span class="sr">sem evidência</span>'}</td>`; return `<tr>${cell(x, "l")}<th scope="row">${s.full}</th>${cell(y, "r")}</tr>`; }).join("")}</tbody>`;
-  const best = (p: Portfolio, q: Portfolio) => STARS.filter((s) => (get(p, s.id)?.score ?? 0) - (get(q, s.id)?.score ?? 0) >= 8).map((s) => s.full.toLowerCase());
-  const line = (p: Portfolio, q: Portfolio) => { const l = best(p, q); return l.length ? `<li><strong>${esc(p.info.name)}</strong> tem notas mais altas em ${l.join(", ").replace(/, ([^,]*)$/, " e $1")}.</li>` : ""; };
-  $("v-read").innerHTML = line(a.p, b.p) + line(b.p, a.p) || "<li>As duas cartas são parecidas nas sete competências.</li>";
-  show("versus"); cards.forEach(({ c, d }) => void c.update(d)); $("v-title").focus({ preventScroll: true }); scrollTo({ top: 0 });
+const and = (l: string[]) => l.join(", ").replace(/, ([^,]*)$/, " e $1");
+function pair(x: Portfolio, y: Portfolio) {
+  const names = [x.info.name, y.info.name] as [string, string], [A, B] = names.map(esc) as [string, string], who = [A, B];
+  document.title = `${names[0]} e ${names[1]} · Skyforge`;
+  const side = (p: Portfolio) => ({ projects: p.projects, competences: p.totals.competences }), r = together(side(x), side(y), STARS.map((s) => s.id));
+  const label = (h: Holder) => (h == null ? "ainda não aparece" : h === "both" ? "em comum" : names[h]);
+  $("j-title").textContent = `O que ${names[0]} e ${names[1]} somam`;
+  const has = (h: Holder) => and(r.sky.filter((s) => s.holder === h).map((s) => STARS.find((k) => k.id === s.id)!.full.toLowerCase()));
+  $("j-lead").innerHTML = ([0, 1] as const).map((k) => (has(k) ? `<strong>${who[k]}</strong> traz mais em ${has(k)}. ` : "")).join("") + (has("both") ? `Há equilíbrio em ${has("both")}.` : "");
+  $("j-sky").innerHTML = renderUnion(names, r.sky.map((s) => ({ label: STARS.find((k) => k.id === s.id)!.label, scores: s.scores, holder: s.holder, who: label(s.holder) })), r.sky.map((s) => `${STARS.find((k) => k.id === s.id)!.full}: ${label(s.holder)}`).join(". "));
+  const crit = (id: string) => esc(meta.crits[id]!.name);
+  $("j-offers").innerHTML = ([0, 1] as const).map((k) => { const l = r.offers[k].slice(0, 4), to = who[k ? 0 : 1]; return `<section><h3>${who[k]} pode levar a ${to}</h3>${l.length ? `<ul>${l.map((o) => { const u = safeUrl(o.source.evidence?.url), at = `${esc(o.source.project)}${o.source.evidence?.path ? `, ${esc(o.source.evidence.path)}` : ""}`; return `<li><strong>${crit(o.criterionId)}</strong><p>${esc(o.need.text.pt)}</p><span class="fine">Falta em ${esc(o.need.project)}. Exemplo pronto: ${u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer nofollow">${at}</a>` : at}</span></li>`; }).join("")}</ul>` : `<p class="mk-body">Nos projetos lidos, ${to} já demonstra o que ${who[k]} demonstra. A troca pode estar no que não é público.</p>`}</section>`; }).join("");
+  $("j-shared").innerHTML = r.shared.length ? `<ul class="tags">${r.shared.map((c) => `<li>${AS_STRENGTH[c]?.pt ?? crit(c)}</li>`).join("")}</ul>` : '<p class="mk-body">Ainda não há um ponto forte nos dois perfis.</p>';
+  $("j-open").innerHTML = r.open.length ? `<ul class="next">${r.open.slice(0, 4).map((o) => `<li><strong>${crit(o.criterionId)}</strong><p>${esc(o.text.pt)}</p></li>`).join("")}</ul>` : '<p class="mk-body">Em todos os pontos conferidos, pelo menos um dos perfis já tem boa base.</p>';
+  const l = r.languages, parts = [l.shared.length ? `Em comum: ${esc(and(l.shared))}.` : "", ...([0, 1] as const).map((k) => (l.only[k].length ? `${who[k]} traz ${esc(and(l.only[k]))}.` : ""))].filter(Boolean);
+  $("j-langs").innerHTML = parts.join(" "); $("j-langs").hidden = !parts.length;
+  show("pair"); say(`Leitura de ${names[0]} e ${names[1]} concluída.`); $("j-title").focus({ preventScroll: true }); scrollTo({ top: 0 });
 }
 function problem(m: string) { $("p-text").textContent = m; show("problem"); $("p-title").focus(); }
 
@@ -139,20 +148,21 @@ async function read(login: string, position = ""): Promise<{ p: Portfolio; avata
   return scan(login, (d) => { void card.update(d, 1); return card; }, position);
 }
 async function start() {
-  const q = new URLSearchParams(location.search), raw = q.get("u"), other = q.get("vs");
+  const q = new URLSearchParams(location.search), raw = q.get("u"), other = q.get("com");
   if (!raw) { document.title = document.documentElement.dataset.title!; show("idle"); return; }
   const u = parseLogin(raw), v = other ? parseLogin(other) : null;
   for (const i of document.querySelectorAll<HTMLInputElement>("[data-login]")) i.value = u ?? raw;
   if (!u || (other && !v)) return problem("Isso não parece um nome de usuário do GitHub. Use só o nome, como em github.com/nome.");
+  if (v && v.toLowerCase() === u.toLowerCase()) return problem("Os dois perfis são o mesmo. Escolha outra pessoa para ver o que vocês somam.");
   try {
     const a = await read(u, v ? "1 de 2. " : "");
-    if (v) versus(a, await read(v, "2 de 2. ")); else result(a.p, a.avatar);
+    if (v) pair(a.p, (await read(v, "2 de 2. ")).p); else result(a.p, a.avatar);
   } catch (e) { problem(e instanceof Error ? e.message : "Algo falhou. Tente de novo."); }
 }
 const go = (u: string) => { history.pushState(null, "", u); void start(); };
 
 for (const f of document.querySelectorAll<HTMLFormElement>("form[data-search]")) f.addEventListener("submit", (e) => { e.preventDefault(); const v = f.querySelector("input")!.value.trim(); if (v) go(link(parseLogin(v) ?? v)); });
-$("vs-form").addEventListener("submit", (e) => { e.preventDefault(); const v = $<HTMLInputElement>("vs-input").value.trim(); if (v && current) go(link(current.p.info.login, parseLogin(v) ?? v)); });
+$("with-form").addEventListener("submit", (e) => { e.preventDefault(); const v = $<HTMLInputElement>("with-input").value.trim(); if (v && current) go(link(current.p.info.login, parseLogin(v) ?? v)); });
 $("r-flip").addEventListener("click", () => { const el = $("r-card"), on = el.classList.toggle("flipped"); $("r-flip").setAttribute("aria-pressed", String(on)); $("r-flip").textContent = on ? "Ver a frente" : "Ver o verso"; el.querySelector<HTMLElement>(".sky-back")!.inert = !on; });
 const toast = (t: string) => { const x = $("toast"); x.textContent = t; x.classList.add("in"); setTimeout(() => x.classList.remove("in"), 2600); };
 $("r-png").addEventListener("click", async () => {
@@ -160,6 +170,7 @@ $("r-png").addEventListener("click", async () => {
   try { const b = await cardPng(current.card.data, { display: displayFont, text: textFont }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `skyforge-${current.p.info.login}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10_000); toast("Imagem baixada"); } catch { toast("Não foi possível gerar a imagem"); }
 });
 $("r-link").addEventListener("click", async () => { if (!current) return; const u = new URL(link(current.p.info.login), location.href).href; try { await navigator.clipboard.writeText(u); toast("Link copiado"); } catch { prompt("Copie o link:", u); } });
+$("j-link").addEventListener("click", async () => { try { await navigator.clipboard.writeText(location.href); toast("Link copiado"); } catch { prompt("Copie o link:", location.href); } });
 $("p-retry").addEventListener("click", () => void start());
 addEventListener("popstate", () => void start());
 

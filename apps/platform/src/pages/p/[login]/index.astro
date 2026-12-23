@@ -62,7 +62,7 @@ const purposes = [...Map.groupBy(own.filter((o) => o.report), (o) => o.report!.c
     </section>}
 
     <section class="section">
-      <div class="row" style="justify-content:space-between"><h2>{t("Projetos", "Projects")}</h2><a href={`/comparar?a=${p.login}`}>{t("Comparar com outro portfólio", "Compare with another portfolio")}</a></div>
+      <div class="row" style="justify-content:space-between"><h2>{t("Projetos", "Projects")}</h2><a href={`/juntos?a=${p.login}`}>{t("Somar com outro perfil", "Combine with another profile")}</a></div>
       {purposes.length > 0 && <p class="dim" style="margin-top:.6rem">{t("Por finalidade:", "By purpose:")} {purposes.map(([k, l]) => `${KIND[k][lang]} (${l.length})`).join(", ")}</p>}
       {d.pending > 0 && <p class="flash" role="status">{t(`${d.pending} análise(s) inicial(is) em andamento. Recarregue em alguns segundos.`, `${d.pending} initial analysis(es) running. Reload in a few seconds.`)} <a href={Astro.url.pathname}>{t("Recarregar", "Reload")}</a></p>}
       <ul class="items" style="margin-top:1.2rem">

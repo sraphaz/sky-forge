@@ -1,23 +1,4 @@
 ---
-import { COMPETENCES } from "@sky-forge/engine";
-import Base from "../layouts/Base.astro";
-import Orbit from "../components/Orbit.astro";
-import { AppError } from "../server/errors.ts";
-import { parseTarget } from "../server/github.ts";
-import { profile } from "../server/portfolio.ts";
-const { t, lang, ctx, viewer } = Astro.locals;
-const get = (k: string) => { const raw = Astro.url.searchParams.get(k) ?? ""; const x = parseTarget(raw); if (!x) return { raw, d: null }; try { return { raw, d: profile(ctx, x.login, viewer) }; } catch (e) { if (e instanceof AppError) return { raw, d: null }; throw e; } };
-const a = get("a"), b = get("b");
-const items = (d: NonNullable<typeof a.d>) => COMPETENCES.map((c) => ({ label: c.name[lang], value: d.competences.find((x) => x.id === c.id)?.score ?? null }));
-const both = a.d && b.d, n = (d: any) => d.p.name ?? d.p.login;
+// Endereço antigo.
+return Astro.redirect(`/juntos${Astro.url.search}`, 301);
 ---
-<Base title={t("Comparar portfólios", "Compare portfolios")}>
-  <div class="page wrap">
-    <h1>{t("Comparar portfólios", "Compare portfolios")}</h1>
-    <p class="lead" style="margin-top:.8rem">{t("Compara o que os projetos demonstram, não as pessoas. Portfólios com contextos diferentes não são melhores nem piores.", "Compares what projects demonstrate, not people. Portfolios with different contexts are neither better nor worse.")}</p>
-    <form method="get" class="cols two" style="gap:1rem;margin-top:1.6rem"><div><label for="a">{t("Primeiro perfil", "First profile")}</label><input id="a" name="a" value={a.raw} required /></div><div><label for="b">{t("Segundo perfil", "Second profile")}</label><input id="b" name="b" value={b.raw} required /></div><div><button class="btn">{t("Comparar", "Compare")}</button></div></form>
-    {[a, b].map((x) => x.raw && !x.d && <p class="flash error">{t(`“${x.raw}” ainda não está no Skyforge. Analise o perfil na página inicial primeiro.`, `“${x.raw}” is not on Skyforge yet. Analyze the profile on the home page first.`)}</p>)}
-    {both && <section class="section cols two" style="align-items:center"><figure><Orbit items={items(a.d!)} second={items(b.d!)} area title={`${n(a.d)} | ${n(b.d)}`} /><figcaption class="reading"><span>{t("Área cheia:", "Filled area:")} {n(a.d)}. {t("Linha tracejada:", "Dashed line:")} {n(b.d)}.</span></figcaption></figure>
-      <table><thead><tr><th>{t("Competência", "Skill")}</th><th class="n">{n(a.d)}</th><th class="n">{n(b.d)}</th></tr></thead><tbody>{items(a.d!).map((x, i) => <tr><td>{x.label}</td><td class="n">{x.value ?? "—"}</td><td class="n">{items(b.d!)[i]!.value ?? "—"}</td></tr>)}<tr><td>{t("Projetos próprios analisados", "Own projects analyzed")}</td>{[a.d!, b.d!].map((d) => <td class="n">{d.owned.filter((o) => o.report && ["author", "maintainer"].includes(o.role)).length}</td>)}</tr></tbody></table></section>}
-  </div>
-</Base>

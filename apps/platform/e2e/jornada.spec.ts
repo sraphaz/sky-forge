@@ -41,7 +41,7 @@ test("reivindica, participa de rankings e vê níveis e conquistas", async ({ br
       const badge = await page.request.get("/api/card/demo-ana.svg"); expect(badge.headers()["content-type"]).toContain("image/svg+xml"); expect(await badge.text()).toContain("Exemplo fictício"); expect((await page.request.get("/api/card/ninguem-aqui.svg")).status()).toBe(404); await check(page, "06-perfil-reivindicado");
       await page.goto("/p/demo-ana/evolucao"); await check(page, "07-niveis-conquistas");
       await page.goto("/rankings"); await check(page, "08-rankings"); await page.goto("/rankings/engineering"); await expect(page.getByRole("cell", { name: /demo-ana\/medidas-de-campo/ })).toBeVisible(); await check(page, "09-ranking-tema");
-      await page.goto("/explorar?proposito=1"); await check(page, "10-explorar"); await page.goto("/comparar?a=demo-ana&b=demo-bia"); await check(page, "11-comparar"); await page.goto("/metodologia"); await check(page, "12-metodologia");
+      await page.goto("/explorar?proposito=1"); await check(page, "10-explorar"); await page.goto("/comparar?a=demo-ana&b=demo-bia"); await expect(page).toHaveURL(/\/juntos\?/); await expect(page.getByRole("heading", { name: /pode levar a/ })).toHaveCount(2); await page.waitForTimeout(2000); await check(page, "11-juntos"); await page.goto("/metodologia"); await check(page, "12-metodologia");
     }
     await c.close();
   }
