@@ -24,7 +24,9 @@ async function api(path: string): Promise<Json> {
   if (r.status === 404) throw new UserError("missing", "O GitHub não encontrou esse perfil. Confira se escreveu o nome certo.");
   if (r.status === 409) return null;
   if (!r.ok) throw new UserError("net", `O GitHub respondeu com erro ${r.status}. Tente de novo em instantes.`);
-  return r.json();
+  if (r.status === 204) return null;
+  const body = await r.text();
+  return body ? JSON.parse(body) : null;
 }
 export async function loadProfile(login: string) {
   const u = await api(`/users/${login}`);

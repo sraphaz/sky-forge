@@ -9,6 +9,7 @@ import { enqueue, latestReport } from "./runs.ts";
 const AUTO_REPOS = 6, HOUR = 3_600_000;
 
 export function upsertRepo(ctx: Ctx, r: GhRepo): number {
+  const was = ctx.db.get<{ full_name: string }>("SELECT full_name FROM repositories WHERE github_id = ?", r.id);
   // Renomeado no GitHub: o id manda; o nome antigo é liberado.
   ctx.db.run("UPDATE repositories SET full_name = full_name || '~' || id WHERE full_name = ? AND github_id != ?", r.fullName, r.id);
   ctx.db.run(`INSERT INTO repositories (github_id, full_name, owner, description, url, is_private, is_fork, archived, language, stars, license, topics, homepage, default_branch, pushed_at, created_at, synced_at, is_demo)
@@ -16,16 +17,22 @@ export function upsertRepo(ctx: Ctx, r: GhRepo): number {
     is_fork=excluded.is_fork, archived=excluded.archived, language=excluded.language, stars=excluded.stars, license=excluded.license, topics=excluded.topics, homepage=excluded.homepage, default_branch=excluded.default_branch, pushed_at=excluded.pushed_at, synced_at=excluded.synced_at`,
     r.id, r.fullName, r.owner, r.description, r.url, +r.isPrivate, +r.isFork, +r.archived, r.language, r.stars, r.licenseSpdx, JSON.stringify(r.topics), r.homepage, r.defaultBranch, r.pushedAt, r.createdAt, now(), +(ctx.cfg.mode === "demo"));
   const id = ctx.db.get("SELECT id FROM repositories WHERE github_id = ?", r.id)!.id as number;
+  if (was?.full_name && was.full_name.toLowerCase() !== r.fullName.toLowerCase()) {
+    ctx.db.run("DELETE FROM contributions WHERE repository = ? AND login IN (SELECT login FROM contributions WHERE repository = ?)", was.full_name, r.fullName);
+    ctx.db.run("UPDATE contributions SET repository = ? WHERE repository = ?", r.fullName, was.full_name);
+  }
   // Ficou privado: tudo o que era público sobre ele sai do ar.
   if (r.isPrivate) withdraw(ctx, id);
   return id;
 }
 /** Deixou de ser público (ou sumiu) no GitHub: nada do que foi lido continua visível para terceiros. */
 export function withdraw(ctx: Ctx, id: number) {
+  const repo = ctx.db.get<{ full_name: string; owner: string }>("SELECT full_name, owner FROM repositories WHERE id = ?", id);
   ctx.db.run("UPDATE repositories SET is_private = 1, synced_at = ? WHERE id = ?", now(), id);
   ctx.db.run("DELETE FROM ranking_entries WHERE repository_id = ?", id);
   ctx.db.run("DELETE FROM assessments WHERE repository_id = ? AND account_id IS NULL", id);
   ctx.db.run("UPDATE assessment_runs SET published = 0 WHERE published = 1 AND assessment_id IN (SELECT id FROM assessments WHERE repository_id = ?)", id);
+  if (repo) ctx.db.run("DELETE FROM http_cache WHERE url = ? OR url LIKE ? OR url LIKE ?", `/repos/${repo.full_name}`, `/repos/${repo.full_name}/%`, `/users/${repo.owner}/repos%`);
 }
 /** Confere de tempos em tempos se o que está público aqui continua público no GitHub, mesmo sem ninguém buscar. */
 export async function revalidate(ctx: Ctx, limit = 20, maxAge = 24 * HOUR): Promise<number> {
@@ -46,7 +53,7 @@ export async function indexProfile(ctx: Ctx, login: string, v: Viewer | null): P
   const mine = !!v && cur?.user_id === v.userId;
   if (cur && Date.now() - Date.parse(cur.synced_at) < (mine ? HOUR / 6 : 6 * HOUR)) {
     // Falha passageira não deixa o projeto sem leitura até o cache vencer.
-    for (const f of ctx.db.all("SELECT a.repository_id, u.commit_sha FROM assessment_runs u JOIN assessments a ON a.id = u.assessment_id JOIN repositories r ON r.id = a.repository_id WHERE r.owner = ? AND r.is_private = 0 AND a.account_id IS NULL AND u.depth = 'index' AND u.state = 'failed' AND u.finished_at < ? AND u.rowid = (SELECT MAX(rowid) FROM assessment_runs WHERE assessment_id = a.id AND depth = 'index')", cur.login, new Date(Date.now() - HOUR / 6).toISOString())) enqueue(ctx, { repositoryId: f.repository_id, accountId: null, depth: "index", sha: f.commit_sha });
+    for (const f of ctx.db.all("SELECT a.repository_id, u.commit_sha FROM assessment_runs u JOIN assessments a ON a.id = u.assessment_id JOIN repositories r ON r.id = a.repository_id WHERE r.owner = ? AND r.is_private = 0 AND a.account_id IS NULL AND u.depth = 'index' AND u.state = 'failed' AND u.stage = 'failed_transient' AND u.finished_at < ? AND u.rowid = (SELECT MAX(rowid) FROM assessment_runs WHERE assessment_id = a.id AND depth = 'index')", cur.login, new Date(Date.now() - HOUR / 6).toISOString())) enqueue(ctx, { repositoryId: f.repository_id, accountId: null, depth: "index", sha: f.commit_sha });
     return cur.login;
   }
   const u = await ctx.gh.user(login);

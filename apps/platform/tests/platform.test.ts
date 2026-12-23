@@ -8,7 +8,7 @@ import { open, seal } from "../src/server/crypto.ts";
 import { Db } from "../src/server/db.ts";
 import { GitHubClient, RateLimited, parseTarget } from "../src/server/github.ts";
 import { AppError } from "../src/server/errors.ts";
-import { indexProfile, indexRepository, profile, ranking, revalidate } from "../src/server/portfolio.ts";
+import { indexProfile, indexRepository, profile, ranking, revalidate, withdraw } from "../src/server/portfolio.ts";
 import { cancelRun, dispute, getRun, history, latestReport, publishRun, quote, reportOf, resolveDispute, retention, runSchedules, schedule, startDeep, startIndex } from "../src/server/runs.ts";
 import { ROOT, orderOf, pay, setup } from "./helpers.ts";
 
@@ -351,6 +351,41 @@ test("busca: repositório de organização e nova tentativa depois de falha", as
   assert.equal(name, "demo-ana/horta-do-bairro"); assert.ok(s.ctx.db.get("SELECT 1 FROM assessment_runs WHERE state = 'succeeded'"));
   await indexProfile(s.ctx, "demo-bia", null); await s.worker.drain();
   const run = s.ctx.db.get("SELECT u.id FROM assessment_runs u JOIN assessments a ON a.id = u.assessment_id JOIN repositories r ON r.id = a.repository_id WHERE r.owner = 'demo-bia' LIMIT 1")!;
-  s.ctx.db.run("UPDATE assessment_runs SET state = 'failed', finished_at = '2020-01-01T00:00:00Z' WHERE id = ?", run.id);
+  s.ctx.db.run("UPDATE assessment_runs SET state = 'failed', stage = 'failed_transient', finished_at = '2020-01-01T00:00:00Z' WHERE id = ?", run.id);
   await indexProfile(s.ctx, "demo-bia", null); assert.ok(s.ctx.db.get("SELECT 1 FROM assessment_runs WHERE state = 'queued'"));
+});
+test("perfil em cache só reenfileira falhas transitórias da análise inicial", async () => {
+  const s = setup();
+  await indexProfile(s.ctx, "demo-ana", null);
+  await s.worker.drain();
+  const [transient, permanent] = s.ctx.db.all<{ id: string; repository_id: number }>("SELECT u.id, a.repository_id FROM assessment_runs u JOIN assessments a ON a.id = u.assessment_id JOIN repositories r ON r.id = a.repository_id WHERE r.owner = 'demo-ana' AND u.depth = 'index' ORDER BY a.repository_id LIMIT 2");
+  s.ctx.db.run("UPDATE assessment_runs SET state = 'failed', stage = 'failed_transient', finished_at = '2020-01-01T00:00:00Z' WHERE id = ?", transient!.id);
+  s.ctx.db.run("UPDATE assessment_runs SET state = 'failed', stage = 'failed_permanent', finished_at = '2020-01-01T00:00:00Z' WHERE id = ?", permanent!.id);
+  await indexProfile(s.ctx, "demo-ana", null);
+  const queued = s.ctx.db.all<{ repository_id: number }>("SELECT a.repository_id FROM assessment_runs u JOIN assessments a ON a.id = u.assessment_id WHERE u.state = 'queued'").map((r) => r.repository_id);
+  assert.deepEqual(queued, [transient!.repository_id]);
+});
+test("revalidação preserva o projeto quando o repositório muda de nome", async () => {
+  const s = await claimed(["demo-ana"]);
+  const id = s.repoId("demo-ana/horta-do-bairro"), repo = s.gh.repo.bind(s.gh);
+  s.gh.repo = async (full) => {
+    const r = await repo(full);
+    return full === "demo-ana/horta-do-bairro" ? { ...r, fullName: "demo-ana/horta-renomeada", url: "https://github.com/demo-ana/horta-renomeada" } : r;
+  };
+  s.ctx.db.run("UPDATE repositories SET synced_at = '2020-01-01T00:00:00Z' WHERE id = ?", id);
+  assert.equal(await revalidate(s.ctx), 0);
+  const owned = profile(s.ctx, "demo-ana", null).owned;
+  assert.equal(owned.find((o) => o.repository === "demo-ana/horta-renomeada")?.report?.runId != null, true);
+  assert.ok(!owned.some((o) => o.repository === "demo-ana/horta-do-bairro"));
+});
+test("retirada do ar limpa o cache público do GitHub para não republicar o repositório", async () => {
+  const s = await claimed(["demo-ana"]);
+  const id = s.repoId("demo-ana/horta-do-bairro");
+  s.ctx.db.run("INSERT INTO http_cache VALUES (?,?,?,?)", "/repos/demo-ana/horta-do-bairro", '"1"', "{}", "2020-01-01T00:00:00Z");
+  s.ctx.db.run("INSERT INTO http_cache VALUES (?,?,?,?)", "/repos/demo-ana/horta-do-bairro/commits/main", '"2"', "{}", "2020-01-01T00:00:00Z");
+  s.ctx.db.run("INSERT INTO http_cache VALUES (?,?,?,?)", "/users/demo-ana/repos?per_page=100&type=owner&sort=pushed&page=1", '"3"', "[]", "2020-01-01T00:00:00Z");
+  s.ctx.db.run("INSERT INTO http_cache VALUES (?,?,?,?)", "/repos/demo-bia/calendario-lunar", '"4"', "{}", "2020-01-01T00:00:00Z");
+  withdraw(s.ctx, id);
+  assert.equal(s.ctx.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM http_cache WHERE url LIKE '/repos/demo-ana/horta-do-bairro%' OR url LIKE '/users/demo-ana/repos%'")!.n, 0);
+  assert.equal(s.ctx.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM http_cache WHERE url = '/repos/demo-bia/calendario-lunar'")!.n, 1);
 });

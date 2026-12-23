@@ -56,6 +56,7 @@ function scan(login: string, onAvatar: (d: CardData) => SkyCard, position = ""):
           title.textContent = `${position}Lendo ${info.name}`;
           list.innerHTML = info.projects.map((n) => `<li data-p="${esc(n)}"><span class="orb" aria-hidden="true"></span><span class="pn">${esc(n)}</span><span class="ps">na fila</span></li>`).join("");
           avatar = await portrait(info.avatarUrl);
+          if (mine !== turn) { w.terminate(); no(new Stale()); return; }
           card = onAvatar(toCard(info.login, info.name, avatar, 0, EMPTY));
           break;
         }
@@ -69,7 +70,7 @@ function scan(login: string, onAvatar: (d: CardData) => SkyCard, position = ""):
         }
         case "skipped": { const r = row(m.project); r.className = "skip"; r.querySelector(".ps")!.textContent = "não foi lido"; break; }
         case "partial": p.note = m.message; break;
-        case "done": w.terminate(); await moving; if (!p.note) keep(p); ok({ p, avatar }); break;
+        case "done": w.terminate(); await moving; if (mine !== turn) { no(new Stale()); return; } if (!p.note) keep(p); ok({ p, avatar }); break;
         case "error": w.terminate(); no(new Error(m.message)); break;
       }
     }

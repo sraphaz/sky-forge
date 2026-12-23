@@ -202,9 +202,9 @@ function giveBack(ctx: Ctx, run: Row) {
   if (run.credits > 0) ctx.billing.entry(run.account_id, "release", run.credits, run.id);
   if (run.entitlement_id) ctx.db.run("UPDATE entitlements SET state = 'available' WHERE id = ? AND state = 'used'", run.entitlement_id);
 }
-function finish(ctx: Ctx, run: Row, state: "failed" | "cancelled", error: string | null) {
+function finish(ctx: Ctx, run: Row, state: "failed" | "cancelled", error: string | null, stage = state === "failed" ? "failed_transient" : state) {
   ctx.db.tx(() => {
-    if (!ctx.db.run("UPDATE assessment_runs SET state = ?, error = ?, finished_at = ?, lease_until = NULL, checkpoint = NULL WHERE id = ? AND state IN ('queued','running')", state, error, now(), run.id).changes) return;
+    if (!ctx.db.run("UPDATE assessment_runs SET state = ?, stage = ?, error = ?, finished_at = ?, lease_until = NULL, checkpoint = NULL WHERE id = ? AND state IN ('queued','running')", state, stage, error, now(), run.id).changes) return;
     giveBack(ctx, run);
     audit(ctx.db, "worker", `run.${state}`, `run:${run.id}`, state === "failed" ? "error" : "ok", error ?? undefined);
   });
@@ -250,7 +250,7 @@ export async function execute(ctx: Ctx, runId: string): Promise<void> {
     if (ctl.signal.aborted || (e as Error).message === "cancelled") return finish(ctx, run, "cancelled", null);
     if (e instanceof RateLimited) { db.run("UPDATE assessment_runs SET state = 'queued', stage = 'waiting', not_before = ?, attempts = attempts - 1, lease_until = NULL WHERE id = ? AND state = 'running'", later(Math.min(e.waitMs, 3_600_000) + 5000), runId); return; }
     const permanent = e instanceof AppError && e.status < 500;
-    if (permanent || run.attempts >= MAX_ATTEMPTS) return finish(ctx, run, "failed", e instanceof AppError ? e.message : "A análise falhou por um erro interno.");
+    if (permanent || run.attempts >= MAX_ATTEMPTS) return finish(ctx, run, "failed", e instanceof AppError ? e.message : "A análise falhou por um erro interno.", permanent ? "failed_permanent" : "failed_transient");
     console.error(`[run ${runId}] tentativa ${run.attempts}:`, e);
     db.run("UPDATE assessment_runs SET state = 'queued', stage = 'retrying', not_before = ?, lease_until = NULL WHERE id = ? AND state = 'running'", later(2000 * 4 ** (run.attempts - 1)), runId);
   } finally { clearInterval(poll); }
