@@ -28,18 +28,18 @@ export function together(a: Side, b: Side, competenceIds: string[]): Together {
   }) as [Map<string, { score: number; project: string; evidence: Evidence | null }>, Map<string, { score: number; project: string; evidence: Evidence | null }>];
   const needs = own.map((ps) => {
     const m = new Map<string, { project: string; text: Text; priority: number }>();
-    for (const p of ps) for (const r of p.assessment.recommendations) if (r.priority > (m.get(r.criterionId)?.priority ?? -1)) m.set(r.criterionId, { project: p.name, text: r.text, priority: r.priority });
+    for (const p of ps) for (const r of p.assessment.recommendations) if (r.priority < (m.get(r.criterionId)?.priority ?? Infinity)) m.set(r.criterionId, { project: p.name, text: r.text, priority: r.priority });
     return m;
   });
   // Só é oferta quando quem recebe ainda não demonstrou aquilo em nenhum projeto próprio.
   const offers = ([0, 1] as const).map((from) => {
     const to = from ? 0 : 1;
     return [...needs[to]!].filter(([id]) => (best[from].get(id)?.score ?? 0) >= STRONG && (best[to].get(id)?.score ?? 0) < STRONG)
-      .sort((x, y) => y[1].priority - x[1].priority)
+      .sort((x, y) => x[1].priority - y[1].priority)
       .map(([criterionId, n]): Offer => ({ criterionId, from, source: { project: best[from].get(criterionId)!.project, evidence: best[from].get(criterionId)!.evidence }, need: { project: n.project, text: n.text } }));
   }) as [Offer[], Offer[]];
   const ids = [...best[0].keys()].filter((id) => best[1].has(id));
-  const open = ids.filter((id) => best[0].get(id)!.score < STRONG && best[1].get(id)!.score < STRONG).flatMap((criterionId) => { const x = needs[0]!.get(criterionId), y = needs[1]!.get(criterionId), n = x ?? y; return n ? [{ criterionId, text: n.text, priority: (x?.priority ?? 0) + (y?.priority ?? 0) }] : []; }).sort((x, y) => y.priority - x.priority);
+  const open = ids.filter((id) => best[0].get(id)!.score < STRONG && best[1].get(id)!.score < STRONG).flatMap((criterionId) => { const x = needs[0]!.get(criterionId), y = needs[1]!.get(criterionId), n = x ?? y; return n ? [{ criterionId, text: n.text, priority: (x?.priority ?? 0) + (y?.priority ?? 0) }] : []; }).sort((x, y) => x.priority - y.priority);
   const langs = own.map((ps) => { const all = new Map<string, number>(); for (const p of ps) for (const l of p.assessment.classification.languages) all.set(l.name, (all.get(l.name) ?? 0) + l.bytes); const sum = [...all.values()].reduce((s, n) => s + n, 0); return [...all].filter(([, n]) => n / sum >= 0.05).sort((x, y) => y[1] - x[1]).map(([n]) => n); }) as [string[], string[]];
   return {
     sky: competenceIds.map((id) => { const x = a.competences.find((c) => c.id === id)?.score ?? null, y = b.competences.find((c) => c.id === id)?.score ?? null; return { id, scores: [x, y], holder: x == null && y == null ? null : y == null ? 0 : x == null ? 1 : Math.abs(x - y) < NEAR ? "both" : x > y ? 0 : 1 }; }),
