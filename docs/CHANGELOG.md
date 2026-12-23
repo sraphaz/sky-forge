@@ -4,6 +4,7 @@
 
 ### Site novo, com o motor de leitura no navegador
 
+- **Fundo do site**: espirais e órbitas em perspectiva, com camadas que se movem ao rolar; parado para quem pede menos movimento
 - **Revisão de UX/UI do site**: Planejar uma ideia, Propósito e Projetos refeitos; `/hub/` e `/agentes/` levam a Projetos; caminho local sai do registro público (ver `docs/platform/REVISAO_UX.md`)
 - **Ver sua carta**: lê qualquer perfil público do GitHub, com temas dos projetos, pontos fortes e fracos, sete competências e os arquivos que sustentam cada nota (ADR-0014)
 - **Esquema Sky na carta**: cinco lentes com faixa provável e ligações com os desafios da humanidade (ADR-0015)
