@@ -48,22 +48,27 @@ export class Billing {
 
   async checkout(accountId: number, want: { kind: "one_off"; repositoryId: number; sizeClass: string } | { kind: "subscription"; plan: string }): Promise<string> {
     const c = this.commercial;
-    let amount: number, plan: string | null = null, repo: number | null = null, size: string | null = null;
-    if (want.kind === "subscription") {
-      const p = c.plans.find((x) => x.id === want.plan && x.price_cents > 0);
-      if (!p) throw invalid("Plano inexistente.", "Unknown plan.");
-      const isOrg = !!this.#db.get("SELECT 1 FROM accounts WHERE id = ? AND org_id IS NOT NULL", accountId);
-      if (isOrg !== p.features.includes("organization")) throw invalid(isOrg ? "Organizações usam o plano Teams." : "O plano Teams é contratado por uma organização. Crie a sua primeiro.", isOrg ? "Organizations use the Teams plan." : "Teams is purchased by an organization. Create yours first.");
-      if (this.plan(accountId).id === p.id) throw invalid("Esse plano já está ativo.", "That plan is already active.");
-      amount = p.price_cents; plan = p.id;
-    } else {
-      const s = c.size_classes.find((x) => x.id === want.sizeClass);
-      if (!s) throw invalid("Classe de tamanho inexistente.", "Unknown size class.");
-      if (this.#db.get("SELECT 1 FROM entitlements WHERE account_id = ? AND repository_id = ? AND state = 'available'", accountId, want.repositoryId)) throw invalid("Você já tem uma análise paga e não usada para esse repositório.", "You already have an unused paid analysis for that repository.");
-      amount = s.one_off_cents; repo = want.repositoryId; size = s.id;
-    }
-    const id = `ord_${token(12)}`;
-    this.#db.run("INSERT INTO orders (id, account_id, kind, plan, repository_id, size_class, amount_cents, currency, commercial_version, provider, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)", id, accountId, want.kind, plan, repo, size, amount, c.currency, c.version, this.provider.id, now());
+    const { id, amount } = this.#db.tx(() => {
+      let amount: number, plan: string | null = null, repo: number | null = null, size: string | null = null;
+      if (want.kind === "subscription") {
+        const p = c.plans.find((x) => x.id === want.plan && x.price_cents > 0);
+        if (!p) throw invalid("Plano inexistente.", "Unknown plan.");
+        const isOrg = !!this.#db.get("SELECT 1 FROM accounts WHERE id = ? AND org_id IS NOT NULL", accountId);
+        if (isOrg !== p.features.includes("organization")) throw invalid(isOrg ? "Organizações usam o plano Teams." : "O plano Teams é contratado por uma organização. Crie a sua primeiro.", isOrg ? "Organizations use the Teams plan." : "Teams is purchased by an organization. Create yours first.");
+        if (this.plan(accountId).id === p.id) throw invalid("Esse plano já está ativo.", "That plan is already active.");
+        if (this.#db.get("SELECT 1 FROM orders WHERE account_id = ? AND kind = 'subscription' AND state = 'pending'", accountId)) throw invalid("Já há uma assinatura aguardando pagamento nesta conta.", "There is already a subscription awaiting payment for this account.");
+        amount = p.price_cents; plan = p.id;
+      } else {
+        const s = c.size_classes.find((x) => x.id === want.sizeClass);
+        if (!s) throw invalid("Classe de tamanho inexistente.", "Unknown size class.");
+        if (this.#db.get("SELECT 1 FROM entitlements WHERE account_id = ? AND repository_id = ? AND state = 'available'", accountId, want.repositoryId)) throw invalid("Você já tem uma análise paga e não usada para esse repositório.", "You already have an unused paid analysis for that repository.");
+        if (this.#db.get("SELECT 1 FROM orders WHERE account_id = ? AND kind = 'one_off' AND repository_id = ? AND state = 'pending'", accountId, want.repositoryId)) throw invalid("Já há um pagamento aguardando confirmação para esse repositório.", "There is already a payment awaiting confirmation for this repository.");
+        amount = s.one_off_cents; repo = want.repositoryId; size = s.id;
+      }
+      const id = `ord_${token(12)}`;
+      this.#db.run("INSERT INTO orders (id, account_id, kind, plan, repository_id, size_class, amount_cents, currency, commercial_version, provider, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)", id, accountId, want.kind, plan, repo, size, amount, c.currency, c.version, this.provider.id, now());
+      return { id, amount };
+    });
     const { url, ref } = await this.provider.createCheckout({ id, amountCents: amount, currency: c.currency, recurring: want.kind === "subscription" });
     this.#db.run("UPDATE orders SET provider_ref = ? WHERE id = ?", ref, id);
     return url;
@@ -120,7 +125,7 @@ export class Billing {
     this.entry(o.account_id, "grant", plan.credits, `${o.id}:${start}`);
   }
   #end(o: Row) {
-    this.#db.run("UPDATE subscriptions SET state = 'canceled' WHERE account_id = ? AND order_id = ?", o.account_id, o.id);
+    if (!this.#db.run("UPDATE subscriptions SET state = 'canceled' WHERE account_id = ? AND order_id = ?", o.account_id, o.id).changes) return;
     const left = this.balance(o.account_id);
     if (left > 0) this.entry(o.account_id, "expire", -left, `${o.id}:end`);
   }

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Budget, ENGINE_VERSION, Project, Snapshot, assess, classify, estimate, readTarball, usd, type Assessment, type Depth, type Estimate } from "@sky-forge/engine";
+import { Budget, ENGINE_VERSION, Project, Snapshot, assess, attribute, classify, estimate, readTarball, usd, type Assessment, type Depth, type Estimate } from "@sky-forge/engine";
 import { open, seal, sha256 } from "./crypto.ts";
 import { actorOf, audit, json, type Ctx, type Viewer } from "./context.ts";
 import { DAY, later, now, type Row } from "./db.ts";
@@ -237,6 +237,10 @@ export async function execute(ctx: Ctx, runId: string): Promise<void> {
     db.tx(() => {
       const ok = db.run("UPDATE assessment_runs SET state = 'succeeded', stage = 'done', report = ?, report_hash = ?, index_score = ?, coverage = ?, finished_at = ?, lease_until = NULL, checkpoint = NULL WHERE id = ? AND state = 'running' AND cancel_requested = 0", repo.is_private ? seal(ctx.cfg.dataKey, body, runId) : body, sha256(body), a.aggregate.score, a.aggregate.coverage, now(), runId).changes;
       if (!ok) throw new Error("cancelled");
+      if (run.depth === "index" && !repo.is_private) {
+        const mine = attribute(repo.owner, { owner: repo.owner, isFork: !!repo.is_fork, contributors: snap.facts.history?.contributors });
+        db.run("UPDATE contributions SET role = ?, share = ? WHERE login = ? AND repository = ? AND kind = 'owned'", mine.role, mine.share, repo.owner, repo.full_name);
+      }
       for (const d of a.dimensions) db.run("INSERT INTO dimension_scores VALUES (?,?,?,?,?)", runId, d.dimension, d.score, d.coverage, d.confidence);
       for (const c of a.criteria) db.run("INSERT INTO criterion_results VALUES (?,?,?,?,?,?)", runId, c.criterionId, c.status, c.score, c.confidence, c.origin);
       if (run.credits > 0) ctx.billing.entry(run.account_id, "capture", 0, runId);     // a reserva vira consumo definitivo

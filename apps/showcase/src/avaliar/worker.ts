@@ -29,6 +29,7 @@ self.onmessage = async (ev: MessageEvent<{ login: string }>) => {
     post({ type: "profile", login: u.login, name: u.name, avatarUrl: u.avatarUrl, forks: u.forks, total: u.total, others: Math.max(0, u.own.length - chosen.length), projects: chosen.map((r) => r.facts.fullName.split("/")[1]!) });
     if (!chosen.length) throw new UserError("empty", "Esse perfil não tem repositórios públicos próprios para ler. Forks não contam como obra da pessoa.");
     const done: ProjectResult[] = [];
+    let partial = false;
     for (const r of chosen) {
       const name = r.facts.fullName.split("/")[1]!;
       post({ type: "reading", project: name, done: 0, total: 0 });
@@ -43,6 +44,7 @@ self.onmessage = async (ev: MessageEvent<{ login: string }>) => {
         if (e instanceof UserError && e.kind === "limit" && !done.length) throw e;
         post({ type: "skipped", project: name, reason: e instanceof UserError ? e.message : "Este projeto não pôde ser lido." });
         if (e instanceof UserError && e.kind === "limit") { post({ type: "partial", message: e.message }); break; }
+        if (!partial) { partial = true; post({ type: "partial", message: "Alguns projetos não puderam ser lidos agora. Tente de novo para completar a carta." }); }
         if (!(e instanceof UserError)) console.error(e);
       }
     }

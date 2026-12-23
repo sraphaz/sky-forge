@@ -26,20 +26,25 @@ const keep = (p: Portfolio) => { try { sessionStorage.setItem(key(p.info.login),
 const EMPTY: Totals = { competences: [], level: 1, tier: "explorer", xp: 0, floor: 0, next: null, achievements: [], evidence: 0 };
 const toCard = (login: string, name: string, avatar: string | null, projects: number, t: Totals): CardData => ({ login, name, avatar, tier: { id: t.tier as TierId, name: TIERS.find((x) => x.id === t.tier)!.name }, level: t.level, preview: true, projects, evidence: t.evidence, method: "SAF 1.0.0",
   stars: STARS.map((s) => { const c = t.competences.find((x) => x.id === s.id); return { id: s.id, label: s.label, score: c?.score ?? null, projects: c?.projects ?? 0 }; }) });
+let runId = 0, activeScan: Worker | null = null;
 
-function scan(login: string, onAvatar: (d: CardData) => SkyCard, position = ""): Promise<{ p: Portfolio; avatar: string | null }> {
+function scan(login: string, onAvatar: (d: CardData) => SkyCard, position = "", token = runId): Promise<{ p: Portfolio; avatar: string | null }> {
   const list = $("scan-list"), title = $("scan-title"), now = $("scan-now");
   list.innerHTML = ""; title.textContent = `${position}Procurando ${login}`; now.textContent = "";
   return new Promise((ok, no) => {
+    activeScan?.terminate();
     const w = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+    activeScan = w;
     const p: Portfolio = { info: null!, projects: [], totals: EMPTY, at: Date.now() };
     let card: SkyCard, avatar: string | null = null, moving: Promise<void> = Promise.resolve();
     const row = (n: string) => list.querySelector<HTMLElement>(`[data-p="${CSS.escape(n)}"]`)!;
-    w.onerror = () => { w.terminate(); no(new Error("Este navegador não conseguiu iniciar a leitura. Atualize a página ou tente outro navegador.")); };
+    const stale = () => token !== runId || !!(activeScan && activeScan !== w);
+    w.onerror = () => { if (activeScan === w) activeScan = null; w.terminate(); if (!stale()) no(new Error("Este navegador não conseguiu iniciar a leitura. Atualize a página ou tente outro navegador.")); };
     // Uma mensagem por vez: a carta só avança quando o retrato já chegou.
     let queue: Promise<unknown> = Promise.resolve();
     w.onmessage = (e: MessageEvent<FromWorker>) => { queue = queue.then(() => handle(e.data)); };
     async function handle(m: FromWorker) {
+      if (stale()) { w.terminate(); return; }
       switch (m.type) {
         case "profile": {
           const { type: _, ...info } = m; p.info = info;
@@ -59,8 +64,8 @@ function scan(login: string, onAvatar: (d: CardData) => SkyCard, position = ""):
         }
         case "skipped": { const r = row(m.project); r.className = "skip"; r.querySelector(".ps")!.textContent = "não foi lido"; break; }
         case "partial": p.note = m.message; break;
-        case "done": w.terminate(); await moving; if (!p.note) keep(p); ok({ p, avatar }); break;
-        case "error": w.terminate(); no(new Error(m.message)); break;
+        case "done": if (activeScan === w) activeScan = null; w.terminate(); await moving; if (!p.note) keep(p); if (!stale()) ok({ p, avatar }); break;
+        case "error": if (activeScan === w) activeScan = null; w.terminate(); if (!stale()) no(new Error(m.message)); break;
       }
     }
     w.postMessage({ login });
@@ -123,31 +128,41 @@ function versus(a: { p: Portfolio; avatar: string | null }, b: { p: Portfolio; a
   $("v-title").textContent = `${a.p.info.name} e ${b.p.info.name}`;
   const get = (p: Portfolio, id: string) => p.totals.competences.find((c) => c.id === id);
   $("v-rows").innerHTML = `<thead><tr><th scope="col">${esc(a.p.info.name)}</th><th scope="col">Competência</th><th scope="col">${esc(b.p.info.name)}</th></tr></thead><tbody>${STARS.map((s, i) => { const x = get(a.p, s.id), y = get(b.p, s.id), cell = (c: typeof x, side: string) => `<td class="${side}"><span class="track" aria-hidden="true"><i style="--w:${c?.score ?? 0}%;--d:${i * 90}ms"></i></span><b>${c?.score ?? "·"}</b>${c ? "" : '<span class="sr">sem evidência</span>'}</td>`; return `<tr>${cell(x, "l")}<th scope="row">${s.full}</th>${cell(y, "r")}</tr>`; }).join("")}</tbody>`;
-  const best = (p: Portfolio, q: Portfolio) => STARS.filter((s) => (get(p, s.id)?.score ?? 0) - (get(q, s.id)?.score ?? 0) >= 8).map((s) => s.full.toLowerCase());
+  const best = (p: Portfolio, q: Portfolio) => STARS.filter((s) => {
+    const x = get(p, s.id)?.score, y = get(q, s.id)?.score;
+    return x != null && y != null && x - y >= 8;
+  }).map((s) => s.full.toLowerCase());
   const line = (p: Portfolio, q: Portfolio) => { const l = best(p, q); return l.length ? `<li><strong>${esc(p.info.name)}</strong> tem notas mais altas em ${l.join(", ").replace(/, ([^,]*)$/, " e $1")}.</li>` : ""; };
   $("v-read").innerHTML = line(a.p, b.p) + line(b.p, a.p) || "<li>As duas cartas são parecidas nas sete competências.</li>";
   show("versus"); cards.forEach(({ c, d }) => void c.update(d)); $("v-title").focus({ preventScroll: true }); scrollTo({ top: 0 });
 }
 function problem(m: string) { $("p-text").textContent = m; show("problem"); $("p-title").focus(); }
 
-async function read(login: string, position = ""): Promise<{ p: Portfolio; avatar: string | null }> {
+async function read(login: string, position = "", token = runId): Promise<{ p: Portfolio; avatar: string | null }> {
   const had = recall(login);
   if (had) return { p: had, avatar: await portrait(had.info.avatarUrl) };
   show("scan");
   const el = $("scan-card"); el.innerHTML = '<div class="sky-flip"><div class="sky-face"></div></div>';
   let card = new SkyCard(el, toCard(login, login, null, 0, EMPTY));
-  return scan(login, (d) => { void card.update(d, 1); return card; }, position);
+  return scan(login, (d) => { void card.update(d, 1); return card; }, position, token);
 }
 async function start() {
+  const token = ++runId;
+  activeScan?.terminate(); activeScan = null;
   const q = new URLSearchParams(location.search), raw = q.get("u"), other = q.get("vs");
   if (!raw) { document.title = document.documentElement.dataset.title!; show("idle"); return; }
   const u = parseLogin(raw), v = other ? parseLogin(other) : null;
   for (const i of document.querySelectorAll<HTMLInputElement>("[data-login]")) i.value = u ?? raw;
   if (!u || (other && !v)) return problem("Isso não parece um nome de usuário do GitHub. Use só o nome, como em github.com/nome.");
   try {
-    const a = await read(u, v ? "1 de 2. " : "");
-    if (v) versus(a, await read(v, "2 de 2. ")); else result(a.p, a.avatar);
-  } catch (e) { problem(e instanceof Error ? e.message : "Algo falhou. Tente de novo."); }
+    const a = await read(u, v ? "1 de 2. " : "", token);
+    if (token !== runId) return;
+    if (v) {
+      const b = await read(v, "2 de 2. ", token);
+      if (token !== runId) return;
+      versus(a, b);
+    } else result(a.p, a.avatar);
+  } catch (e) { if (token === runId) problem(e instanceof Error ? e.message : "Algo falhou. Tente de novo."); }
 }
 const go = (u: string) => { history.pushState(null, "", u); void start(); };
 

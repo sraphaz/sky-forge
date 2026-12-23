@@ -27,7 +27,8 @@ export async function indexProfile(ctx: Ctx, login: string, v: Viewer | null): P
   if (isSuppressed(ctx, login)) throw new AppError(410, "opted_out", "Esta pessoa pediu para não aparecer no Skyforge.", "This person asked not to appear on Skyforge.");
   const cur = ctx.db.get("SELECT * FROM portfolios WHERE login = ?", login);
   const mine = !!v && cur?.user_id === v.userId;
-  if (cur && Date.now() - Date.parse(cur.synced_at) < (mine ? HOUR / 6 : 6 * HOUR)) return cur.login;
+  const failed = !!ctx.db.get("SELECT 1 FROM assessment_runs u JOIN assessments a ON a.id = u.assessment_id JOIN repositories r ON r.id = a.repository_id WHERE r.owner = ? COLLATE NOCASE AND a.account_id IS NULL AND u.depth = 'index' AND u.state = 'failed' AND u.rowid = (SELECT u2.rowid FROM assessment_runs u2 WHERE u2.assessment_id = u.assessment_id AND u2.depth = 'index' ORDER BY u2.created_at DESC, u2.rowid DESC LIMIT 1) LIMIT 1", login);
+  if (cur && Date.now() - Date.parse(cur.synced_at) < (mine ? HOUR / 6 : 6 * HOUR) && !failed) return cur.login;
   const u = await ctx.gh.user(login);
   const [repos, external] = await Promise.all([ctx.gh.repos(u.login), ctx.gh.external(u.login).catch(() => [])]);
   const own = repos.filter((r) => !r.isFork);
@@ -112,7 +113,7 @@ export function discover(ctx: Ctx, q: { kind?: string; term?: string; purpose?: 
   const rows = ctx.db.all("SELECT r.*, s.kind, s.stage, p.login FROM repositories r JOIN portfolios p ON p.login = r.owner JOIN repository_snapshots s ON s.repository_id = r.id WHERE r.is_private = 0 AND r.is_fork = 0 AND p.visibility = 'public' AND p.user_id IS NOT NULL AND s.collected_at = (SELECT MAX(collected_at) FROM repository_snapshots WHERE repository_id = r.id) ORDER BY r.pushed_at DESC LIMIT 300");
   const term = q.term?.trim().toLowerCase().slice(0, 80);
   return rows.filter((r) => (!q.kind || r.kind === q.kind) && (!term || `${r.full_name} ${r.description ?? ""} ${r.topics}`.toLowerCase().includes(term)))
-    .map((r) => ({ ...r, full_name: r.full_name as string, owner: r.owner as string, description: r.description as string | null, pushed_at: r.pushed_at as string | null, report: latestReport(ctx, r.id, null, "index") })).filter((r) => r.report && (!q.purpose || r.report.impact.some((i) => i.stage !== "declared")));
+    .map((r) => ({ ...r, full_name: r.full_name as string, owner: r.owner as string, description: r.description as string | null, pushed_at: r.pushed_at as string | null, report: latestReport(ctx, r.id, null, "index") })).filter((r) => r.report && (!q.purpose || r.report.impact.some((i) => i.stage === "potential")));
 }
 
 export function forgetProfile(ctx: Ctx, login: string) {

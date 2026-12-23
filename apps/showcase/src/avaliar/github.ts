@@ -40,7 +40,7 @@ export function pick(tree: { path: string; size: number }[]): Set<string> {
   const shallow = (a: { path: string }, b: { path: string }) => a.path.split("/").length - b.path.split("/").length;
   take(/^[^/]+$/, 24, (a, b) => Number(/lock|\.svg$/.test(a.path)) - Number(/lock|\.svg$/.test(b.path)));
   take(/^\.github\//, 10); take(/(^|\/)(package\.json|pyproject\.toml|requirements[^/]*\.txt|go\.mod|Cargo\.toml|pubspec\.yaml|[^/]+\.csproj)$/, 14, shallow);
-  take(/(^|\/)(adrs?|decisions?|decisoes)\/.+\.md$/i, 6); take(/(architect|arquitet|threat|vision|visao|purpose|limita|impact)[^/]*\.md$/i, 6, shallow); take(/^docs\/[^/]+\.md$/i, 6); take(/\.env\.example$|\.dc\.html$^/, 2);
+  take(/(^|\/)(adrs?|decisions?|decisoes)\/.+\.md$/i, 6); take(/(architect|arquitet|threat|vision|visao|purpose|limita|impact)[^/]*\.md$/i, 6, shallow); take(/^docs\/[^/]+\.md$/i, 6); take(/\.env\.example$|\.dc\.html$/, 2);
   const code = /\.(ts|tsx|js|jsx|mjs|vue|svelte|astro|py|rb|go|rs|java|kt|cs|php|dart|swift|ps1|sh|ex)$/i;
   const tests = ok.filter((f) => TEST_PATH.test(f.path) && code.test(f.path)); for (const f of tests.filter((_, i) => i % Math.max(1, Math.ceil(tests.length / 8)) === 0)) if (out.size < MAX_FILES) out.add(f.path);
   take(/\.(html|css)$/i, 3, (a, b) => b.size - a.size);
@@ -55,7 +55,13 @@ async function text(repo: string, sha: string, path: string): Promise<string | n
 }
 export async function loadRepo(r: BrowserRepo, onProgress: (done: number, total: number) => void) {
   const name = r.facts.fullName;
-  const [people, branch] = await Promise.all([api(`/repos/${name}/contributors?per_page=50`).catch((e) => { if (e.kind === "limit") throw e; return []; }), api(`/repos/${name}/branches/${encodeURIComponent(r.branch)}`)]);
+  const [people, branch] = await Promise.all([
+    api(`/repos/${name}/contributors?per_page=50`).catch((e) => {
+      if (e instanceof UserError && e.kind === "limit") throw e;
+      throw new UserError("net", "Não foi possível confirmar as contribuições deste projeto.");
+    }),
+    api(`/repos/${name}/branches/${encodeURIComponent(r.branch)}`),
+  ]);
   if (!branch) throw new UserError("empty", "Repositório vazio.");
   const sha = branch.commit.sha as string, t = await api(`/repos/${name}/git/trees/${sha}?recursive=1`);
   const tree = (t.tree as Json[]).filter((e) => e.type === "blob" && e.mode !== "120000").map((e) => ({ path: e.path as string, size: e.size as number }));

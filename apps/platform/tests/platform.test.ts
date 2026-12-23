@@ -156,6 +156,15 @@ test("webhook: assinatura, duplicidade, valor divergente e reenvio após erro", 
   assert.equal(pay(s.ctx, id), "ignored");
   assert.equal(s.ctx.billing.balance(acc), 60);
 });
+test("checkout: bloqueia cobranças pendentes duplicadas", async () => {
+  const s = await claimed();
+  const { acc } = s.people["demo-ana"]!;
+  await s.ctx.billing.checkout(acc, { kind: "subscription", plan: "builder" });
+  await assert.rejects(s.ctx.billing.checkout(acc, { kind: "subscription", plan: "builder" }), /aguardando pagamento/);
+  const repo = s.repoId("demo-ana/horta-do-bairro");
+  await s.ctx.billing.checkout(acc, { kind: "one_off", repositoryId: repo, sizeClass: "S" });
+  await assert.rejects(s.ctx.billing.checkout(acc, { kind: "one_off", repositoryId: repo, sizeClass: "S" }), /aguardando confirmação/);
+});
 test("assinatura: renovação expira a sobra, cancelamento encerra, reembolso anula o passe", async () => {
   const s = await claimed(); const id = await subscribe(s);
   const { acc } = s.people["demo-ana"]!, b = s.ctx.billing;
@@ -171,6 +180,21 @@ test("assinatura: renovação expira a sobra, cancelamento encerra, reembolso an
   const one = orderOf(await b.checkout(acc, { kind: "one_off", repositoryId: s.repoId("demo-ana/horta-do-bairro"), sizeClass: "S" }));
   pay(s.ctx, one); pay(s.ctx, one, "payment.refunded");
   assert.equal(b.passes(acc).length, 0);
+});
+test("assinatura antiga não apaga créditos de um ciclo novo", async () => {
+  const s = await claimed();
+  const { acc } = s.people["demo-ana"]!, b = s.ctx.billing;
+  const first = orderOf(await b.checkout(acc, { kind: "subscription", plan: "builder" }));
+  pay(s.ctx, first);
+  assert.equal(b.balance(acc), 60);
+  pay(s.ctx, first, "subscription.canceled");
+  assert.equal(b.balance(acc), 0);
+  const second = orderOf(await b.checkout(acc, { kind: "subscription", plan: "builder" }));
+  pay(s.ctx, second);
+  assert.equal(b.balance(acc), 60);
+  assert.equal(pay(s.ctx, first, "subscription.canceled"), "applied");
+  assert.equal(pay(s.ctx, first, "payment.refunded"), "applied");
+  assert.equal(b.balance(acc), 60);
 });
 
 test("privado: exige seleção explícita, fica isolado e cifrado", async () => {
@@ -261,6 +285,32 @@ test("contestação aceita tira o resultado do ranking sem reescrever o históri
   assert.equal(n(), 0);
   const { runId: _, ...same } = latestReport(s.ctx, repo, null, "index")!; const { runId: __, ...orig } = run;
   assert.deepEqual(same, orig);
+});
+test("reanálise inicial recompõe o papel do projeto quando a autoria já foi verificada", async () => {
+  const s = setup();
+  await indexProfile(s.ctx, "demo-ana", null);
+  await s.worker.drain();
+  const repo = s.repoId("demo-ana/horta-do-bairro");
+  s.ctx.db.run("UPDATE contributions SET role = 'unverified', share = NULL WHERE login = 'demo-ana' AND repository = 'demo-ana/horta-do-bairro'");
+  s.gh.advance("demo-ana/horta-do-bairro");
+  await startIndex(s.ctx, null, repo, null);
+  await s.worker.drain();
+  assert.equal(profile(s.ctx, "demo-ana", null).owned.find((o) => o.repository === "demo-ana/horta-do-bairro")!.role, "maintainer");
+});
+test("perfil recente reenvia análises iniciais que falharam", async () => {
+  const s = setup();
+  const real = s.gh.tarball.bind(s.gh);
+  s.gh.tarball = async (full, ...rest) => full === "demo-ana/horta-do-bairro" ? Promise.reject(new Error("rede")) : real(full, ...rest);
+  await indexProfile(s.ctx, "demo-ana", null);
+  await s.worker.drain();
+  const repo = s.repoId("demo-ana/horta-do-bairro");
+  s.ctx.db.run("UPDATE assessment_runs SET state = 'failed', lease_until = NULL, not_before = '2000-01-01' WHERE id = (SELECT u.id FROM assessment_runs u JOIN assessments a ON a.id = u.assessment_id WHERE a.repository_id = ? AND u.depth = 'index' ORDER BY u.created_at DESC, u.rowid DESC LIMIT 1)", repo);
+  const before = s.ctx.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM assessment_runs u JOIN assessments a ON a.id = u.assessment_id WHERE a.repository_id = ? AND u.depth = 'index'", repo)!.n;
+  assert.equal(latestReport(s.ctx, repo, null, "index"), null);
+  s.gh.tarball = real;
+  await indexProfile(s.ctx, "demo-ana", null);
+  const after = s.ctx.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM assessment_runs u JOIN assessments a ON a.id = u.assessment_id WHERE a.repository_id = ? AND u.depth = 'index'", repo)!.n;
+  assert.equal(after, before + 1);
 });
 test("privacidade: ocultar, exportar, excluir e não ser reindexado", async () => {
   const s = await claimed(); await subscribe(s);
