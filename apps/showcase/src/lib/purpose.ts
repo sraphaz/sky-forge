@@ -9,5 +9,10 @@ export const lenses = [
 ];
 
 /** Com zero ou uma evidência, a espec manda mostrar a faixa, nunca o número. */
-export const band = (n: number) => (n >= 80 ? "80 a 100" : `${Math.floor(n / 20) * 20} a ${Math.floor(n / 20) * 20 + 19}`);
-export const shown = (n: number, evidence?: number) => (evidence != null && evidence < 2 ? band(n) : String(n));
+export const bandBounds = (n: number) => {
+  const lo = n >= 80 ? 80 : Math.floor(n / 20) * 20;
+  const hi = n >= 80 ? 100 : lo + 19;
+  return { lo, hi, mid: (lo + hi) / 2 };
+};
+export const band = (n: number) => { const { lo, hi } = bandBounds(n); return `${lo} a ${hi}`; };
+export const shown = (n?: number, evidence?: number) => (n == null ? "sem nota" : evidence != null && evidence < 2 ? band(n) : String(n));

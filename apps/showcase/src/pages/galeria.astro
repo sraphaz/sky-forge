@@ -7,7 +7,7 @@ import { projectPages } from "../lib/project-pages";
 import { withBase } from "../lib/paths";
 
 const list = await Promise.all(loadIndex().projects.filter((p) => p.public !== false).map(async (p) => ({ ...p, full: await loadPreview(p.slug), page: projectPages[p.slug] })));
-const one = list.length === 1;
+const none = list.length === 0, one = list.length === 1;
 ---
 
 <LandingLayout title="Projetos" description="Planos feitos com o Skyforge e publicados com a autorização de quem os criou.">
@@ -15,7 +15,7 @@ const one = list.length === 1;
   <main id="main-content" class="pg">
     <header class="pg-head">
       <h1>{one ? "Veja um plano feito com o Skyforge" : "Planos feitos com o Skyforge"}</h1>
-      <p class="lead">Aqui ficam ideias de aplicativo que passaram pelas sete etapas. {one ? "Por enquanto há uma, publicada" : "Todas foram publicadas"} com a autorização de quem criou.</p>
+      <p class="lead">Aqui ficam ideias de aplicativo que passaram pelas sete etapas. {none ? "Ainda não há nenhuma publicada" : one ? "Por enquanto há uma, publicada" : "Todas foram publicadas"} com a autorização de quem criou.</p>
     </header>
 
     {list.length === 0 && <section class="pg-sec"><h2>Nenhum projeto publicado ainda</h2><p class="quiet">Depois de planejar, você escolhe se quer publicar um resumo aqui.</p></section>}

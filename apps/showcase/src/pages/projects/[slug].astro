@@ -35,8 +35,11 @@ const market = project.market, integrations = project.architecture?.integrations
 const quality = page?.quality ?? (project.requirements?.non_functional ?? []).map((r) => r.statement ?? r.id);
 const screens = page?.screens ?? (ux?.key_screens ?? []).map((s) => s.title);
 const artifacts = (project.artifacts ?? []).filter((a) => a.available !== false);
-const gaps = extractGaps(project), decided = project.gaps?.ai_suggested_rfs?.filter((r) => r.status === "accepted").length ?? 0;
+const gaps = extractGaps(project), suggested = project.gaps?.ai_suggested_rfs?.length ?? 0, decided = project.gaps?.ai_suggested_rfs?.filter((r) => r.status === "accepted").length ?? 0;
 const level = landingLevels.find((l) => l.name.toLowerCase() === project.elevation_level);
+const processSummary = suggested > 0
+  ? `Passou pelas sete etapas do Skyforge. A comparação com o mercado sugeriu ${suggested} ${suggested === 1 ? "função" : "funções"}, e ${decided} ${decided === 1 ? "foi aceita" : "foram aceitas"}.`
+  : "Passou pelas sete etapas do Skyforge.";
 const when = project.published_at ? new Date(project.published_at).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "America/Sao_Paulo" }) : null;
 const word: Record<string, [string, string]> = { new: ["Novidade", "new"], better: ["À frente", "better"], parity: ["Igual", ""], behind: ["Atrás", "behind"] };
 // O pacote é privado: o botão só existe onde o arquivo existe, no computador de quem criou.
@@ -82,7 +85,7 @@ const xs = [34, 66, 44, 70, 30, 56];
           <h2>Que bem ele pode fazer</h2>
           {project.sky_score != null && <p class="score"><b>{project.sky_score}</b><span class="quiet">de 100{level && `, nível ${level.name}`}</span></p>}
           <p class="quiet">{project.score_kind === "verified" ? "Nota verificada com resultados medidos." : "A nota mede a intenção do projeto. Ainda não há resultado medido com pessoas."}</p>
-          <ul class="rows">{lenses.map((l) => <li class="pair"><span>{l.question}</span><strong>{shown(project.indices![l.id] ?? 0, project.indices_meta?.[l.id]?.evidence_count)}</strong></li>)}</ul>
+          <ul class="rows">{lenses.map((l) => <li class="pair"><span>{l.question}</span><strong>{shown(project.indices?.[l.id], project.indices_meta?.[l.id]?.evidence_count)}</strong></li>)}</ul>
           <p style="margin-top: 1.2rem"><a href={withBase("/metodo/")}>Entender a nota de propósito</a></p>
         </div>
       </section>
@@ -113,7 +116,7 @@ const xs = [34, 66, 44, 70, 30, 56];
     <section class="pg-sec pg-two" id="como-foi-produzido">
       <div><h2>Como este plano foi feito</h2></div>
       <div>
-        <p class="quiet">Passou pelas sete etapas do Skyforge{decided > 0 && `. A comparação com o mercado sugeriu ${decided} funções, e quem criou o projeto aceitou as ${decided}`}.</p>
+        <p class="quiet">{processSummary}</p>
         <p><a href={withBase(`/projects/${slug}/lacunas/`)}>{gaps.total_count ? `Ver as ${gaps.total_count} decisões em aberto` : "Ver as decisões"}</a>{agents && <><br /><a href={withBase(`/projects/${slug}/agentes/`)}>Ver o registro do trabalho</a></>}</p>
       </div>
     </section>

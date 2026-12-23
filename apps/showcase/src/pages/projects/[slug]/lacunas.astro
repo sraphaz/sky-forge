@@ -32,6 +32,7 @@ const gaps = extractGaps(project);
 const allGaps = project.gaps?.top ?? gaps.top;
 const dimGaps = project.gaps?.dimension_gaps ?? project.dimension_gaps ?? {};
 const page = projectPages[slug!], name = page?.name ?? project.title ?? slug!, open = gaps.total_count;
+const hasMarketSuggestions = (project.gaps?.ai_suggested_rfs?.length ?? 0) > 0;
 
 const gapSuggestions = project.gaps?.gap_suggestions ?? [];
 function gapMeta(dimension: string, gap: string) {
@@ -40,7 +41,7 @@ function gapMeta(dimension: string, gap: string) {
 ---
 
 <BaseLayout title={`Decisões: ${name}`} description={open ? `${open} decisões em aberto no plano do ${name}.` : `As decisões tomadas no plano do ${name}.`} navActive="projetos">
-  <ProjectHead slug={slug!} name={name} title={open ? "O que falta decidir" : "Decisões tomadas"} lead={open ? "O Skyforge mostra o que ainda está vago e sugere opções. Nada entra no plano sem uma pessoa decidir." : "Todas as perguntas do plano foram respondidas. Estas funções nasceram da comparação com o mercado, e quem criou o projeto decidiu sobre cada uma."} tab="decisoes" process={agents != null} pending={open} />
+  <ProjectHead slug={slug!} name={name} title={open ? "O que falta decidir" : "Decisões tomadas"} lead={open ? "O Skyforge mostra o que ainda está vago e sugere opções. Nada entra no plano sem uma pessoa decidir." : hasMarketSuggestions ? "Todas as perguntas do plano foram respondidas. Estas funções nasceram da comparação com o mercado, e quem criou o projeto decidiu sobre cada uma." : "Todas as perguntas do plano foram respondidas. Este resumo não registra funções sugeridas pela comparação com o mercado."} tab="decisoes" process={agents != null} pending={open} />
 
   <main id="main-content" class="pg project-sections">
     <div
