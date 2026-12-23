@@ -113,7 +113,7 @@ const xs = [34, 66, 44, 70, 30, 56];
     <section class="pg-sec pg-two" id="como-foi-produzido">
       <div><h2>Como este plano foi feito</h2></div>
       <div>
-        <p class="quiet">{project.pipeline?.length && project.pipeline.every((s) => s.approved) ? "Passou por todas as etapas do Skyforge" : "O plano ainda está sendo feito no Skyforge"}{suggested.length > 0 && `. A comparação com o mercado sugeriu ${suggested.length} funções, e quem criou o projeto aceitou ${accepted === suggested.length ? "todas" : accepted === 0 ? "nenhuma até agora" : accepted}`}.</p>
+        <p class="quiet">{project.pipeline?.length && project.pipeline.every((s) => s.approved) ? "Passou por todas as etapas do Skyforge" : "O plano ainda está sendo feito no Skyforge"}{suggested.length > 0 && `. A comparação com o mercado sugeriu ${suggested.length} funções, e quem criou o projeto aceitou ${accepted === suggested.length ? "todas" : accepted === 0 ? "nenhuma" : accepted}`}.</p>
         <p><a href={withBase(`/projects/${slug}/lacunas/`)}>{gaps.total_count ? `Ver as ${gaps.total_count} decisões em aberto` : "Ver as decisões"}</a>{agents && <><br /><a href={withBase(`/projects/${slug}/agentes/`)}>Ver o registro do trabalho</a></>}</p>
       </div>
     </section>
