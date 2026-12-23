@@ -39,13 +39,52 @@ export class Billing {
     return s && s.state === "active" && s.period_end > now() ? (this.commercial.plans.find((p) => p.id === s.plan) ?? free) : free;
   }
   subscription(accountId: number): Row | undefined { return this.#db.get("SELECT * FROM subscriptions WHERE account_id = ?", accountId); }
-  balance(accountId: number): number { return this.#db.get<{ n: number }>("SELECT COALESCE(SUM(amount), 0) AS n FROM credit_ledger WHERE account_id = ?", accountId)!.n; }
-  ledger(accountId: number) { return this.#db.all("SELECT * FROM credit_ledger WHERE account_id = ? ORDER BY id DESC LIMIT 100", accountId); }
+  balance(accountId: number): number { return this.#normalizedLedger(accountId).reduce((sum, row) => sum + row.amount, 0); }
+  ledger(accountId: number) { return this.#normalizedLedger(accountId).slice(-100).reverse(); }
   /** (kind, ref) é único: repetir o mesmo lançamento não muda o saldo. */
   entry(accountId: number, kind: "grant" | "reserve" | "capture" | "release" | "expire", amount: number, ref: string): boolean {
     return this.#db.run("INSERT INTO credit_ledger (account_id, amount, kind, ref, created_at) VALUES (?,?,?,?,?) ON CONFLICT(kind, ref) DO NOTHING", accountId, amount, kind, ref, now()).changes === 1;
   }
   passes(accountId: number) { return this.#db.all("SELECT e.*, r.full_name FROM entitlements e LEFT JOIN repositories r ON r.id = e.repository_id WHERE e.account_id = ? AND e.state = 'available'", accountId); }
+  #normalizedLedger(accountId: number): Row[] {
+    const rows = this.#db.all<Row>("SELECT * FROM credit_ledger WHERE account_id = ? ORDER BY id", accountId);
+    if (!rows.length) return rows;
+    const orderIds = [...new Set(rows.filter((row) => ["grant", "expire"].includes(row.kind)).map((row) => this.#orderRef(row.ref)).filter(Boolean))] as string[];
+    const runIds = [...new Set(rows.filter((row) => ["reserve", "capture", "release"].includes(row.kind)).map((row) => String(row.ref)))];
+    const orders = new Map<string, Row>();
+    if (orderIds.length) for (const order of this.#db.all<Row>(`SELECT id, plan, commercial_version FROM orders WHERE id IN (${orderIds.map(() => "?").join(",")})`, ...orderIds)) orders.set(order.id, order);
+    const runs = new Map<string, Row>();
+    if (runIds.length) for (const run of this.#db.all<Row>(`SELECT id, size_class, credits FROM assessment_runs WHERE id IN (${runIds.map(() => "?").join(",")})`, ...runIds)) runs.set(run.id, run);
+    const planCredits = new Map(this.commercial.plans.map((plan) => [plan.id, plan.credits]));
+    const sizeCredits = new Map(this.commercial.size_classes.map((size) => [size.id, size.credits]));
+    const legacyCycleBalance = new Map<string, number>();
+    let activeLegacyOrder: string | null = null;
+    return rows.map((row) => {
+      let amount = row.amount as number;
+      const order = orders.get(this.#orderRef(row.ref) ?? "");
+      const legacyPlanCredits = order && this.#isLegacyCommercial(order.commercial_version) ? planCredits.get(order.plan) : undefined;
+      if (order && legacyPlanCredits !== undefined && row.kind === "grant") {
+        amount = legacyPlanCredits;
+        activeLegacyOrder = order.id as string;
+        legacyCycleBalance.set(activeLegacyOrder, (legacyCycleBalance.get(activeLegacyOrder) ?? 0) + amount);
+        return { ...row, amount };
+      }
+      if (order && legacyPlanCredits !== undefined && row.kind === "expire") {
+        const left = legacyCycleBalance.get(order.id as string) ?? 0;
+        amount = left > 0 ? -left : 0;
+        legacyCycleBalance.set(order.id as string, 0);
+        if (activeLegacyOrder === order.id) activeLegacyOrder = null;
+        return { ...row, amount };
+      }
+      const run = runs.get(String(row.ref));
+      const currentCredits = run?.size_class ? sizeCredits.get(run.size_class as string) : undefined;
+      if (run && currentCredits !== undefined && run.credits !== currentCredits) amount = row.kind === "capture" ? 0 : row.amount < 0 ? -currentCredits : currentCredits;
+      if (activeLegacyOrder && ["reserve", "capture", "release"].includes(row.kind)) legacyCycleBalance.set(activeLegacyOrder, (legacyCycleBalance.get(activeLegacyOrder) ?? 0) + amount);
+      return { ...row, amount };
+    });
+  }
+  #isLegacyCommercial(version: string | null | undefined) { return !!version && version !== this.commercial.version; }
+  #orderRef(ref: string) { return String(ref).split(":")[0] || null; }
 
   async checkout(accountId: number, want: { kind: "one_off"; repositoryId: number; sizeClass: string } | { kind: "subscription"; plan: string }): Promise<string> {
     const c = this.commercial;
@@ -77,10 +116,13 @@ export class Billing {
     return url;
   }
   /** Quem comprou uma avulsa há pouco abate o valor no primeiro mês. Vale uma vez, e só com a compra ainda paga. */
-  upgradeCredit(accountId: number): { orderId: string; cents: number; until: string } | null {
+  upgradeCredit(accountId: number, orderId?: string): { orderId: string; cents: number; until: string } | null {
     const u = this.commercial.upgrade;
     if (!u) return null;
-    const o = this.#db.get("SELECT id, amount_cents, paid_at FROM orders o WHERE account_id = ? AND kind = 'one_off' AND state = 'paid' AND paid_at > ? AND NOT EXISTS (SELECT 1 FROM orders d WHERE d.discount_order_id = o.id AND d.state IN ('paid','refunded')) ORDER BY amount_cents DESC, paid_at DESC LIMIT 1", accountId, new Date(Date.now() - u.days * DAY).toISOString());
+    const params: (number | string)[] = [accountId, new Date(Date.now() - u.days * DAY).toISOString()];
+    const extra = orderId ? " AND o.id = ?" : "";
+    if (orderId) params.push(orderId);
+    const o = this.#db.get(`SELECT id, amount_cents, paid_at FROM orders o WHERE account_id = ? AND kind = 'one_off' AND state = 'paid' AND paid_at > ?${extra} AND NOT EXISTS (SELECT 1 FROM orders d WHERE d.discount_order_id = o.id AND d.state IN ('paid','refunded')) ORDER BY amount_cents DESC, paid_at DESC LIMIT 1`, ...params);
     return o ? { orderId: o.id, cents: Math.min(o.amount_cents, u.max_discount_cents), until: new Date(Date.parse(o.paid_at) + u.days * DAY).toISOString() } : null;
   }
   order(id: string, accountIds: number[]): Row { const o = this.#db.get("SELECT o.*, r.full_name FROM orders o LEFT JOIN repositories r ON r.id = o.repository_id WHERE o.id = ?", id); if (!o || !accountIds.includes(o.account_id)) throw notFound(); return o; }
@@ -98,6 +140,10 @@ export class Billing {
         case "payment.succeeded": {
           if (o.state !== "pending" && o.state !== "failed") return "ignored";
           if (e.amountCents !== o.amount_cents || e.currency !== o.currency) throw new AppError(409, "amount_mismatch", "Valor pago diferente do pedido.", "Paid amount differs from the order.");
+          if (o.discount_order_id) {
+            const credit = this.upgradeCredit(o.account_id, o.discount_order_id);
+            if (!credit || credit.cents !== o.discount_cents) throw new AppError(409, "discount_expired", "Esse desconto não está mais disponível para este pagamento.", "This discount is no longer available for this payment.");
+          }
           // Dois pedidos abertos não podem abater a mesma compra.
           if (o.discount_order_id && this.#db.get("SELECT 1 FROM orders WHERE discount_order_id = ? AND id != ? AND state = 'paid'", o.discount_order_id, o.id)) throw new AppError(409, "discount_used", "Esse desconto já foi usado.", "That discount was already used.");
           this.#db.run("UPDATE orders SET state = 'paid', paid_at = ? WHERE id = ?", now(), o.id);

@@ -8,6 +8,8 @@ import { open, seal } from "../src/server/crypto.ts";
 import { Db } from "../src/server/db.ts";
 import { GitHubClient, RateLimited, parseTarget } from "../src/server/github.ts";
 import { GoogleClient } from "../src/server/google.ts";
+import { GET as githubCallback } from "../src/pages/auth/callback.ts";
+import { GET as githubAuth } from "../src/pages/auth/github.ts";
 import { plan } from "../src/pages/analises/[id]/exportar.[format].ts";
 import { AppError } from "../src/server/errors.ts";
 import { indexProfile, indexRepository, profile, ranking, revalidate, upsertRepo, withdraw } from "../src/server/portfolio.ts";
@@ -15,6 +17,21 @@ import { cancelRun, dispute, getRun, history, latestReport, publishRun, quote, r
 import { ROOT, orderOf, pay, setup } from "./helpers.ts";
 
 const code = (c: string) => (e: unknown) => (e as { code?: string }).code === c;
+function route(url: string, locals: Record<string, unknown>, jar = new Map<string, string>()) {
+  return {
+    jar,
+    c: {
+      locals,
+      url: new URL(url),
+      cookies: {
+        get: (name: string) => jar.has(name) ? { value: jar.get(name)! } : undefined,
+        set: (name: string, value: string) => { jar.set(name, value); },
+        delete: (name: string) => { jar.delete(name); },
+      },
+      redirect: (location: string, status = 302) => ({ location, status }),
+    },
+  };
+}
 async function claimed(names = ["demo-ana", "demo-bia", "demo-caio"]) {
   const s = setup();
   const people = Object.fromEntries(names.map((n) => [n, s.login(n)]));
@@ -379,6 +396,7 @@ test("avulsa vira desconto no Pro: uma vez, com teto, dentro do prazo e só se c
   s.ctx.db.run("UPDATE orders SET paid_at = ? WHERE id = ?", new Date().toISOString(), one);
   const first = await sub(); assert.deepEqual({ ...amount(first) }, { n: 3000, d: 4900 });
   pay(s.ctx, one, "payment.refunded"); assert.equal(b.upgradeCredit(acc), null, "compra devolvida não vale desconto");
+  assert.throws(() => pay(s.ctx, first), code("discount_expired"));
   s.ctx.db.run("UPDATE orders SET state = 'paid' WHERE id = ?", one); assert.equal(pay(s.ctx, first), "applied"); assert.equal(b.balance(acc), 5);
   pay(s.ctx, first, "subscription.canceled"); const again = await sub(); assert.deepEqual({ ...amount(again) }, { n: 7900, d: 0 }, "o desconto vale uma vez");
 });
@@ -404,6 +422,39 @@ test("Google e GitHub na mesma conta: conecta, volta pela mesma porta e nunca to
   signInWithGoogle(s.ctx, { sub: "g2", name: "Bia" }, other.viewer.userId);
   const lone = signInWithGoogle(s.ctx, { sub: "g3", name: null }); assert.ok(exportData(s.ctx, lone.viewer).google); await deleteAccount(s.ctx, lone.viewer);
   assert.equal(s.ctx.db.get("SELECT COUNT(*) AS n FROM google_identities")!.n, 2); assert.notEqual(signInWithGoogle(s.ctx, { sub: "g3", name: null }).viewer.userId, lone.viewer.userId);
+});
+test("instalar o GitHub pela conta Google já vincula a mesma pessoa", async () => {
+  const s = setup();
+  const google = signInWithGoogle(s.ctx, { sub: "g-install", name: "Ana G" });
+  const gh = new GitHubClient(s.ctx.db, { clientId: "cid", clientSecret: "secret", appId: "1", privateKey: "key", slug: "skyforge" });
+  const install = route("http://localhost/auth/github?instalar=1", { ctx: { ...s.ctx, gh }, viewer: google.viewer });
+  const start = githubAuth(install.c as never) as unknown as { location: string };
+  assert.match(start.location, /installations\/new/);
+  assert.equal(JSON.parse(install.jar.get("sky_oauth")!).link, google.viewer.userId);
+  const bounce = route("http://localhost/auth/callback?state=saved&installation_id=1", { ctx: { ...s.ctx, gh }, sessionToken: google.token, viewer: google.viewer }, new Map([["sky_oauth", JSON.stringify({ state: "saved", verifier: "proof", link: google.viewer.userId, back: "/conta" })]]));
+  const next = await githubCallback(bounce.c as never) as unknown as { location: string };
+  assert.match(next.location, /login\/oauth\/authorize/);
+  const saved = JSON.parse(bounce.jar.get("sky_oauth")!);
+  assert.equal(saved.link, google.viewer.userId);
+  assert.equal(saved.back, "/conta/repositorios");
+});
+test("saldo legado em créditos vira análises antes de gastar e no extrato", async () => {
+  const s = setup();
+  const ana = s.login("demo-ana");
+  await indexProfile(s.ctx, "demo-ana", null);
+  await s.worker.drain();
+  const repoId = s.repoId("demo-ana/horta-do-bairro");
+  s.ctx.db.run("INSERT INTO orders (id, account_id, kind, plan, amount_cents, currency, commercial_version, state, provider, created_at, paid_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)", "ord_legacy", ana.acc, "subscription", "builder", 7900, "BRL", "2026-12-1", "paid", "sandbox", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z");
+  s.ctx.db.run("INSERT INTO subscriptions (account_id, plan, state, period_start, period_end, order_id) VALUES (?,?,'active',?,?,?)", ana.acc, "builder", "2026-12-01T00:00:00.000Z", "2099-12-31T00:00:00.000Z", "ord_legacy");
+  s.ctx.db.run("INSERT INTO assessments (account_id, repository_id, created_at) VALUES (?,?,?) ON CONFLICT DO NOTHING", ana.acc, repoId, "2026-12-01T00:00:00.000Z");
+  const assessmentId = s.ctx.db.get<{ id: number }>("SELECT id FROM assessments WHERE account_id = ? AND repository_id = ?", ana.acc, repoId)!.id;
+  s.ctx.db.run("INSERT INTO assessment_runs (id, assessment_id, depth, commit_sha, methodology_version, methodology_hash, engine_version, model, not_before, size_class, credits, max_usd, created_at, state) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", "run_legacy", assessmentId, "deep", "legacy", s.ctx.methodology.version, s.ctx.methodology.hash, "legacy", "none", "2026-12-01T00:00:00.000Z", "M", 12, 0, "2026-12-01T00:00:00.000Z", "succeeded");
+  s.ctx.db.run("INSERT INTO credit_ledger (account_id, amount, kind, ref, created_at) VALUES (?,?,?,?,?)", ana.acc, 60, "grant", "ord_legacy:2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z");
+  s.ctx.db.run("INSERT INTO credit_ledger (account_id, amount, kind, ref, created_at) VALUES (?,?,?,?,?)", ana.acc, -12, "reserve", "run_legacy", "2026-12-02T00:00:00.000Z");
+  assert.equal(s.ctx.billing.balance(ana.acc), 4);
+  assert.deepEqual(s.ctx.billing.ledger(ana.acc).map((row) => row.amount), [-1, 5]);
+  s.ctx.billing.entry(ana.acc, "reserve", -1, "run_new");
+  assert.equal(s.ctx.billing.balance(ana.acc), 3);
 });
 test("plano para o Cursor: itens em ordem, com onde olhar, sem trechos do repositório", async () => {
   const s = await claimed(); await subscribe(s); const { v, acc } = s.people["demo-ana"]!;
