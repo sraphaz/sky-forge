@@ -379,8 +379,17 @@ test("avulsa vira desconto no Pro: uma vez, com teto, dentro do prazo e só se c
   s.ctx.db.run("UPDATE orders SET paid_at = ? WHERE id = ?", new Date().toISOString(), one);
   const first = await sub(); assert.deepEqual({ ...amount(first) }, { n: 3000, d: 4900 });
   pay(s.ctx, one, "payment.refunded"); assert.equal(b.upgradeCredit(acc), null, "compra devolvida não vale desconto");
+  assert.throws(() => pay(s.ctx, first), /devolvida/, "assinatura aberta antes da devolução não leva o desconto");
   s.ctx.db.run("UPDATE orders SET state = 'paid' WHERE id = ?", one); assert.equal(pay(s.ctx, first), "applied"); assert.equal(b.balance(acc), 5);
   pay(s.ctx, first, "subscription.canceled"); const again = await sub(); assert.deepEqual({ ...amount(again) }, { n: 7900, d: 0 }, "o desconto vale uma vez");
+});
+test("autorizar repositórios conecta o GitHub à conta atual, também para quem entrou com o Google", async () => {
+  const { GET } = await import("../src/pages/auth/github.ts"), db = setup().ctx.db;
+  const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs1", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
+  const gh = new GitHubClient(db, { appId: "1", privateKey, slug: "s", clientId: "c", clientSecret: "x" }); let saved = "";
+  const go = (q: string) => GET({ url: new URL(`http://x/auth/github?${q}`), locals: { ctx: { gh, cfg: { baseUrl: "http://x" } }, viewer: { userId: 7 } }, cookies: { set: (_: string, v: string) => { saved = v; } }, redirect: (u: string) => u } as never);
+  go("instalar=1"); assert.equal(JSON.parse(saved).link, 7);
+  go(""); assert.equal(JSON.parse(saved).link, undefined, "login comum não conecta contas");
 });
 test("Google: confere emissor, destino, prazo e nonce; pede só o nome", async () => {
   const claims = { iss: "https://accounts.google.com", aud: "cid", exp: Date.now() / 1000 + 600, nonce: "n", sub: "g1", name: "Ana" };

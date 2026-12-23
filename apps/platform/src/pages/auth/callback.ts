@@ -17,7 +17,7 @@ export const GET: APIRoute = async (c) => {
   // Voltando da instalação do App: installation_id na URL não é prova de nada. Um novo login confirma o que a pessoa pode ver.
   if (q.has("installation_id") && !q.has("code")) {
     const state = token(24), verifier = token(48);
-    c.cookies.set(OAUTH, JSON.stringify({ state, verifier, back: "/conta/repositorios" }), cookieOpts(c, 900));
+    c.cookies.set(OAUTH, JSON.stringify({ state, verifier, link: saved.link, back: "/conta/repositorios" }), cookieOpts(c, 900));
     return c.redirect(gh.authorizeUrl(state, createHash("sha256").update(verifier).digest("base64url"), `${ctx.cfg.baseUrl}/auth/callback`), 302);
   }
   const code = q.get("code"); if (!code) throw bad();

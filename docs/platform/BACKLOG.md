@@ -30,7 +30,7 @@ Fases 1 a 5 da missão em ambiente de demonstração. Ver [RELATORIO](RELATORIO.
 
 | ID | Item | Critério de aceite |
 |---|---|---|
-| V-01 | Adaptador do provedor escolhido (ADR-0013) | Compra, recusa, renovação, cancelamento, troca de plano (encerrar a cobrança antiga) e reembolso no modo de teste do provedor |
+| V-01 | Adaptador do provedor escolhido (ADR-0013) | Compra, recusa, renovação, cancelamento, troca de plano (encerrar a cobrança antiga) e reembolso no modo de teste do provedor. Pagamento recusado por desconto anulado ou já usado é estornado sozinho |
 | V-02 | Nota fiscal e e-mails de cobrança | Cada pagamento gera documento fiscal |
 | V-03 | Teste de preço com 10 pessoas | Decisão registrada em nova versão de `commercial/` |
 

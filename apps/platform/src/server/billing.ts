@@ -98,7 +98,8 @@ export class Billing {
         case "payment.succeeded": {
           if (o.state !== "pending" && o.state !== "failed") return "ignored";
           if (e.amountCents !== o.amount_cents || e.currency !== o.currency) throw new AppError(409, "amount_mismatch", "Valor pago diferente do pedido.", "Paid amount differs from the order.");
-          // Dois pedidos abertos não podem abater a mesma compra.
+          // O desconto só vale com a compra de origem ainda paga e não usada em outro pedido.
+          if (o.discount_order_id && this.#db.get("SELECT state FROM orders WHERE id = ?", o.discount_order_id)?.state !== "paid") throw new AppError(409, "discount_void", "A compra que dava o desconto foi devolvida. Comece a assinatura de novo.", "The purchase behind the discount was refunded. Start the subscription again.");
           if (o.discount_order_id && this.#db.get("SELECT 1 FROM orders WHERE discount_order_id = ? AND id != ? AND state = 'paid'", o.discount_order_id, o.id)) throw new AppError(409, "discount_used", "Esse desconto já foi usado.", "That discount was already used.");
           this.#db.run("UPDATE orders SET state = 'paid', paid_at = ? WHERE id = ?", now(), o.id);
           if (o.kind === "one_off") this.#db.run("INSERT INTO entitlements (account_id, repository_id, size_class, order_id) VALUES (?,?,?,?)", o.account_id, o.repository_id, o.size_class, o.id);
@@ -119,6 +120,7 @@ export class Billing {
         case "payment.refunded": {
           this.#db.run("UPDATE orders SET state = 'refunded' WHERE id = ?", o.id);
           this.#db.run("UPDATE entitlements SET state = 'void' WHERE order_id = ? AND state = 'available'", o.id);
+          this.#db.run("UPDATE orders SET state = 'failed', checkout_url = NULL WHERE discount_order_id = ? AND state = 'pending'", o.id);
           if (o.kind === "subscription") this.#end(o);
           return "applied";
         }
