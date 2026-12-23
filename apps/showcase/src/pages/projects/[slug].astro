@@ -1,444 +1,136 @@
 ---
+import { existsSync } from "node:fs";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import ProjectSectionNav from "../../components/ProjectSectionNav.astro";
-import RequirementEpic from "../../components/RequirementEpic.astro";
-import ArtifactExplorer from "../../components/ArtifactExplorer.astro";
-import MaturityBar from "../../components/MaturityBar.astro";
+import ProjectHead from "../../components/ProjectHead.astro";
 import ProjectCtaPanel from "../../components/ProjectCtaPanel.astro";
 import PackageDownload from "../../components/PackageDownload.astro";
 import GapsPanel from "../../components/GapsPanel.astro";
-import {
-  loadIndex,
-  loadPreview,
-  loadAgentsView,
-  formatPercent,
-  dimensionLabel,
-  indexLabel,
-  phaseClass,
-  pipelineLabel,
-  journeyPhaseLabel,
-  groupRequirementsByEpic,
-  verdictLabel,
-  verdictClass,
-  competitorTypeLabel,
-  confidenceLabel,
-} from "../../lib/registry";
+import Orbit from "../../components/Orbit.astro";
+import Star from "../../components/Star.astro";
+import { loadIndex, loadPreview, loadAgentsView, formatPercent, dimensionLabel, groupRequirementsByEpic } from "../../lib/registry";
+import { projectPages } from "../../lib/project-pages";
+import { landingLevels } from "../../lib/landing-content";
+import { lenses, shown } from "../../lib/purpose";
 import { extractGaps } from "../../lib/gaps";
 import { withBase } from "../../lib/paths";
 
 export async function getStaticPaths() {
   const { projects } = loadIndex();
-  return projects
-    .filter((p) => p.public !== false)
-    .map((p) => ({ params: { slug: p.slug } }));
+  return projects.filter((p) => p.public !== false).map((p) => ({ params: { slug: p.slug } }));
 }
 
 const { slug } = Astro.params;
 const project = await loadPreview(slug!);
 const agents = await loadAgentsView(slug!);
+if (!project) return Astro.redirect(withBase("/galeria/"));
 
-if (!project) {
-  return Astro.redirect(withBase("/hub/"));
-}
-
-const vision = project.vision;
+const page = projectPages[slug!], vision = project.vision;
+const name = page?.name ?? project.title ?? slug!;
 const functional = project.requirements?.functional ?? [];
-const epics = project.requirements?.epics ?? project.phases ?? [];
-const nfrs = project.requirements?.non_functional ?? [];
-const integrations = project.architecture?.integrations ?? [];
-const ux = project.architecture?.ux;
-const artifacts = project.artifacts ?? [];
-const epicGroups = groupRequirementsByEpic(functional, epics);
-const artifactCount = artifacts.filter((a) => a.available !== false).length;
-const journeyPhase = agents?.journey_phase;
-const market = project.market;
-const hasMarket = market != null && (market.mpi != null || (market.competitors?.length ?? 0) > 0);
-const gaps = extractGaps(project);
-const visionCondensed = vision?.value_proposition?.split("\n")[0] ?? project.excerpt;
+const groups = groupRequirementsByEpic(functional, project.requirements?.epics ?? project.phases ?? []);
+const staged = groups.filter((g) => /^E\d+$/.test(g.epicId)), loose = groups.filter((g) => !/^E\d+$/.test(g.epicId)).flatMap((g) => g.reqs);
+const feature = (r: (typeof functional)[number]): [string, string] => page?.features[r.id] ?? [r.title, r.description ?? ""];
+const users = page?.users ?? vision?.primary_users ?? [], limits = page?.limits ?? vision?.out_of_scope ?? [];
+const market = project.market, integrations = project.architecture?.integrations ?? [], ux = project.architecture?.ux;
+const quality = page?.quality ?? (project.requirements?.non_functional ?? []).map((r) => r.statement ?? r.id);
+const screens = page?.screens ?? (ux?.key_screens ?? []).map((s) => s.title);
+const artifacts = (project.artifacts ?? []).filter((a) => a.available !== false);
+const gaps = extractGaps(project), decided = project.gaps?.ai_suggested_rfs?.filter((r) => r.status === "accepted").length ?? 0;
+const level = landingLevels.find((l) => l.name.toLowerCase() === project.elevation_level);
+const when = project.published_at ? new Date(project.published_at).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "America/Sao_Paulo" }) : null;
+const word: Record<string, [string, string]> = { new: ["Novidade", "new"], better: ["À frente", "better"], parity: ["Igual", ""], behind: ["Atrás", "behind"] };
+// O pacote é privado: o botão só existe onde o arquivo existe, no computador de quem criou.
+const pkg = project.package_download?.available && existsSync(`public/${project.package_download.url_path}`);
+const owner = import.meta.env.DEV;
+const xs = [34, 66, 44, 70, 30, 56];
 ---
 
-<BaseLayout title={project.title} description={project.excerpt}>
-  <header class="site-header project-hero">
-    <div class="container">
-      <a class="back-link" href={withBase("/hub/")} style="color: var(--color-sky-glow);">← Hub de projetos</a>
-      <div class="meta-row">
-        {journeyPhase && (
-          <span class="badge project-phase-badge">{journeyPhaseLabel(journeyPhase)}</span>
-        )}
-        {project.tier && <span class="badge">{project.tier}</span>}
-        {project.tags?.slice(0, 4).map((tag) => <span class="chip chip-light">{tag}</span>)}
-      </div>
-      <h1>{project.title}</h1>
-      {vision?.value_proposition && <p class="hero-lead">{vision.value_proposition.split("\n")[0]}</p>}
-      {vision?.reference_tenant && (
-        <p class="hero-meta">Tenant de referência: <strong>{vision.reference_tenant}</strong></p>
-      )}
-      {project.readiness != null && (
-        <div style="margin-top: 1.25rem; max-width: 28rem;">
-          <MaturityBar value={project.readiness} label="Maturidade geral" variant="hero" id="hero-maturity" />
-        </div>
-      )}
-      <div class="project-hero-stats">
-        {project.sky_score != null && (
-          <div class="project-hero-stat">
-            <div class="project-hero-stat-value">{project.sky_score}</div>
-            <div class="project-hero-stat-label">SKY Score · {project.score_kind === "verified" ? "verificado" : "intenção"}</div>
-          </div>
-        )}
-        {project.elevation_level && (
-          <div class="project-hero-stat">
-            <div class="project-hero-stat-value" style="font-size: 1.35rem; text-transform: capitalize;">{project.elevation_level}</div>
-            <div class="project-hero-stat-label">Nível de elevação</div>
-          </div>
-        )}
-        {project.readiness != null && (
-          <div class="project-hero-stat">
-            <div class="project-hero-stat-value">{formatPercent(project.readiness)}</div>
-            <div class="project-hero-stat-label">Readiness</div>
-          </div>
-        )}
-      </div>
-    </div>
-  </header>
+<BaseLayout title={name} description={page?.line ?? project.excerpt} navActive="projetos">
+  <ProjectHead slug={slug!} name={name} lead={page?.line ?? project.excerpt ?? ""} tab="plano" process={agents != null} pending={gaps.total_count}>
+    <p class="quiet">{when && `Plano publicado em ${when}. `}Esta página mostra o plano, e não o andamento da construção.</p>
+  </ProjectHead>
 
-  <div class="container">
-    <ProjectSectionNav slug={slug!} hasProcess={agents != null} hasMarket={hasMarket} gapCount={gaps.total_count} />
-  </div>
-
-  <main id="main-content" class="container project-sections">
-    <PackageDownload slug={slug!} packageDownload={project.package_download} />
-
-    <section id="lacunas" class="project-section">
-      <GapsPanel slug={slug!} gaps={gaps} variant="hero" />
+  <main id="main-content" class="pg">
+    <section class="pg-sec pg-two" id="visao" style="border-top: 0">
+      <div><h2>O problema</h2><p class="quiet">{page?.problem ?? vision?.problem}</p></div>
+      <div><h2>A proposta</h2><p class="quiet">{page?.answer ?? vision?.value_proposition}</p></div>
+      {users.length > 0 && <div><h3>Para quem</h3><ul class="plain">{users.map((u) => <li>{u}</li>)}</ul></div>}
+      {limits.length > 0 && <div><h3>O que fica de fora</h3><ul class="plain">{limits.map((u) => <li>{u}</li>)}</ul></div>}
     </section>
-
-    {visionCondensed && (
-      <section id="visao-resumo" class="panel project-section project-section-collapsible">
-        <details class="collapsible-section" open={gaps.total_count === 0}>
-          <summary class="collapsible-summary">
-            <h2 class="section-title">Visão em uma linha</h2>
-          </summary>
-          <p class="vision-condensed">{visionCondensed}</p>
-          {vision?.reference_tenant && (
-            <p class="panel-hint">Tenant de referência: <strong>{vision.reference_tenant}</strong></p>
-          )}
-        </details>
-      </section>
-    )}
-
-    {(project.indices || project.dimensions) && (
-      <section id="alquimia" class="panel project-section">
-        <h2 class="section-title">Alquimia do projeto</h2>
-        <p class="panel-hint section-lead">Índices SKY, maturidade por dimensão e score composto — escopo completo nesta página.</p>
-        {project.indices && (
-          <>
-            {Object.entries(project.indices).map(([key, score]) => {
-              const meta = project.indices_meta?.[key];
-              return (
-                <div class="bar-row bar-row-indices">
-                  <span>
-                    <strong>{key}</strong>
-                    <span class="index-name">{indexLabel(key)}</span>
-                  </span>
-                  <div class="bar-track">
-                    <div class="bar-fill" style={`width: ${score}%`} />
-                  </div>
-                  <span>
-                    {score}
-                    {meta?.evidence_count != null && (
-                      <span class="evidence-count" title={`${meta.evidence_count} evidências vinculadas`}>
-                        · {meta.evidence_count} ev.
-                      </span>
-                    )}
-                  </span>
-                </div>
-              );
-            })}
-            <p class="panel-hint" style="margin: 0.65rem 0 0;">
-              Rubrica aberta em <a href={withBase("/metodo/")}>método SKY</a>
-              {project.spec_version && ` · espec v${project.spec_version}`}.
-            </p>
-          </>
-        )}
-        {project.dimensions && (
-          <div style={project.indices ? "margin-top: 1.25rem;" : ""}>
-            <h3>Dimensões</h3>
-            {Object.entries(project.dimensions).map(([key, score]) => (
-              <div class="bar-row">
-                <span>{dimensionLabel(key)}</span>
-                <div class="bar-track">
-                  <div class="bar-fill" style={`width: ${Math.round(score * 100)}%`} />
-                </div>
-                <span>{formatPercent(score)}</span>
-              </div>
-            ))}
-          </div>
-        )}
-        {project.pipeline && project.pipeline.length > 0 && (
-          <div style="margin-top: 1.25rem;">
-            <h3>Pipeline</h3>
-            <div class="pipeline-grid">
-              {project.pipeline.map((stage) => (
-                <span class={`pipeline-stage ${stage.approved ? "approved" : "pending"}`} title={stage.stage}>
-                  {pipelineLabel(stage.stage)}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-      </section>
-    )}
-    {hasMarket && (
-      <details class="collapsible-wrap">
-        <summary class="collapsible-toggle">Expandir posicionamento de mercado</summary>
-      <section id="mercado" class="panel project-section">
-        <h2 class="section-title">Posicionamento de mercado</h2>
-        <p class="panel-hint section-lead">
-          Benchmark do agente market-benchmark — consciência sobre a proposição,
-          não pressão de escopo. Rubrica MPI aberta no <a href={withBase("/metodo/")}>método SKY</a>.
-        </p>
-        {market?.mpi != null && (
-          <div class="meta-row" style="margin: 0.75rem 0 1rem;">
-            <span class="stat-chip">
-              MPI {market.mpi}{market.band != null && ` ±${market.band}`}
-            </span>
-            {market.confidence && <span class="chip">{confidenceLabel(market.confidence)}</span>}
-          </div>
-        )}
-        {market?.verdicts && market.verdicts.length > 0 && (
-          <div style="margin-bottom: 1.25rem;">
-            <h3>Veredito por eixo</h3>
-            <ul class="plain-list">
-              {market.verdicts.map((v) => (
-                <li style="margin-bottom: 0.35rem;">
-                  <span class={`chip verdict-chip ${verdictClass(v.verdict)}`}>{verdictLabel(v.verdict)}</span>
-                  {" "}{v.axis}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {market?.competitors && market.competitors.length > 0 && (
-          <div>
-            <h3>Iniciativas comparadas</h3>
-            <div class="meta-row" style="margin-top: 0.5rem;">
-              {market.competitors.map((c) => (
-                <a class="chip" href={c.url} target="_blank" rel="noopener noreferrer">
-                  {c.name}
-                  {competitorTypeLabel(c.type) && (
-                    <span class="panel-hint" style="margin-left: 0.3rem;">· {competitorTypeLabel(c.type)}</span>
-                  )}
-                </a>
-              ))}
-            </div>
-          </div>
-        )}
-      </section>
-      </details>
-    )}
-
-    <details class="collapsible-wrap">
-      <summary class="collapsible-toggle">Expandir visão completa</summary>
-    <section id="visao" class="panel project-section">
-      <h2 class="section-title">Visão do aplicativo</h2>
-      {vision?.problem && (
-        <div class="vision-block">
-          <h3>Problema</h3>
-          <p>{vision.problem}</p>
-        </div>
-      )}
-      {vision?.motivation && (
-        <div class="vision-block">
-          <h3>Motivação</h3>
-          <p>{vision.motivation}</p>
-        </div>
-      )}
-      {vision?.primary_users && vision.primary_users.length > 0 && (
-        <div class="vision-block">
-          <h3>Usuários principais</h3>
-          <ul class="plain-list">
-            {vision.primary_users.map((u) => <li>{u}</li>)}
-          </ul>
-        </div>
-      )}
-      {vision?.mvp_scope && (
-        <div class="vision-block">
-          <h3>Escopo MVP</h3>
-          <p>{vision.mvp_scope}</p>
-        </div>
-      )}
-      {vision?.out_of_scope && vision.out_of_scope.length > 0 && (
-        <div class="vision-block">
-          <h3>Fora do escopo</h3>
-          <ul class="plain-list">
-            {vision.out_of_scope.map((item) => <li>{item}</li>)}
-          </ul>
-        </div>
-      )}
-    </section>
-    </details>
 
     {functional.length > 0 && (
-      <details class="collapsible-wrap">
-        <summary class="collapsible-toggle">Expandir funcionalidades ({functional.length})</summary>
-      <section id="funcionalidades" class="panel project-section">
-        <div class="section-header-row">
-          <div>
-            <h2 class="section-title">Funcionalidades</h2>
-            <p class="panel-hint section-lead">
-              O que o aplicativo propõe entregar — agrupado por épico, com prioridade e escopo MVP.
-            </p>
-          </div>
-          <div class="section-stats">
-            <span class="stat-chip">{functional.filter((r) => r.mvp).length} MVP</span>
-            <span class="stat-chip stat-chip-muted">
-              {functional.filter((r) => !r.mvp).length} pós-MVP
-            </span>
-          </div>
-        </div>
-        {epicGroups.map((group) => (
-          <RequirementEpic
-            epicId={group.epicId}
-            title={group.title}
-            status={group.status}
-            requirements={group.reqs}
-          />
-        ))}
-      </section>
-      </details>
-    )}
-
-    {artifactCount > 0 && (
-      <section id="artefatos" class="panel project-section">
-        <div class="section-header-row">
-          <div>
-            <h2 class="section-title">Artefatos do pacote</h2>
-            <p class="panel-hint section-lead">
-              Resumos sanitizados dos arquivos gerados pelo Skyforge — sem expor conteúdo proprietário.
-            </p>
-          </div>
-          <a href={withBase(`/projects/${slug}/artefatos/`)} class="cta-link cta-link-inline">
-            Explorar todos ({artifactCount}) →
-          </a>
-        </div>
-        <ArtifactExplorer artifacts={artifacts} slug={slug!} listOnly />
-      </section>
-    )}
-
-    {nfrs.length > 0 && (
-      <section id="requisitos" class="panel project-section">
-        <h2 class="section-title">Requisitos não funcionais</h2>
-        <p class="panel-hint section-lead">
-          Qualidade, segurança e conformidade — critérios mensuráveis para produção.
-        </p>
-        <ul class="requirement-cards requirement-cards-compact">
-          {nfrs.map((r) => (
-            <li class="requirement-card requirement-card-nfr">
-              <div class="requirement-card-head">
-                <span class="req-id">{r.id}</span>
-                {r.category && <span class="artifact-stage-chip">{r.category}</span>}
-              </div>
-              <p class="requirement-card-desc">{r.statement}</p>
+      <section class="pg-sec" id="funcionalidades">
+        <h2>O que será construído</h2>
+        <p class="lead">{functional.filter((r) => r.mvp).length} funções entram na primeira versão, e {functional.filter((r) => !r.mvp).length} vêm depois. A ordem é esta.</p>
+        <ol class="trail wide">
+          {staged.map((g, i) => (
+            <li>
+              <div class="trail-sky" style={`--x: ${xs[i % 6]}%`}>{i < staged.length - 1 && <svg class="ln" aria-hidden="true"><line x1={`${xs[i % 6]}%`} y1="0" x2={`${xs[(i + 1) % 6]}%`} y2="100%" /></svg>}<Star /></div>
+              <div class="trail-text"><h3>{page?.phases[g.epicId] ?? g.title}</h3><p>{g.reqs.some((r) => r.mvp) ? "Primeira versão" : "Depois da primeira versão"}</p></div>
+              <div class="trail-ex"><ul class="trail-list">{g.reqs.map((r) => { const [n, d] = feature(r); return <li><strong>{n}</strong>{d && <span>{d}</span>}</li>; })}</ul></div>
             </li>
           ))}
-        </ul>
+        </ol>
+        {loose.length > 0 && <div><h3>Também previsto, sem fase definida</h3><ul class="trail-list">{loose.map((r) => { const [n, d] = feature(r); return <li><strong>{n}</strong>{d && <span>{d}</span>}</li>; })}</ul></div>}
       </section>
     )}
 
-    {(integrations.length > 0 || ux) && (
-      <section id="arquitetura" class="panel project-section">
-        <h2 class="section-title">Arquitetura & tecnologia</h2>
-        {integrations.length > 0 && (
-          <>
-            <h3>Integrações & stack</h3>
-            <ul class="integration-list">
-              {integrations.map((i) => (
-                <li class="integration-item">
-                  <strong>{i.id}</strong> — {i.type}
-                  {i.provider && <> · <code>{i.provider}</code></>}
-                  {i.required != null && (
-                    <span class="chip">{i.required ? "obrigatório" : "opcional"}</span>
-                  )}
-                  {i.reason && <p class="panel-hint" style="margin: 0.35rem 0 0;">{i.reason}</p>}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        {ux?.principles && ux.principles.length > 0 && (
-          <div style="margin-top: 1.25rem;">
-            <h3>Princípios UX</h3>
-            <div class="meta-row">
-              {ux.principles.map((p) => <span class="chip">{p.replace(/_/g, " ")}</span>)}
-            </div>
-          </div>
-        )}
-        {ux?.key_screens && ux.key_screens.length > 0 && (
-          <div style="margin-top: 1.25rem;">
-            <h3>Telas principais</h3>
-            <div class="screen-grid">
-              {ux.key_screens.map((s) => (
-                <span class="screen-chip">{s.title}</span>
-              ))}
-            </div>
-          </div>
-        )}
-      </section>
-    )}
-
-    <section id="producao" class="panel project-section">
-      <h2 class="section-title">Pronto para produção</h2>
-      <p class="panel-hint">
-        Resumo de prontidão — gates e roadmap antes de implementação.
-      </p>
-      {project.phases && project.phases.length > 0 && (
-        <div style="margin-top: 1rem;">
-          <h3>Roadmap de entrega</h3>
-          <ul class="phase-list">
-            {project.phases.map((phase) => (
-              <li class={`phase-item ${phaseClass(phase.status)}`}>
-                <span class="phase-dot" />
-                <div>
-                  <strong>{phase.id}</strong> — {phase.title}
-                  <span class="chip" style="margin-left: 0.5rem;">{phase.status.replace(/_/g, " ")}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
+    {project.indices && (
+      <section class="pg-sec pg-two" id="indices">
+        <Orbit scores={project.indices} evidence={project.indices_meta} caption={`Nota de propósito do ${name}`} />
+        <div>
+          <h2>Que bem ele pode fazer</h2>
+          {project.sky_score != null && <p class="score"><b>{project.sky_score}</b><span class="quiet">de 100{level && `, nível ${level.name}`}</span></p>}
+          <p class="quiet">{project.score_kind === "verified" ? "Nota verificada com resultados medidos." : "A nota mede a intenção do projeto. Ainda não há resultado medido com pessoas."}</p>
+          <ul class="rows">{lenses.map((l) => <li class="pair"><span>{l.question}</span><strong>{shown(project.indices![l.id] ?? 0, project.indices_meta?.[l.id]?.evidence_count)}</strong></li>)}</ul>
+          <p style="margin-top: 1.2rem"><a href={withBase("/metodo/")}>Entender a nota de propósito</a></p>
         </div>
-      )}
+      </section>
+    )}
+
+    {market?.verdicts && market.verdicts.length > 0 && (
+      <section class="pg-sec pg-two" id="mercado">
+        <div>
+          <h2>Diante do que já existe</h2>
+          <p class="quiet">{market.competitors?.length ?? 0} soluções comparadas. A diferenciação recebeu {market.mpi}{market.band != null && `, com margem de ${market.band} para mais ou para menos`}, e não entra na nota de propósito.</p>
+          <details class="fold folds"><summary><span>Ver as soluções comparadas</span></summary><div><ul class="plain">{market.competitors?.map((c) => <li><a href={c.url} rel="noopener noreferrer">{c.name}</a>{c.type === "open_source" && ", código aberto"}</li>)}</ul></div></details>
+        </div>
+        <ul class="rows">{market.verdicts.map((v) => { const [w, k] = word[v.verdict] ?? [v.verdict, ""]; return <li class="pair"><span>{page?.market[v.axis] ?? v.axis}</span><span class={`verdict ${k}`}>{w}</span></li>; })}</ul>
+      </section>
+    )}
+
+    <section class="pg-sec" id="arquitetura">
+      <h2>Como será construído</h2>
+      <p class="lead">O essencial para quem vai construir. Diagramas, decisões e requisitos completos estão nos <a href={withBase(`/projects/${slug}/artefatos/`)}>{artifacts.length} arquivos do plano</a>.</p>
+      <div class="folds">
+        {quality.length > 0 && <details class="fold"><summary><span>Regras de qualidade e segurança</span></summary><div><ul class="plain">{quality.map((q) => <li>{q}</li>)}</ul></div></details>}
+        {screens.length > 0 && <details class="fold"><summary><span>Telas principais</span></summary><div><ul class="plain">{screens.map((q) => <li>{q}</li>)}</ul></div></details>}
+        {integrations.length > 0 && <details class="fold"><summary><span>Conexões e tecnologia</span></summary><div><ul class="plain">{integrations.map((i) => <li><strong>{i.type === "other" ? i.provider : `${i.type}: ${i.provider}`}</strong>{i.required === false && ", opcional"}{i.reason && `. ${i.reason}`}</li>)}</ul></div></details>}
+        {project.dimensions && <details class="fold"><summary><span>O quanto o plano está completo</span><span class="small">{formatPercent(project.readiness)}</span></summary><div><p class="quiet">Mede o quanto cada parte do plano foi respondida. Não mede o software.</p><ul class="rows">{Object.entries(project.dimensions).map(([k, v]) => <li class="pair"><span>{dimensionLabel(k)}</span><strong>{formatPercent(v)}</strong></li>)}</ul></div></details>}
+      </div>
     </section>
 
-    <ProjectCtaPanel slug={slug!} />
+    <section class="pg-sec pg-two" id="como-foi-produzido">
+      <div><h2>Como este plano foi feito</h2></div>
+      <div>
+        <p class="quiet">Passou pelas sete etapas do Skyforge{decided > 0 && `. A comparação com o mercado sugeriu ${decided} funções, e quem criou o projeto aceitou as ${decided}`}.</p>
+        <p><a href={withBase(`/projects/${slug}/lacunas/`)}>{gaps.total_count ? `Ver as ${gaps.total_count} decisões em aberto` : "Ver as decisões"}</a>{agents && <><br /><a href={withBase(`/projects/${slug}/agentes/`)}>Ver o registro do trabalho</a></>}</p>
+      </div>
+    </section>
 
-    <section id="como-foi-produzido" class="panel project-section process-section">
-      <h2 class="section-title">Como foi produzido</h2>
-      <p class="panel-hint">
-        Meta-informação do <strong>Skyforge</strong> — agentes, gates e auditoria que geraram este pacote.
-        Não faz parte da proposta do aplicativo.
-      </p>
-      {agents ? (
-        <>
-          <div class="meta-row" style="margin: 1rem 0;">
-            <span class="chip">{agents.metrics?.total_events ?? 0} eventos auditados</span>
-            <span class="outcome-pill outcome-ok">{agents.event_counts?.ok ?? 0} ok</span>
-            <span class="outcome-pill outcome-blocked">{agents.event_counts?.blocked ?? 0} bloqueados</span>
-            {agents.journey_phase && <span class="chip">fase: {agents.journey_phase}</span>}
-          </div>
-          {agents.gates && (
-            <div class="meta-row" style="margin-bottom: 1rem;">
-              {agents.gates.map((g) => (
-                <span class={`chip ${g.approved ? "gate-chip-ok" : "gate-chip-pending"}`}>
-                  {g.id}: {g.approved ? "✓" : "○"}
-                </span>
-              ))}
-            </div>
-          )}
-          <a href={withBase(`/projects/${slug}/agentes/`)} class="cta-link">Ver trilha completa de agentes →</a>
-        </>
-      ) : (
-        <p class="empty">Trilha ainda não publicada. Rode <code>sky publish -Slug {slug}</code>.</p>
-      )}
+    {owner && (
+      <section class="pg-sec" id="lacunas">
+        <h2>Para quem cuida deste projeto</h2>
+        <p class="lead">Só aparece no seu computador.</p>
+        {gaps.total_count > 0 && <GapsPanel slug={slug!} gaps={gaps} variant="hero" />}
+        {pkg && <PackageDownload slug={slug!} packageDownload={project.package_download} />}
+        <ProjectCtaPanel slug={slug!} />
+      </section>
+    )}
+
+    <section class="pg-end pg-two">
+      <div><h2>Faça o plano da sua ideia</h2></div>
+      <div><p class="quiet">Sete etapas, em uma conversa no seu computador. Fica privado até você decidir publicar.</p><a class="mk-btn mk-btn-primary" href={withBase("/produto/")}>Planejar uma ideia</a></div>
     </section>
   </main>
 </BaseLayout>

@@ -26,8 +26,8 @@ const findings = [
     sev: "ESTRUTURAL",
     sevClass: "mk-chip-struct",
     title: "Duas identidades visuais sem mapa",
-    body: "Marketing premium (escuro) e hub claro coexistem — correto por contexto, mas falta documentação de quando usar cada um.",
-    prop: "Registrar em SKY_APP_UX: landing/marketing = data-mk-theme; hub = data-theme claro default.",
+    body: "Resolvido em dezembro de 2026: o site inteiro passou a usar uma identidade, com tema claro e escuro.",
+    prop: "Manter um só tema (data-mk-theme) e um só padrão de página (styles/pages.css).",
   },
   {
     num: "04",
@@ -45,13 +45,13 @@ const findings = [
   description="Auditoria e proposta de evolução — do discurso ao método verificável."
 >
   <MarketingNav active="evolucao" />
+  <main id="main-content">
 
   <header class="mk-page-hero">
-    <div class="mk-page-hero-inner" style="max-width: 68rem; margin: 0 auto; padding: 0 1.5rem;">
-      <p class="mk-kicker">Auditoria: proposta de evolução</p>
+    <div class="mk-page-hero-inner mk-container">
       <h1>Do discurso ao método.</h1>
       <p style="max-width: 46rem;">
-        A estética é coerente e a promessa é ambiciosa — o material é frágil onde a promessa encosta na prova.
+        Retrato da auditoria de julho de 2026. A estética é coerente e a promessa é ambiciosa — o material é frágil onde a promessa encosta na prova.
         Os achados abaixo convertem narrativa em método: cada ciclo deve deixar tudo mais organizado do que encontrou.
       </p>
       <div class="mk-stats">
@@ -97,9 +97,10 @@ const findings = [
         <strong style="color: var(--text);"> Próximo ciclo</strong> — confiança via harness e audit trail.
         <strong style="color: var(--text);"> Horizonte</strong> — índices SKY com evidência reprodutível.
       </p>
-      <a href={withBase("/metodo/")} class="mk-btn mk-btn-secondary">Ver método no hub</a>
+      <a href={withBase("/metodo/")} class="mk-btn mk-btn-secondary">Ver a nota de propósito</a>
     </div>
   </section>
 
+  </main>
   <MarketingFooter />
 </LandingLayout>

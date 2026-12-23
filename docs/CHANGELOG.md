@@ -11,6 +11,7 @@
 - **Temas e esquema Sky na carta**: assunto dos projetos com profundidade, cinco lentes com faixa provável e desafios da humanidade (ADR-0015); pontos fortes e fracos
 - **README do perfil**: ação do GitHub que mantém faixa, carta, selo e texto com provas em dia (ver `docs/platform/README_PERFIL.md`)
 - **Visual e linguagem** do site e da plataforma unificados; ver `docs/platform/COMPARATIVO.md` e `docs/platform/LINGUAGEM.md`
+- **Revisão de UX/UI do site**: Planejar uma ideia, Propósito e Projetos refeitos; `/hub/` e `/agentes/` levam a Projetos; caminho local sai do registro público (ver `docs/platform/REVISAO_UX.md`)
 - Contas de agentes de IA deixam de contar como coautoras
 - ADRs 0008 a 0015, API documentada, CI próprio
 - Funil, CLI PowerShell e plugins sem alteração de comportamento

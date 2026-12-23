@@ -1,0 +1,13 @@
+---
+interface Props { text: string; label?: string }
+const { text, label = "Copiar" } = Astro.props;
+---
+<div class="cmd"><code>{text}</code><button type="button" class="mk-btn mk-btn-secondary" data-copy={text} aria-label={`${label}: ${text}`}>{label}</button></div>
+<script>
+  document.addEventListener("click", async (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>("button[data-copy]"); if (!b) return;
+    const was = b.dataset.was ??= b.textContent!;
+    try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = "Copiado"; } catch { b.textContent = "Selecione o texto"; }
+    setTimeout(() => (b.textContent = was), 2000);
+  });
+</script>

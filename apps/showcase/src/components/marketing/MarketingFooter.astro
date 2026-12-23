@@ -4,10 +4,10 @@ import { withBase } from "../../lib/paths";
 ---
 
 <footer class="mk-footer">
-  <span class="mk-logo-text">Skyforge</span>
-  <nav class="mk-footer-nav" aria-label="Rodapé">
-    {footerNav.map((l) => <a href={withBase(l.href)} class="mk-footer-link">{l.label}</a>)}
-    <a href="https://github.com/sraphaz/sky-forge" class="mk-footer-link" rel="noopener">Código no GitHub</a>
-  </nav>
-  <span class="mk-footer-meta">Núcleo aberto sob licença MIT. O módulo sky-cloud-design é proprietário.</span>
+  <div class="foot">
+    <nav class="foot-cols" aria-label="Rodapé">
+      {footerNav.map((g) => <div><h2>{g.title}</h2><ul>{g.links.map((l) => <li><a class="mk-footer-link" href={l.href.startsWith("http") ? l.href : withBase(l.href)}>{l.label}</a></li>)}</ul></div>)}
+    </nav>
+    <p class="mk-footer-meta">Skyforge. Núcleo aberto sob licença MIT. O módulo sky-cloud-design é proprietário.</p>
+  </div>
 </footer>
