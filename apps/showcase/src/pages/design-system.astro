@@ -20,10 +20,10 @@ const tokens = [
   description="Tokens, tipografia e componentes do Skyforge — UX digna, baixa excitação, WCAG AA."
 >
   <MarketingNav active="design" />
+  <main id="main-content">
 
   <header class="mk-page-hero">
     <div class="mk-page-hero-inner mk-container">
-      <p class="mk-kicker">Design system</p>
       <h1>Três planos, dois acentos.</h1>
       <p>
         Familjen Grotesk para títulos, Atkinson Hyperlegible Next para leitura. Cores sempre via tokens —
@@ -87,10 +87,11 @@ const tokens = [
     </div>
 
     <div class="mk-cta" style="margin-top: 3rem;">
-      <p class="mk-lead">Hub operacional usa tema claro minimal; marketing usa este sistema premium.</p>
-      <a href={withBase("/hub/")} class="mk-btn mk-btn-primary">Ver hub de projetos</a>
+      <p class="mk-lead">Todas as páginas usam este sistema, com tema claro e escuro.</p>
+      <a href={withBase("/galeria/")} class="mk-btn mk-btn-primary">Ver projetos</a>
     </div>
   </section>
 
+  </main>
   <MarketingFooter />
 </LandingLayout>

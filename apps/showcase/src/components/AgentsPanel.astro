@@ -1,165 +1,53 @@
 ---
-import { autonomyLabel, gateLabel, outcomeClass, formatTime } from "../lib/registry";
+import { autonomyLabel, gateLabel, formatTime } from "../lib/registry";
 import type { AgentsView } from "../lib/registry";
-import { withBase } from "../lib/paths";
 
-interface Props {
-  agents: AgentsView;
-  projectTitle: string;
-  slug: string;
-}
-
-const { agents, projectTitle, slug } = Astro.props;
-const choreo = agents.choreography;
-const party = choreo?.party_mode?.active;
-const counts = agents.event_counts ?? { ok: 0, blocked: 0, other: 0 };
+interface Props { agents: AgentsView; projectTitle: string; slug: string }
+const { agents, projectTitle } = Astro.props;
+const choreo = agents.choreography, party = choreo?.party_mode?.active;
+const events = (agents.events ?? []).slice().reverse(), blocked = agents.event_counts?.blocked ?? 0, total = agents.metrics?.total_events ?? events.length;
+const roles: Record<string, [string, string]> = {
+  "sky-host": ["Anfitrião", "Recebe a pessoa e indica o próximo passo."],
+  "intake-conductor": ["Condutor da conversa", "Pergunta o que falta e organiza as respostas."],
+  "ux-design-specialist": ["Especialista em experiência", "Cuida de clareza, telas e acessibilidade."],
+  "sky-elevator": ["Especialista em propósito", "Sugere como servir melhor às pessoas."],
+  "delivery-steward": ["Responsável pela entrega", "Reúne os arquivos do plano."],
+  "showcase-curator": ["Curador da publicação", "Prepara a versão resumida para o site."],
+};
+const outcome: Record<string, string> = { ok: "Concluída", blocked: "Bloqueada" };
 ---
 
-<nav class="tab-nav">
-  <a href={withBase(`/projects/${slug}/`)} class="tab">Visão do aplicativo</a>
-  <a href={withBase(`/projects/${slug}/agentes/`)} class="tab tab-active">Como foi produzido</a>
-</nav>
-
-<div class="hero-stats" style="margin-bottom: 1.5rem;">
-  <div class="stat">
-    <div class="stat-value" style="color: var(--color-sky-mid); font-size: 1.75rem;">{agents.metrics?.total_events ?? 0}</div>
-    <div class="stat-label" style="color: var(--color-text-muted);">Eventos auditados</div>
+<section class="pg-sec pg-two" style="border-top: 0">
+  <div>
+    <h2>O que uma pessoa aprovou</h2>
+    <p class="quiet">O trabalho para nestes pontos e só continua com um sim.</p>
   </div>
-  <div class="stat">
-    <div class="stat-value" style="color: var(--color-success); font-size: 1.75rem;">{counts.ok}</div>
-    <div class="stat-label" style="color: var(--color-text-muted);">OK</div>
-  </div>
-  <div class="stat">
-    <div class="stat-value" style="color: var(--color-danger); font-size: 1.75rem;">{counts.blocked}</div>
-    <div class="stat-label" style="color: var(--color-text-muted);">Bloqueados</div>
-  </div>
-  {agents.journey_phase && (
-    <div class="stat">
-      <div class="stat-value" style="font-size: 1.1rem; text-transform: capitalize; color: var(--color-sky-mid);">{agents.journey_phase}</div>
-      <div class="stat-label" style="color: var(--color-text-muted);">Fase UX</div>
-    </div>
-  )}
-</div>
-
-{party && (
-  <section class="panel party-panel">
-    <h3>Party Mode — sessão multi-especialista</h3>
-    <p class="panel-hint">
-      Mediado por <strong>{party.host ?? "sky-host"}</strong>. Consultas paralelas; o host sintetiza em até 4 opções.
-    </p>
-    <div class="party-active">
-      <span class="chip chip-party">{party.label ?? party.id}</span>
-      <span class="meta-row" style="margin-top: 0.5rem;">
-        Principal: <code>{party.primary}</code>
-      </span>
-      {party.consult && party.consult.length > 0 && (
-        <div class="meta-row" style="margin-top: 0.5rem;">
-          Consulta: {party.consult.map((c) => <span class="chip">{c}</span>)}
-        </div>
-      )}
-    </div>
-  </section>
-)}
-
-<div class="two-col">
-  <section class="panel">
-    <h3>Gates humanos</h3>
-    <p class="panel-hint">Aprovações necessárias antes de export público ou side effects.</p>
-    {agents.gates && agents.gates.length > 0 ? (
-      <ul class="gate-list">
-        {agents.gates.map((gate) => (
-          <li class={`gate-item ${gate.approved ? "gate-approved" : "gate-pending"}`}>
-            <span class="gate-icon">{gate.approved ? "✓" : "○"}</span>
-            <span>{gateLabel(gate.id)}</span>
-            <span class="chip">{gate.approved ? "aprovado" : "pendente"}</span>
-          </li>
-        ))}
-      </ul>
-    ) : (
-      <p class="empty">Sem gates configurados.</p>
-    )}
-  </section>
-
-  <section class="panel">
-    <h3>Coreografia ativa</h3>
-    {choreo?.matched_rules && choreo.matched_rules.length > 0 && (
-      <p class="panel-hint">Regras: {choreo.matched_rules.join(", ")}</p>
-    )}
-    {choreo?.operational && choreo.operational.length > 0 ? (
-      <ul class="agent-roster">
-        {choreo.operational.map((agent) => (
-          <li class="agent-card">
-            <div class="agent-card-header">
-              <strong>{agent.id}</strong>
-              <span class="chip chip-autonomy">{autonomyLabel(agent.max_autonomy ?? "observe")}</span>
-            </div>
-            {agent.skills && agent.skills.length > 0 && (
-              <div class="meta-row">
-                {agent.skills.map((sk) => <span class="chip chip-skill">{sk}</span>)}
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
-    ) : (
-      <p class="empty">Nenhum agente operacional resolvido.</p>
-    )}
-    {choreo?.domain_consults && choreo.domain_consults.length > 0 && (
-      <>
-        <h4 class="subheading">Consulta de domínio</h4>
-        <div class="meta-row">
-          {choreo.domain_consults.map((d) => <span class="chip">{d}</span>)}
-        </div>
-      </>
-    )}
-  </section>
-</div>
-
-<section class="panel">
-  <h3>Trilha de auditoria</h3>
-  <p class="panel-hint">Últimos eventos de agentes em <strong>{projectTitle}</strong> (sanitizados).</p>
-  {agents.events && agents.events.length > 0 ? (
-    <div class="audit-table-wrap">
-      <table class="audit-table">
-        <thead>
-          <tr>
-            <th>Quando</th>
-            <th>Agente</th>
-            <th>Ação</th>
-            <th>Autonomia</th>
-            <th>Resultado</th>
-          </tr>
-        </thead>
-        <tbody>
-          {agents.events.slice().reverse().map((ev) => (
-            <tr>
-              <td class="audit-ts">{formatTime(ev.ts)}</td>
-              <td><code>{ev.agent_id}</code></td>
-              <td>{ev.action.replace(/\./g, " ")}</td>
-              <td><span class="chip chip-autonomy">{autonomyLabel(ev.autonomy_level ?? "")}</span></td>
-              <td>
-                <span class={`outcome-pill ${outcomeClass(ev.outcome)}`}>{ev.outcome}</span>
-                {ev.human_gate && <span class="chip" style="margin-left: 0.35rem;">gate: {ev.human_gate}</span>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  ) : (
-    <p class="empty">Nenhum evento publicado. Rode <code>sky publish</code> após atividade dos agentes.</p>
-  )}
+  {agents.gates && agents.gates.length > 0
+    ? <ul class="rows">{agents.gates.map((g) => <li class="pair"><span>{gateLabel(g.id)}</span><strong>{g.approved ? "Aprovado" : "Aguarda aprovação"}</strong></li>)}</ul>
+    : <p class="quiet">Nenhuma aprovação registrada.</p>}
 </section>
 
-<section class="panel">
-  <h3>Níveis de autonomia</h3>
-  <div class="autonomy-ladder">
-    {agents.autonomy_levels?.map((level) => (
-      <div class="autonomy-step">
-        <span class="autonomy-rank">{level.rank}</span>
-        <span class="autonomy-name">{level.label}</span>
-        <code class="autonomy-id">{level.id}</code>
-      </div>
-    ))}
+<section class="pg-sec pg-two">
+  <div>
+    <h2>Quem trabalhou</h2>
+    <p class="quiet">Agentes de IA, cada um com uma função e um limite do que pode fazer sozinho.</p>
+  </div>
+  <ul class="rows">
+    {(choreo?.operational ?? []).map((a) => <li><h3>{roles[a.id]?.[0] ?? a.id}</h3><p>{roles[a.id]?.[1]} Limite: {autonomyLabel(a.max_autonomy ?? "observe").toLowerCase()}.</p></li>)}
+    {party && <li><h3>Trabalho em conjunto: {party.label ?? party.id}</h3><p>Vários especialistas consultados ao mesmo tempo, com o anfitrião reunindo as opções.</p></li>}
+  </ul>
+</section>
+
+<section class="pg-sec">
+  <h2>Registro das ações</h2>
+  <p class="lead">{total} ações registradas em {projectTitle}. Abaixo estão as {events.length} mais recentes{blocked === 0 ? ", nenhuma bloqueada" : `, ${blocked} bloqueadas`}. Conteúdo privado não aparece.</p>
+  <div class="folds">
+    <details class="fold"><summary><span>Ver as ações</span><span class="small">nomes técnicos</span></summary><div>
+      {events.length > 0 ? <ul class="rows log">{events.map((ev) => <li><span>{formatTime(ev.ts)}</span><code>{ev.agent_id}</code><span>{ev.action.replace(/\./g, " ")}</span><strong>{outcome[ev.outcome] ?? ev.outcome}</strong></li>)}</ul> : <p class="quiet">Nenhuma ação publicada.</p>}
+    </div></details>
+    <details class="fold"><summary><span>O que cada limite permite</span></summary><div>
+      <ol class="plain">{agents.autonomy_levels?.map((l) => <li>{autonomyLabel(l.id)}</li>)}</ol>
+      {choreo?.domain_consults && choreo.domain_consults.length > 0 && <p class="small" style="margin-top: 1rem">Agentes consultados: {choreo.domain_consults.join(", ")}.</p>}
+    </div></details>
   </div>
 </section>

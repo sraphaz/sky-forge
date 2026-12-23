@@ -1,0 +1,16 @@
+---
+/** Cabeçalho e abas iguais nas quatro páginas de um projeto. */
+import { withBase } from "../lib/paths";
+interface Props { slug: string; name: string; title?: string; lead: string; tab: "plano" | "arquivos" | "decisoes" | "como"; process?: boolean; pending?: number }
+const { slug, name, title, lead, tab, process = true, pending = 0 } = Astro.props;
+const tabs = [["plano", "Plano", ""], ["arquivos", "Arquivos", "artefatos/"], ["decisoes", pending ? `Decisões (${pending})` : "Decisões", "lacunas/"], ...(process ? [["como", "Como foi feito", "agentes/"]] : [])];
+---
+<div class="pg">
+  <header class="pg-head">
+    {tab === "plano" ? <a class="pg-up" href={withBase("/galeria/")}>Todos os projetos</a> : <a class="pg-up" href={withBase(`/projects/${slug}/`)}>{name}</a>}
+    <h1>{title ?? name}</h1>
+    <p class="lead">{lead}</p>
+    <slot />
+  </header>
+  <nav class="tabs" aria-label={`Páginas do projeto ${name}`}>{tabs.map(([id, label, path]) => <a href={withBase(`/projects/${slug}/${path}`)} aria-current={id === tab ? "page" : undefined}>{label}</a>)}</nav>
+</div>

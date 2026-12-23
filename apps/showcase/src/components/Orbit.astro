@@ -1,0 +1,19 @@
+---
+/** As cinco lentes: quanto mais longe do centro, maior a nota. Com pouca evidência, um arco mostra a faixa. */
+import { bandStart, lenses, shown } from "../lib/purpose";
+interface Props { scores: Record<string, number>; evidence?: Record<string, { evidence_count?: number }>; caption: string }
+const { scores, evidence = {}, caption } = Astro.props;
+const R = 118, at = (i: number, r: number) => { const a = (-90 + i * 72) * Math.PI / 180; return [r * Math.cos(a), r * Math.sin(a)].map((n) => +n.toFixed(1)) as [number, number]; };
+const pts = lenses.map((l, i) => { const n = scores[l.id] ?? 0, ev = evidence[l.id]?.evidence_count, low = ev != null && ev < 2, lo = bandStart(n); return { ...l, i, low, label: shown(n, ev), p: at(i, (low ? lo + 10 : n) / 100 * R), a: at(i, lo / 100 * R), b: at(i, (lo + 19) / 100 * R), t: at(i, R + 20) }; });
+const anchor = (x: number) => (x > 20 ? "start" : x < -20 ? "end" : "middle");
+---
+<figure class="orbit">
+  <svg viewBox="-245 -170 490 320" role="img" aria-label={`${caption}: ${pts.map((p) => `${p.name} ${p.label}`).join(", ")}`}>
+    {[40, 60, 80, 100].map((r) => <circle class="ringl" r={r / 100 * R} />)}
+    {pts.map((p) => { const e = at(p.i, R); return <line class="axis" x2={e[0]} y2={e[1]} />; })}
+    <polygon class="shape" points={pts.map((p) => p.p.join()).join(" ")} />
+    {pts.map((p) => p.low ? <line class="range" x1={p.a[0]} y1={p.a[1]} x2={p.b[0]} y2={p.b[1]} /> : <path class="star" transform={`translate(${p.p})`} d="M0-9Q1.6-1.6 9 0 1.6 1.6 0 9-1.6 1.6-9 0-1.6-1.6 0-9Z" />)}
+    {pts.map((p) => <text x={p.t[0]} y={p.t[1] - (p.i === 0 ? 14 : 2)} text-anchor={anchor(p.t[0])}>{p.name}<tspan class="v" x={p.t[0]} dy="17">{p.label}</tspan></text>)}
+  </svg>
+  <figcaption>{caption}</figcaption>
+</figure>

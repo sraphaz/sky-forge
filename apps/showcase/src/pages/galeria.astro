@@ -3,95 +3,45 @@ import LandingLayout from "../layouts/LandingLayout.astro";
 import MarketingNav from "../components/marketing/MarketingNav.astro";
 import MarketingFooter from "../components/marketing/MarketingFooter.astro";
 import { loadIndex, loadPreview } from "../lib/registry";
+import { projectPages } from "../lib/project-pages";
 import { withBase } from "../lib/paths";
 
-const { projects } = loadIndex();
-const visible = projects.filter((p) => p.public !== false);
-const featured = visible[0];
-
-let featuredPreview = featured ? await loadPreview(featured.slug) : null;
-const skyScore = featured?.sky_score ?? featuredPreview?.readiness ?? "—";
-const phase = featuredPreview?.journey_phase ?? "showcase";
+const list = await Promise.all(loadIndex().projects.filter((p) => p.public !== false).map(async (p) => ({ ...p, full: await loadPreview(p.slug), page: projectPages[p.slug] })));
+const one = list.length === 1;
 ---
 
-<LandingLayout
-  title="Showcase"
-  description="Projetos — resumos sanitizados publicados com consentimento."
->
+<LandingLayout title="Projetos" description="Planos feitos com o Skyforge e publicados com a autorização de quem os criou.">
   <MarketingNav active="galeria" />
+  <main id="main-content" class="pg">
+    <header class="pg-head">
+      <h1>{one ? "Veja um plano feito com o Skyforge" : "Planos feitos com o Skyforge"}</h1>
+      <p class="lead">Aqui ficam ideias de aplicativo que passaram pelas sete etapas. {one ? "Por enquanto há uma, publicada" : "Todas foram publicadas"} com a autorização de quem criou.</p>
+    </header>
 
-  <header class="mk-page-hero">
-    <div class="mk-page-hero-inner" style="max-width: 68rem; margin: 0 auto; padding: 0 1.5rem;">
-      <p class="mk-kicker">Projetos</p>
-      <h1>Projetos planejados com o Skyforge</h1>
-      <p style="max-width: 42rem;">
-        Cada um foi publicado com a autorização de quem o criou. O material completo continua privado.
-      </p>
-    </div>
-  </header>
-
-  <section class="mk-section mk-container">
-    {visible.length === 0 ? (
-      <div class="mk-cta">
-        <p class="mk-lead">Nenhum projeto publicado ainda. Comece pelo intake local.</p>
-        <code class="mk-code">./scripts/sky/sky.ps1 publish -Slug meu-projeto -Public</code>
-      </div>
-    ) : (
-      <>
-        <div class="mk-gallery-grid">
-          {featured && (
-            <article class="mk-featured-card">
-              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
-                <span class="mk-project-chip">Destaque</span>
-                <span class="mk-project-chip">{phase}</span>
-              </div>
-              <h2 class="mk-h2" style="margin-bottom: 0.5rem;">{featured.title ?? featured.slug}</h2>
-              <p class="mk-body">{featured.excerpt ?? "Proposta elevada pelo funil Skyforge."}</p>
-              <div style="display: flex; gap: 1.5rem; margin: 1.25rem 0; flex-wrap: wrap;">
-                <div>
-                  <p class="mk-kicker" style="margin: 0;">SKY_SCORE</p>
-                  <span class="mk-score-num" style="font-size: 2rem;">{skyScore}</span>
-                </div>
-                {featured.gap_count != null && (
-                  <div>
-                    <p class="mk-kicker" style="margin: 0;">Lacunas</p>
-                    <span style="font-family: var(--display); font-size: 2rem; font-weight: 700;">{featured.gap_count}</span>
-                  </div>
-                )}
-              </div>
-              <a href={withBase(`/projects/${featured.slug}/`)} class="mk-btn mk-btn-primary">
-                Abrir projeto →
-              </a>
-            </article>
-          )}
-          <div style="display: flex; flex-direction: column; gap: 0.85rem;">
-            {visible.slice(featured ? 1 : 0).map((p) => (
-              <a
-                href={withBase(`/projects/${p.slug}/`)}
-                class="mk-card mk-card-hover"
-                style="text-decoration: none; color: inherit;"
-              >
-                <div>
-                  <h3 class="mk-h3">{p.title ?? p.slug}</h3>
-                  <p class="mk-body" style="font-size: 0.82rem;">{p.excerpt ?? p.slug}</p>
-                </div>
-              </a>
-            ))}
-            {visible.length === 1 && (
-              <p class="mk-body" style="font-size: 0.88rem; padding: 1rem; border: 1px dashed var(--line); border-radius: 12px;">
-                Mais projetos aparecerão aqui conforme forem publicados com opt-in.
-              </p>
-            )}
+    {list.length === 0 && <section class="pg-sec"><h2>Nenhum projeto publicado ainda</h2><p class="quiet">Depois de planejar, você escolhe se quer publicar um resumo aqui.</p></section>}
+    {list.map((p) => {
+      const fn = p.full?.requirements?.functional ?? [];
+      return (
+        <section class="pg-sec pg-two">
+          <div>
+            <h2>{p.page?.name ?? p.title ?? p.slug}</h2>
+            <p class="lead quiet">{p.page?.line ?? p.excerpt}</p>
+            {p.page && <p class="quiet">{p.page.problem}</p>}
+            <a class="mk-btn mk-btn-primary" href={withBase(`/projects/${p.slug}/`)}>Ver o plano{p.page ? ` do ${p.page.name}` : ""}</a>
           </div>
-        </div>
+          <ul class="rows">
+            {p.page && <li><h3>Para quem</h3><p>{p.page.audience}</p></li>}
+            {fn.length > 0 && <li><h3>O que será construído</h3><p>{fn.filter((r) => r.mvp).length} funções na primeira versão e {fn.filter((r) => !r.mvp).length} depois</p></li>}
+            {p.sky_score != null && <li><h3>Nota de propósito</h3><p>{p.sky_score} de 100, medida pela intenção do projeto</p></li>}
+            <li><h3>O que está publicado</h3><p>Plano, arquivos em versão resumida, decisões e como foi feito</p></li>
+          </ul>
+        </section>
+      );
+    })}
 
-        <div class="mk-cta" style="margin-top: 3rem;">
-          <p class="mk-lead">Métricas, lacunas, artefatos e trilha de agentes — tudo dentro de cada projeto no hub.</p>
-          <a href={withBase("/hub/")} class="mk-btn mk-btn-primary">Ir ao hub completo</a>
-        </div>
-      </>
-    )}
-  </section>
-
+    <section class="pg-end">
+      <div class="pg-two"><div><h2>O próximo pode ser o seu</h2></div><div><p class="quiet">Planeje a ideia no seu computador. Ela fica privada, e você decide se publica um resumo aqui.</p><a class="mk-btn mk-btn-secondary" href={withBase("/produto/")}>Planejar uma ideia</a></div></div>
+    </section>
+  </main>
   <MarketingFooter />
 </LandingLayout>

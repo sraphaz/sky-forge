@@ -1,15 +1,14 @@
 ---
 import BaseLayout from "../../../layouts/BaseLayout.astro";
-import ProjectSectionNav from "../../../components/ProjectSectionNav.astro";
+import ProjectHead from "../../../components/ProjectHead.astro";
+import { projectPages } from "../../../lib/project-pages";
 import GapsPanel from "../../../components/GapsPanel.astro";
-import MaturityBar from "../../../components/MaturityBar.astro";
 import {
   loadIndex,
   loadPreview,
   loadAgentsView,
   formatPercent,
   dimensionLabel,
-  journeyPhaseLabel,
 } from "../../../lib/registry";
 import { extractGaps } from "../../../lib/gaps";
 import { withBase } from "../../../lib/paths";
@@ -26,13 +25,13 @@ const project = await loadPreview(slug!);
 const agents = await loadAgentsView(slug!);
 
 if (!project) {
-  return Astro.redirect(withBase("/hub/"));
+  return Astro.redirect(withBase("/galeria/"));
 }
 
 const gaps = extractGaps(project);
 const allGaps = project.gaps?.top ?? gaps.top;
 const dimGaps = project.gaps?.dimension_gaps ?? project.dimension_gaps ?? {};
-const journeyPhase = agents?.journey_phase;
+const page = projectPages[slug!], name = page?.name ?? project.title ?? slug!, open = gaps.total_count;
 
 const gapSuggestions = project.gaps?.gap_suggestions ?? [];
 function gapMeta(dimension: string, gap: string) {
@@ -40,37 +39,10 @@ function gapMeta(dimension: string, gap: string) {
 }
 ---
 
-<BaseLayout
-  title={`Lacunas — ${project.title}`}
-  description={`${gaps.total_count} lacunas pendentes — continue o intake no Cursor.`}
->
-  <header class="site-header site-header-compact project-hero-compact">
-    <div class="container">
-      <a class="back-link" href={withBase(`/projects/${slug}/`)}>← Visão do projeto</a>
-      <div class="meta-row">
-        <span class="badge chip-gap-count">Lacunas (<span data-gap-count>{gaps.total_count}</span>)</span>
-        {journeyPhase && (
-          <span class="badge project-phase-badge">{journeyPhaseLabel(journeyPhase)}</span>
-        )}
-      </div>
-      <h1>O que falta preencher</h1>
-      <p class="hero-lead">
-        Lacunas são decisões ainda não tomadas — maturidade, sugestões de mercado ou confirmações pendentes.
-        No site público você copia o prompt para o Cursor; rodando localmente, decide aqui mesmo.
-      </p>
-      {project.readiness != null && (
-        <div style="margin-top: 1rem; max-width: 28rem;">
-          <MaturityBar value={project.readiness} label="Maturidade geral" variant="hero" />
-        </div>
-      )}
-    </div>
-  </header>
+<BaseLayout title={`Decisões: ${name}`} description={open ? `${open} decisões em aberto no plano do ${name}.` : `As decisões tomadas no plano do ${name}.`} navActive="projetos">
+  <ProjectHead slug={slug!} name={name} title={open ? "O que falta decidir" : "Decisões tomadas"} lead={open ? "O Skyforge mostra o que ainda está vago e sugere opções. Nada entra no plano sem uma pessoa decidir." : `Todas as perguntas do plano foram respondidas.${project.gaps?.ai_suggested_rfs?.length ? " Estas funções nasceram da comparação com o mercado, e quem criou o projeto decidiu sobre cada uma." : ""}`} tab="decisoes" process={agents != null} pending={open} />
 
-  <div class="container">
-    <ProjectSectionNav slug={slug!} hasProcess={agents != null} activeSection="lacunas" gapCount={gaps.total_count} />
-  </div>
-
-  <main id="main-content" class="container project-sections">
+  <main id="main-content" class="pg project-sections">
     <div
       id="gap-decisions-config"
       data-slug={slug}
@@ -91,7 +63,7 @@ function gapMeta(dimension: string, gap: string) {
       <code>./scripts/sky/sky.ps1 showcase</code>
     </p>
 
-    <GapsPanel slug={slug!} gaps={gaps} variant="page" />
+    {open > 0 && <GapsPanel slug={slug!} gaps={gaps} variant="page" />}
 
     {Object.keys(dimGaps).length > 0 && (
       <section class="panel project-section">
@@ -187,12 +159,9 @@ function gapMeta(dimension: string, gap: string) {
     )}
 
     {(project.gaps?.ai_suggested_rfs?.length ?? 0) > 0 && (
-      <section class="panel project-section">
-        <h2 class="section-title">Requisitos sugeridos (benchmark)</h2>
-        <p class="panel-hint">
-          Sugeridos pelo market-benchmark — confirme para incluir no escopo ou descarte explicitamente.
-        </p>
-        <ul class="requirement-cards">
+      <section class="pg-sec project-section" style="border-top: 0">
+        <h2 class="section-title">Funções sugeridas pela comparação com o mercado</h2>
+        <ul class="requirement-cards decisions">
           {project.gaps!.ai_suggested_rfs!.map((rf) => {
             const status = rf.status ?? "pending";
             return (
@@ -212,20 +181,20 @@ function gapMeta(dimension: string, gap: string) {
                       disabled={status !== "pending"}
                     />
                   </label>
-                  <span class="req-id">{rf.id}</span>
+                  
                   {status === "pending" && (
-                    <span class="chip chip-gap-ai_suggested">Sugestão IA</span>
+                    <span class="chip chip-gap-ai_suggested">Sugestão da IA</span>
                   )}
                   {status === "accepted" && (
-                    <span class="chip chip-gap-accepted">Aceito por você</span>
+                    <span class="chip chip-gap-accepted">Aceita</span>
                   )}
                   {status === "rejected" && (
-                    <span class="chip chip-gap-rejected">Recusado</span>
+                    <span class="chip chip-gap-rejected">Recusada</span>
                   )}
                 </div>
-                <p class="requirement-card-title">{rf.title}</p>
-                {rf.description && <p class="requirement-card-desc">{rf.description}</p>}
-                {rf.effect && <p class="gap-item-effect gap-rf-effect">{rf.effect}</p>}
+                <p class="requirement-card-title">{page?.features[rf.id]?.[0] ?? rf.title}</p>
+                {(page?.features[rf.id]?.[1] ?? rf.description) && <p class="requirement-card-desc">{page?.features[rf.id]?.[1] ?? rf.description}</p>}
+                {rf.effect && status === "pending" && <p class="gap-item-effect gap-rf-effect">{rf.effect}</p>}
                 {status === "pending" && (
                   <div
                     class="gap-actions"

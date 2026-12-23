@@ -21,20 +21,23 @@ function isActive(id: MarketingNavId, href: string): boolean {
 ---
 
 <nav class="mk-nav" aria-label="Menu principal">
-  <a href={withBase("/")} class="mk-nav-brand">
-    <span class="mk-logo-ring" aria-hidden="true"><span class="mk-logo-core" /></span>
-    <span class="mk-logo-text">Skyforge</span>
-    {badge && <span class="mk-logo-badge">{badge}</span>}
-  </a>
-  <div class="mk-nav-links">
-    {marketingNav.map((item) => (
-      <a
-        href={withBase(item.href)}
-        class:list={["mk-nav-link", isActive(item.id, item.href) && "mk-nav-link-active"]}
-      >
-        {item.label}
-      </a>
-    ))}
+  <div class="mk-nav-in">
+    <a href={withBase("/")} class="mk-nav-brand">
+      <span class="mk-logo-ring" aria-hidden="true"><span class="mk-logo-core" /></span>
+      <span class="mk-logo-text">Skyforge</span>
+      {badge && <span class="mk-logo-badge">{badge}</span>}
+    </a>
+    <div class="mk-nav-links">
+      {marketingNav.map((item) => (
+        <a
+          href={withBase(item.href)}
+          class:list={["mk-nav-link", isActive(item.id, item.href) && "mk-nav-link-active"]}
+          aria-current={isActive(item.id, item.href) ? (path === `${base}${item.href}`.replace(/\/$/, "") ? "page" : "true") : undefined}
+        >
+          {item.label}
+        </a>
+      ))}
+    </div>
     <button type="button" class="mk-theme-toggle" id="mk-theme-toggle" aria-label="Alternar tema">
       <span class="mk-half" aria-hidden="true"></span><span id="mk-theme-toggle-label">Escuro</span>
     </button>

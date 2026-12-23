@@ -6,19 +6,13 @@ import ProfileSearch from "../components/marketing/ProfileSearch.astro";
 import "../styles/avaliar.css";
 import { renderCard } from "../../../../packages/ui/src/card.ts";
 import { demoCard } from "../avaliar/demo";
-import rawCatalog from "../../../../docs/humanity/challenges-catalog.yaml?raw";
-import { parse } from "yaml";
+import Star from "../components/Star.astro";
 import { CHALLENGE_NAMES } from "../../../../packages/engine/src/humanity.ts";
-import {
-  landingPrinciples,
-  landingSteps,
-  landingIndices,
-  landingLevels,
-  landingMpiNote,
-  landscapeRoadmap,
-} from "../lib/landing-content";
+import { landingPrinciples, landingSteps } from "../lib/landing-content";
+import { projectPages } from "../lib/project-pages";
+import { loadExample } from "../lib/registry";
 import { withBase } from "../lib/paths";
-const challenges = (parse(rawCatalog) as { challenges: { id: string; title: string; connection_prompts: string[] }[] }).challenges;
+const demo = (await loadExample()) ? projectPages.iautos! : null;
 ---
 
 <LandingLayout title="Seu código mostra mais do que estrelas">
@@ -35,190 +29,53 @@ const challenges = (parse(rawCatalog) as { challenges: { id: string; title: stri
             competências, cada uma com os arquivos que a sustentam.
           </p>
           <ProfileSearch id="q-hero" />
-          <div class="mk-hero-actions" style="margin-top: 1.25rem;">
-            <a href={withBase("/avaliar/?u=sraphaz")} class="mk-btn mk-btn-secondary">Ver um exemplo real</a>
-            <a href={withBase("/produto/")} class="mk-btn mk-btn-secondary">Planejar uma ideia</a>
-          </div>
+          <p class="hero-or">Sem código ainda? <a href={withBase("/produto/")}>Planeje a sua ideia</a>.</p>
         </div>
         <div class="sky-card" id="hero-card"><div class="sky-flip"><div class="sky-face" set:html={renderCard(demoCard("architect"), { id: "ssr" })} /><span class="sky-shine" aria-hidden="true"></span></div></div>
       </div>
     </header>
 
-    <section id="leitura" class="mk-section mk-section-alt">
-      <div class="mk-container read-strip">
+    <div class="pg">
+      <section class="pg-sec doors" aria-label="Por onde começar" style="border-top: 0">
+        <div class="door">
+          <h2 class="mk-h2">Já tenho projetos no GitHub</h2>
+          <p>Veja seus pontos fortes e fracos, os temas dos seus projetos e o que melhorar primeiro. Leve o resultado ao seu perfil. É grátis, sem conta, e funciona aqui mesmo.</p>
+          <div class="pg-acts"><a class="mk-btn mk-btn-primary" href={withBase("/avaliar/")}>Ver minha carta</a><a class="mk-btn mk-btn-secondary" href={withBase("/avaliar/?u=sraphaz")}>Ver um exemplo real</a></div>
+        </div>
+        <div class="door">
+          <h2 class="mk-h2">Tenho uma ideia de aplicativo</h2>
+          <p>Conte a ideia em uma conversa e saia com requisitos, arquitetura e fases prontos para construir. É grátis e funciona no seu computador, com o Cursor.</p>
+          <div class="pg-acts"><a class="mk-btn mk-btn-primary" href={withBase("/produto/")}>Planejar uma ideia</a>{demo && <a class="mk-btn mk-btn-secondary" href={withBase("/projects/iautos/")}>Ver um plano pronto</a>}</div>
+        </div>
+      </section>
+
+      <section class="pg-sec" id="fluxo">
+        <h2>Da ideia ao plano, em sete etapas</h2>
+        <p class="lead">O Skyforge organiza e pergunta. Você aprova antes de cada passo importante.</p>
+        <ol class="steps-mini">{landingSteps.map((s, i) => <li><Star ring={!!s.approve} last={i === landingSteps.length - 1} /><strong>{s.title}</strong><span>{s.short}</span></li>)}</ol>
+        <a href={withBase("/produto/#etapas")}>{demo ? "Ver cada etapa com um exemplo real" : "Ver cada etapa"}</a>
+      </section>
+
+      <section class="pg-sec pg-two" id="humanidade">
         <div>
-          <h2 class="mk-h2">Veja onde você já é forte e o que melhorar primeiro</h2>
-          <p class="mk-body">Além da carta, você vê os pontos fortes e fracos, os temas dos seus projetos e por onde começar a melhorar. Dá para levar o resultado ao README do seu perfil. Também dá para juntar dois perfis e ver o que um pode levar ao outro. É grátis e não pede conta.</p>
-          <a class="mk-btn mk-btn-primary" href={withBase("/avaliar/")}>Ver minha carta</a>
+          <h2>Que parte do mundo o seu projeto melhora?</h2>
+          <p class="quiet">Tanto na carta quanto no plano, o Skyforge lê do que o projeto trata e sugere ligações com oito desafios da humanidade.</p>
+          <p class="quiet">No plano, a ideia também ganha uma nota de propósito. Ela é da proposta, nunca da pessoa.</p>
+          <a href={withBase("/metodo/")}>Entender a nota de propósito</a>
         </div>
-        <div>
-          <h2 class="mk-h2">Em breve: análise completa de um repositório</h2>
-          <p class="mk-body">Para quem vai investir, contratar ou assumir um projeto: todos os arquivos lidos, riscos explicados e um plano de melhoria em ordem de prioridade.</p>
-          <a class="mk-btn mk-btn-secondary" href={withBase("/avaliar/metodo/")}>Ver como as notas funcionam</a>
-        </div>
-      </div>
-    </section>
+        <ul class="names">{Object.values(CHALLENGE_NAMES).map((c) => <li>{c.pt}</li>)}</ul>
+      </section>
 
-    <section id="humanidade" class="mk-section mk-container human">
-      <div>
-        <h2 class="mk-h2">Que parte do mundo o seu projeto melhora?</h2>
-        <p class="mk-body">O Skyforge lê do que os projetos tratam e sugere ligações com oito desafios da humanidade. Escolha um e veja as perguntas que ele faz.</p>
-        <p class="mk-body">São sugestões. Você confirma, muda ou recusa, e nenhuma vira nota sozinha.</p>
-        <a class="mk-btn mk-btn-secondary" href={withBase("/metodo/")}>Conhecer os Índices Sky</a>
-      </div>
-      <div class="human-pick">
-        {challenges.map((c, i) => (
-          <details name="desafio" open={i === 0}>
-            <summary>{CHALLENGE_NAMES[c.id]!.pt}</summary>
-            <ul>{c.connection_prompts.map((q) => <li>{q}</li>)}</ul>
-          </details>
-        ))}
-      </div>
-    </section>
+      {demo && <section class="pg-sec pg-two" id="exemplo">
+        <div><h2>Um plano de verdade: {demo.name}</h2></div>
+        <div><p class="quiet">{demo.line}</p><a href={withBase("/projects/iautos/")}>Ver o plano do {demo.name}</a></div>
+      </section>}
 
-    <section id="manifesto" class="mk-section mk-container">
-      <div class="mk-split">
-        <div class="mk-split-aside">
-          <p class="mk-kicker">Manifesto</p>
-          <h2 class="mk-h2">Eleve o que está sendo proposto.</h2>
-        </div>
-        <div class="mk-stack">
-          {landingPrinciples.map((p) => (
-            <article class="mk-card mk-card-hover">
-              <span class="mk-num">{p.num}</span>
-              <div>
-                <h3 class="mk-h3">{p.title}</h3>
-                <p class="mk-body">{p.body}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-      </div>
-    </section>
-
-    <section id="fluxo" class="mk-section mk-container">
-      <div class="mk-section-head">
-        <p class="mk-kicker">Para sua próxima ideia</p>
-        <h2 class="mk-h2 mk-center">Da ideia ao plano pronto para construir</h2>
-        <p class="mk-lead mk-center">
-          Uma conversa em sete etapas. Já funciona no seu computador, junto com o Cursor.
-        </p>
-      </div>
-      <ol class="mk-path">
-        {landingSteps.map((s) => (
-          <li>
-            <span class="mk-path-num" aria-hidden="true">{Number(s.num)}</span>
-            <h3 class="mk-h3">{s.title}</h3>
-            <p class="mk-body">{s.body}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-
-    <section id="paisagem-roadmap" class="mk-section mk-section-alt">
-      <div class="mk-container">
-        <div class="mk-roadmap-banner">
-          <div class="mk-roadmap-banner-top">
-            <span class="mk-roadmap-badge">{landscapeRoadmap.badge}</span>
-          </div>
-          <h2 class="mk-h2" style="margin: 0.5rem 0 0.75rem;">{landscapeRoadmap.title}</h2>
-          <p class="mk-body" style="max-width: 46rem; margin: 0 0 1.25rem;">
-            {landscapeRoadmap.summary}
-          </p>
-          <p class="mk-kicker" style="margin-bottom: 0.5rem;">O que já existe hoje</p>
-          <ul class="mk-roadmap-list">
-            {landscapeRoadmap.todayEquivalent.map((eq) => (
-              <li>
-                <code>{eq.id}</code>
-                <span>{eq.role}</span>
-              </li>
-            ))}
-          </ul>
-          <p class="mk-kicker" style="margin: 1.25rem 0 0.5rem;">O que será entregue</p>
-          <div class="mk-chip-row">
-            {landscapeRoadmap.plannedArtifacts.map((a) => (
-              <span class="mk-mini-chip">{a}</span>
-            ))}
-          </div>
-          <div class="mk-hero-actions" style="margin-top: 1.5rem;">
-            <a href={withBase("/produto/#roadmap-paisagem")} class="mk-btn mk-btn-secondary">
-              Ver a prévia
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="indices" class="mk-section mk-container">
-      <div class="mk-section-head">
-        <p class="mk-kicker">Índices Sky</p>
-        <h2 class="mk-h2 mk-center">O bem que o projeto pode fazer, medido</h2>
-        <p class="mk-lead mk-center">
-          Cinco índices abertos formam a nota Sky da sua proposta.
-          As sugestões são opcionais, e você confirma cada uma.
-        </p>
-      </div>
-      <div class="mk-indices-grid">
-        {landingIndices.map((ix) => (
-          <article class="mk-index-card">
-            <div class="mk-index-top">
-              <span class="mk-index-sigla">{ix.sigla}</span>
-              <span class="mk-index-weight">{ix.weight}</span>
-            </div>
-            <h3 class="mk-h3">{ix.name}</h3>
-            <p class="mk-body">{ix.desc}</p>
-          </article>
-        ))}
-      </div>
-      <p class="mk-formula">
-        SKY_SCORE = 0.25×SPI + 0.20×HCE + 0.20×GAP + 0.20×CWB + 0.15×UXD
-      </p>
-      <article class="mk-mpi-card">
-        <div class="mk-index-top">
-          <span class="mk-index-sigla">{landingMpiNote.sigla}</span>
-          <span class="mk-roadmap-badge" style="font-size: 0.62rem;">não entra na nota</span>
-        </div>
-        <h3 class="mk-h3">{landingMpiNote.name}</h3>
-        <p class="mk-body">{landingMpiNote.desc}</p>
-      </article>
-    </section>
-
-    <section id="niveis" class="mk-section mk-section-alt">
-      <div class="mk-container">
-        <div class="mk-section-head">
-          <p class="mk-kicker">Níveis de elevação</p>
-          <h2 class="mk-h2 mk-center">Os quatro níveis de uma proposta</h2>
-        </div>
-        <div class="mk-levels">
-          {landingLevels.map((lv) => (
-            <div class="mk-level">
-              <div class="mk-level-bar" style={`--h: ${lv.h}px; --op: ${lv.op}`} />
-              <div>
-                <div class="mk-level-title">
-                  <span class="mk-h3">{lv.name}</span>
-                  <span class="mk-range">{lv.range}</span>
-                </div>
-                <p class="mk-body">{lv.desc}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-
-    <section class="mk-section mk-container">
-      <div class="mk-cta">
-        <h2 class="mk-h2 mk-center">Comece pela sua ideia</h2>
-        <p class="mk-lead mk-center">
-          Baixe o Skyforge, abra no Cursor e rode este comando.
-        </p>
-        <code class="mk-code">./scripts/sky/sky.ps1 intake -Slug minha-ideia</code>
-        <div class="mk-hero-actions mk-center-actions">
-          <a href={withBase("/produto/")} class="mk-btn mk-btn-primary">Ver como funciona</a>
-          <a href={withBase("/galeria/")} class="mk-btn mk-btn-secondary">Ver projetos</a>
-        </div>
-      </div>
-    </section>
+      <section class="pg-sec pg-two" id="manifesto">
+        <div><h2>Eleve o que está sendo proposto</h2></div>
+        <ul class="rows">{landingPrinciples.map((p) => <li><h3>{p.title}</h3><p>{p.body}</p></li>)}</ul>
+      </section>
+    </div>
   </main>
 
   <MarketingFooter />

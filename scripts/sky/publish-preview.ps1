@@ -1156,7 +1156,6 @@ $preview = [ordered]@{
     package_download = $packageDownload
     public = $isPublic
     published_at = (Get-Date).ToUniversalTime().ToString('o')
-    outputs_dir = $OutputDir
 }
 
 New-Item -ItemType Directory -Path $registryDir -Force | Out-Null

@@ -2,270 +2,103 @@
 import LandingLayout from "../layouts/LandingLayout.astro";
 import MarketingNav from "../components/marketing/MarketingNav.astro";
 import MarketingFooter from "../components/marketing/MarketingFooter.astro";
-import {
-  landscapeRoadmap,
-  produtoApproveStages,
-  produtoLenses,
-  produtoOptions,
-} from "../lib/landing-content";
+import Star from "../components/Star.astro";
+import Command from "../components/Command.astro";
+import { landingSteps, landscapeRoadmap, produtoLenses, produtoOptions } from "../lib/landing-content";
+import { loadExample } from "../lib/registry";
 import { withBase } from "../lib/paths";
 
-const gateCurrent = "pesquisa";
-const gateIdx = produtoApproveStages.indexOf(gateCurrent);
-const dims = [
-  { name: "negócio", pct: 78 },
-  { name: "produto", pct: 62 },
-  { name: "experiência", pct: 55 },
-  { name: "técnica", pct: 40 },
-  { name: "operação", pct: 30 },
-  { name: "propósito", pct: 48 },
+const p = await loadExample();
+const fn = p?.requirements?.functional ?? [], arts = (p?.artifacts ?? []).filter((a) => a.available !== false);
+// Um trecho real do IAutos por etapa: a pessoa vê o que sai, em vez de ler uma promessa.
+const real = p && [
+  "Uma plataforma com a marca do escritório, que una a gestão dos casos e a ajuda da IA.",
+  "Faltava decidir o preço para outros escritórios. O Skyforge sugeriu três modelos, com o efeito de cada um.",
+  `Nota de propósito ${p.sky_score}. O ponto mais forte é a experiência digna, com ${p.indices?.UXD}.`,
+  `${p.market?.competitors?.length} soluções comparadas. O IAutos fica atrás em prazos e intimações, e traz novidade na organização dos casos.`,
+  "O sistema desenhado em três níveis de detalhe, as jornadas principais e duas decisões registradas.",
+  `${arts.length} documentos, com ${fn.length} funções descritas. Destas, ${fn.filter((r) => r.mvp).length} são da primeira versão.`,
+  "Seis fases, da fundação às conexões com outros serviços, e as instruções para os agentes de código.",
 ];
-const benchmarkAxes = [
-  { name: "Cobertura de escopo", verdict: "paridade", note: "Mercado já cobre anúncio e reserva básica." },
-  { name: "Soberania de dados", verdict: "melhor", note: "Tudo fica em arquivos seus, no seu repositório." },
-  { name: "Destino do excedente", verdict: "novo", note: "Poucas iniciativas tratam expiração + renda local." },
-];
+const xs = [30, 64, 42, 72, 28, 58, 40];
+const docs: [string, string][] = [["Visão da ideia", "O problema, para quem é, o que entra e o que fica de fora."], ["Requisitos", "Cada função descrita, com prioridade e versão em que entra."], ["Experiência", "Telas principais, princípios e regras de acessibilidade."], ["Arquitetura", "Diagramas, partes do sistema, conexões e decisões."], ["Fases e instruções", "A ordem de construção e o que dizer aos agentes de IA."]];
 ---
 
-<LandingLayout
-  title="Produto"
-  description="Conte uma ideia, aprove cada etapa e leve requisitos, arquitetura e plano prontos para construir."
->
+<LandingLayout title="Planejar uma ideia" description="Conte uma ideia, aprove cada etapa e leve requisitos, arquitetura e plano prontos para construir.">
   <MarketingNav active="produto" />
+  <main id="main-content" class="pg">
+    <header class="pg-head">
+      <h1>Transforme uma ideia em um plano pronto para construir</h1>
+      <p class="lead">Você conta a ideia em uma conversa, responde ao que falta e aprova as decisões. No fim, tem requisitos, arquitetura e fases em arquivos seus.</p>
+      <div class="pg-acts"><a class="mk-btn mk-btn-primary" href="#comecar">Começar no meu computador</a>{p && <a class="mk-btn mk-btn-secondary" href={withBase("/projects/iautos/")}>Ver um plano pronto</a>}</div>
+    </header>
 
-  <header class="mk-page-hero">
-    <div class="mk-page-hero-inner mk-container">
-      <p class="mk-kicker">Planejar uma ideia</p>
-      <h1>Da ideia ao plano, em uma conversa</h1>
-      <p>
-        Você conta a ideia, responde ao que falta e aprova cada etapa. No fim, leva requisitos, arquitetura e
-        plano em arquivos seus. Abaixo está uma prévia com um projeto de exemplo.
-      </p>
-    </div>
-  </header>
+    <dl class="facts">
+      <div><dt>Para quem</dt><dd>Quem tem uma ideia de aplicativo e quer clareza antes de gastar com a construção.</dd></div>
+      <div><dt>Onde funciona</dt><dd>No seu computador, dentro do Cursor, um editor de código com IA. Neste site ainda não dá para planejar.</dd></div>
+      <div><dt>Quanto custa</dt><dd>O Skyforge é aberto e grátis. O Cursor é de outra empresa e tem planos próprios.</dd></div>
+      <div><dt>Precisa programar?</dt><dd>Para conversar, não. Para instalar, você vai usar o terminal ou pedir ajuda a quem usa.</dd></div>
+    </dl>
 
-  <section class="mk-section mk-container">
-    <div class="mk-produto-grid">
-      <aside class="mk-panel" aria-label="Ideias">
-        <p class="mk-kicker" style="margin-bottom: 0.75rem;">Ideias</p>
-        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
-          <div class="mk-panel" style="padding: 0.85rem; border-color: var(--acc1);">
-            <strong style="font-size: 0.88rem;">rede-hortas</strong>
-            <p class="mk-body" style="font-size: 0.82rem; margin-top: 0.25rem;">
-              <span style="color: var(--acc2);">propósito</span>, nota 72
-            </p>
-          </div>
-          <div class="mk-panel" style="padding: 0.85rem;">
-            <strong style="font-size: 0.88rem;">atlas-oficios</strong>
-            <p class="mk-body" style="font-size: 0.82rem; margin-top: 0.25rem;">
-              <span style="color: var(--acc2);">requisitos</span>, nota 58
-            </p>
-          </div>
-          <p class="mk-body" style="font-size: 0.82rem; border: 1px dashed var(--line); border-radius: 12px; padding: 0.75rem; text-align: center;">
-            + Nova ideia
-          </p>
-        </div>
-      </aside>
-
-      <main class="mk-panel mk-produto-main" aria-label="Conversa e pesquisa">
-        <div class="mk-produto-toolbar">
-          <strong style="font-family: var(--display);">rede-hortas</strong>
-          <div class="mk-view-tabs" role="tablist" aria-label="Vista do produto">
-            <span class="mk-view-tab is-active" aria-selected="true">Conversa</span>
-            <span class="mk-view-tab" aria-selected="false">Pesquisa</span>
-          </div>
-          <span class="mk-project-chip">exemplo</span>
-        </div>
-
-        <div class="mk-dim-row" aria-label="Dimensões de maturidade">
-          {dims.map((d) => (
-            <div class="mk-dim-cell">
-              <span>{d.name}</span>
-              <div class="mk-dim-track">
-                <div class="mk-dim-fill" style={`width: ${d.pct}%`} />
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div class="mk-gate-strip">
-          <div class="mk-gate-chips" aria-label="Etapas">
-            {produtoApproveStages.map((g, i) => (
-              <>
-                <span
-                  class:list={[
-                    "mk-gate-chip",
-                    i === gateIdx && "is-current",
-                    i < gateIdx && "is-done",
-                  ]}
-                >
-                  {g}
-                </span>
-                {i < produtoApproveStages.length - 1 && (
-                  <span class="mk-gate-arrow" aria-hidden="true">→</span>
-                )}
-              </>
-            ))}
-          </div>
-          <span class="mk-project-chip">aguarda sua aprovação</span>
-        </div>
-
-        <div class="mk-chat-bubble mk-chat-agent">
-          <span class="mk-kicker" style="display: block; margin-bottom: 0.35rem;">Skyforge</span>
-          Conte sua ideia com as suas palavras. Eu mostro o que já está claro e pergunto o que falta.
-        </div>
-        <div class="mk-chat-bubble mk-chat-user">
-          <span class="mk-kicker" style="display: block; margin-bottom: 0.35rem;">Você</span>
-          Quero um app que conecte hortas comunitárias a cozinhas de bairro — quem planta encontra
-          quem cozinha, e o excedente vira renda local.
-        </div>
-        <div class="mk-chat-bubble mk-chat-agent">
-          <span class="mk-kicker" style="display: block; margin-bottom: 0.35rem;">Skyforge</span>
-          Anotado. A parte de negócio já está bem definida. Posso pesquisar o que existe de parecido e
-          sugerir o que falta? Nada vira requisito sem o seu sim.
-        </div>
-
-        <div class="mk-landscape-block">
-          <div class="mk-landscape-head">
-            <p class="mk-kicker">O que já existe no mercado</p>
-            <span class="mk-body" style="font-size: 0.82rem;">Diferenciação 66, com fontes</span>
-          </div>
-          <div class="mk-options-grid">
-            {benchmarkAxes.map((ax) => (
-              <article class="mk-option-card">
-                <div class="mk-option-top">
-                  <strong style="font-size: 0.88rem;">{ax.name}</strong>
-                  <span class="mk-mini-chip">{ax.verdict}</span>
-                </div>
-                <p class="mk-body" style="font-size: 0.78rem; margin: 0;">{ax.note}</p>
-              </article>
-            ))}
-          </div>
-          <p class="mk-body" style="font-size: 0.82rem; margin: 0; color: var(--text3);">
-            A arquitetura só começa depois que você aprovar esta pesquisa.
-          </p>
-        </div>
-      </main>
-
-      <aside class="mk-panel" aria-label="Nota Sky">
-        <div class="mk-score-display">
-          <p class="mk-kicker">Nota Sky</p>
-          <div class="mk-score-num">72</div>
-          <p class="mk-body" style="margin-top: 0.5rem;">Nível Horizon, de 60 a 79</p>
-        </div>
-        <p class="mk-kicker" style="margin: 1.25rem 0 0.5rem;">Cinco índices</p>
-        {[
-          { sigla: "Prosperidade", pct: 81 },
-          { sigla: "Consciência", pct: 64 },
-          { sigla: "Desafios globais", pct: 76 },
-          { sigla: "Bem-estar coletivo", pct: 79 },
-          { sigla: "Experiência digna", pct: 55 },
-        ].map((ix) => (
-          <div style="margin-bottom: 0.5rem;">
-            <div style="display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--text3);">
-              <span>{ix.sigla}</span>
-              <span style="color: var(--acc2);">{ix.pct}</span>
-            </div>
-            <div style="height: 4px; border-radius: 2px; background: var(--surface); margin-top: 0.25rem;">
-              <div style={`height: 100%; width: ${ix.pct}%; background: var(--grad); border-radius: 2px;`} />
-            </div>
-          </div>
+    <section class="pg-sec" id="etapas">
+      <h2>Sete etapas, e as decisões são suas</h2>
+      {p && <p class="lead">Junto de cada etapa está o que ela produziu em um projeto real, o <a href={withBase("/projects/iautos/")}>IAutos</a>.</p>}
+      <ol class="trail">
+        {landingSteps.map((s, i) => (
+          <li>
+            <div class="trail-sky" style={`--x: ${xs[i]}%`}>{i < landingSteps.length - 1 && <svg class="ln" aria-hidden="true"><line x1={`${xs[i]}%`} y1="0" x2={`${xs[i + 1]}%`} y2="100%" /></svg>}<Star ring={!!s.approve} last={i === landingSteps.length - 1} /></div>
+            <div class="trail-text"><h3>{s.title}</h3><p>{s.body}</p>{s.approve && <p class="ok">{s.approve}</p>}</div>
+            {real && <div class="trail-ex"><p class="small">No IAutos</p><p>{real[i]}</p></div>}
+          </li>
         ))}
-        <div class="mk-mpi-aside">
-          <div style="display: flex; justify-content: space-between; align-items: baseline;">
-            <span class="mk-kicker" style="margin: 0;">Diferenciação</span>
-            <span style="font-family: var(--mono); font-size: 0.85rem; color: var(--acc2);">66 ±8</span>
-          </div>
-          <p class="mk-body" style="font-size: 0.82rem; margin: 0.35rem 0 0;">
-            Não entra na nota Sky
-          </p>
-        </div>
-      </aside>
-    </div>
+      </ol>
+    </section>
 
-    <!-- ROADMAP: Paisagem (visão High Premium) -->
-    <div id="roadmap-paisagem" class="mk-roadmap-panel">
-      <div class="mk-roadmap-banner-top">
-        <span class="mk-roadmap-badge">{landscapeRoadmap.badge}</span>
+    <section class="pg-sec pg-two">
+      <div>
+        <h2>Como é a conversa</h2>
+        <p class="quiet">Você escreve do seu jeito. O Skyforge organiza, pergunta o que falta e só segue com o seu sim.</p>
       </div>
-      <h2 class="mk-h2" style="margin: 0.65rem 0 0.75rem; font-size: 1.45rem;">
-        Compare soluções antes de escolher
-      </h2>
-      <p class="mk-body" style="max-width: 48rem; margin: 0 0 1.25rem;">
-        {landscapeRoadmap.summary}
-      </p>
+      <figure class="example talk">
+        <figcaption>Exemplo inventado</figcaption>
+        <p class="me"><b>Você</b>Quero um app que conecte hortas comunitárias a cozinhas de bairro.</p>
+        <p><b>Skyforge</b>Entendi: quem planta encontra quem cozinha. Quem paga pelo que sobra, e como o dinheiro chega à horta?</p>
+        <p class="me"><b>Você</b>A cozinha paga pelo app, e a horta recebe na semana seguinte.</p>
+        <p><b>Skyforge</b>Anotado. Posso procurar o que já existe de parecido? Nada vira requisito sem você aprovar.</p>
+      </figure>
+    </section>
 
-      <div class="mk-landscape-block" style="opacity: 0.92;">
-        <div class="mk-landscape-head">
-          <p class="mk-kicker">Seis ângulos, em um exemplo</p>
-        </div>
-        <div class="mk-lenses-grid">
-          {produtoLenses.map((ln) => (
-            <article class="mk-lens-card">
-              <div class="mk-lens-title">
-                <span class="mk-num">{ln.num}</span>
-                <h3 class="mk-h3" style="font-size: 0.92rem; margin: 0;">{ln.title}</h3>
-              </div>
-              <div class="mk-chip-row">
-                {ln.chips.map((ch) => <span class="mk-mini-chip">{ch}</span>)}
-              </div>
-              <p class="mk-body" style="font-size: 0.78rem; margin: 0;">{ln.note}</p>
-            </article>
-          ))}
-        </div>
-        <div class="mk-guardrail">
-          <span class="mk-kicker">Regra</span>
-          <p class="mk-body" style="font-size: 0.82rem; margin: 0;">
-            IA sozinha não é solução. Toda opção com IA explica como funciona, como pode falhar e qual é a alternativa sem ela.
-          </p>
-        </div>
+    <section class="pg-sec">
+      <h2>O que você leva</h2>
+      <p class="lead">Arquivos de texto que são seus. Servem para você, para quem vai construir e para agentes de IA.</p>
+      <ul class="rows">{docs.map(([n, d]) => <li><h3>{n}</h3><p>{d}</p></li>)}</ul>
+      {p && <p style="margin-top: 1.5rem"><a href={withBase("/projects/iautos/artefatos/")}>Abrir os arquivos do IAutos</a></p>}
+    </section>
+
+    <section class="pg-sec pg-two">
+      <div><h2>A ideia também recebe uma nota de propósito</h2></div>
+      <div><p class="quiet">Cinco perguntas mostram que bem a proposta pode fazer e onde ela pode servir melhor. A nota é da proposta, nunca da pessoa.</p><a href={withBase("/metodo/")}>Entender a nota de propósito</a></div>
+    </section>
+
+    <section class="pg-sec" id="comecar">
+      <h2>Comece no seu computador</h2>
+      <p class="lead">Você precisa do Git, do <a href="https://cursor.com" rel="noopener">Cursor</a> e do PowerShell. O PowerShell já vem no Windows e pode ser instalado no Mac e no Linux.</p>
+      <ol class="start">
+        <li><h3>Baixe o Skyforge</h3><p class="quiet">Rode no terminal, na pasta em que você guarda seus projetos.</p><Command text="git clone https://github.com/sraphaz/sky-forge.git" /></li>
+        <li><h3>Crie a sua ideia</h3><p class="quiet">Entre na pasta e troque “minha-ideia” por um nome curto, sem espaços.</p><Command text="cd sky-forge" /><Command text="./scripts/sky/sky.ps1 intake -Slug minha-ideia" /></li>
+        <li><h3>Abra a pasta no Cursor e converse</h3><p class="quiet">Cole esta mensagem no chat e continue com as suas palavras.</p><Command text="Quero planejar a ideia minha-ideia no Skyforge. Me guie uma pergunta por vez." /></li>
+      </ol>
+      <p class="quiet">Nada é publicado sem você pedir. Se travar, <a href="https://github.com/sraphaz/sky-forge/issues" rel="noopener">conte o que aconteceu no GitHub</a>.</p>
+    </section>
+
+    <section class="pg-sec" id="roadmap-paisagem">
+      <h2>Em breve: comparar soluções lado a lado</h2>
+      <p class="lead">{landscapeRoadmap.summary}</p>
+      <div class="folds">
+        <details class="fold"><summary><span>Os seis ângulos, em um exemplo inventado</span></summary><div><ul class="rows">{produtoLenses.map((l) => <li><h3>{l.title}</h3><p>{l.note}</p></li>)}</ul></div></details>
+        <details class="fold"><summary><span>Quatro opções para a mesma ideia</span></summary><div><ul class="rows">{produtoOptions.map((o) => <li><h3>{o.title}{o.reco && ", a de maior confiança no exemplo"}</h3><p>{o.desc}</p></li>)}</ul><p class="quiet" style="margin-top: 1rem">Toda opção com IA vai explicar como pode falhar e qual é a alternativa sem ela. A escolha é sua.</p></div></details>
       </div>
-
-      <div class="mk-landscape-block" style="margin-top: 1.25rem; opacity: 0.92;">
-        <div class="mk-landscape-head">
-          <p class="mk-kicker">Opções, em um exemplo</p>
-        </div>
-        <div class="mk-options-grid">
-          {produtoOptions.map((op) => (
-            <article class:list={["mk-option-card", op.reco && "is-reco"]}>
-              <div class="mk-option-top">
-                <div class="mk-option-id">
-                  <span class="mk-option-letter">Opção {op.letter}</span>
-                  <span class="mk-mini-chip">{op.strategy}</span>
-                </div>
-                {op.reco && <span class="mk-reco-badge">maior confiança</span>}
-              </div>
-              <h3 class="mk-h3" style="font-size: 0.95rem; margin: 0;">{op.title}</h3>
-              <p class="mk-body" style="font-size: 0.78rem; margin: 0;">{op.desc}</p>
-              <p class="mk-body" style="font-size: 0.82rem; margin: 0; color: var(--text3);">{op.evidence}</p>
-            </article>
-          ))}
-        </div>
-      </div>
-
-      <div class="mk-decision-gate" style="margin-top: 1.25rem;">
-        <div class="mk-decision-icon" aria-hidden="true">⏸</div>
-        <div>
-          <strong style="font-family: var(--display); display: block; margin-bottom: 0.35rem;">
-            Você escolhe a solução
-          </strong>
-          <p class="mk-body" style="font-size: 0.82rem; margin: 0;">
-            Hoje a arquitetura já espera a sua aprovação. Com esta novidade, você também vai escolher entre as opções lado a lado.
-          </p>
-        </div>
-      </div>
-    </div>
-
-    <div class="mk-cta" style="margin-top: 2.5rem;">
-      <p class="mk-lead">Para usar, baixe o Skyforge e rode estes comandos no seu computador.</p>
-      <code class="mk-code">./scripts/sky/sky.ps1 intake -Slug minha-ideia</code>
-      <code class="mk-code" style="margin-top: 0.5rem;">./scripts/sky/sky.ps1 benchmark -Slug minha-ideia</code>
-      <div class="mk-hero-actions mk-center-actions">
-        <a href={withBase("/hub/")} class="mk-btn mk-btn-primary">Abrir hub de projetos</a>
-        <a href={withBase("/")} class="mk-btn mk-btn-secondary">Voltar ao início</a>
-      </div>
-    </div>
-  </section>
-
+    </section>
+  </main>
   <MarketingFooter />
 </LandingLayout>

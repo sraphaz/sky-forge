@@ -1,8 +1,10 @@
 ---
 import BaseLayout from "../../../layouts/BaseLayout.astro";
-import ProjectSectionNav from "../../../components/ProjectSectionNav.astro";
+import ProjectHead from "../../../components/ProjectHead.astro";
+import { projectPages } from "../../../lib/project-pages";
 import ArtifactExplorer from "../../../components/ArtifactExplorer.astro";
 import { loadIndex, loadPreview, loadAgentsView } from "../../../lib/registry";
+import { extractGaps } from "../../../lib/gaps";
 import { withBase } from "../../../lib/paths";
 
 export async function getStaticPaths() {
@@ -17,50 +19,19 @@ const project = await loadPreview(slug!);
 const agents = await loadAgentsView(slug!);
 
 if (!project) {
-  return Astro.redirect(withBase("/hub/"));
+  return Astro.redirect(withBase("/galeria/"));
 }
 
+const name = projectPages[slug!]?.name ?? project.title ?? slug!;
 const artifacts = project.artifacts ?? [];
 const availableCount = artifacts.filter((a) => a.available !== false).length;
 ---
 
-<BaseLayout
-  title={`${project.title} — Artefatos`}
-  description={`Pacote gerado pelo Skyforge: ${availableCount} artefatos disponíveis para ${project.title}.`}
->
-  <header class="site-header project-hero project-hero-compact">
-    <div class="container">
-      <a class="back-link" href={withBase(`/projects/${slug}/`)} style="color: var(--color-sky-glow);">
-        ← Voltar ao projeto
-      </a>
-      <div class="meta-row">
-        <span class="badge">Pacote Skyforge</span>
-        <span class="chip chip-light">{availableCount} artefatos</span>
-      </div>
-      <h1>Artefatos gerados</h1>
-      <p class="hero-lead">
-        Navegue pelo pacote exportado — resumos sanitizados para preview público.
-        Diagramas C4 usam LikeC4; sequências usam Mermaid. Cloud Design (extensão Skyforge) aparece só como metadados — não é Claude.
-      </p>
-    </div>
-  </header>
-
-  <div class="container">
-    <ProjectSectionNav slug={slug!} hasProcess={agents != null} activeSection="artefatos" />
-  </div>
-
-  <main id="main-content" class="container project-sections">
-    <section class="panel project-section">
-      <h2 class="section-title">Explorador de artefatos</h2>
-      <p class="panel-hint">
-        Cada cartão representa um arquivo ou pasta do pacote em
-        {project.outputs_dir ? (
-          <> <code>{project.outputs_dir}</code></>
-        ) : (
-          " outputs/"
-        )}.
-        Clique em um cartão para abrir a visualização em foco — o conteúdo não aparece inline na grade.
-      </p>
+<BaseLayout title={`Arquivos do plano: ${name}`} description={`Os ${availableCount} arquivos do plano do ${name}, em versão resumida.`} navActive="projetos">
+  <ProjectHead slug={slug!} name={name} title="Arquivos do plano" lead={`${availableCount} documentos que o Skyforge gerou para o ${name}, em versão resumida. Abra qualquer um para ler aqui mesmo.`} tab="arquivos" process={agents != null} pending={extractGaps(project).total_count} />
+  <main id="main-content" class="pg">
+    <section class="pg-sec" style="border-top: 0">
+      <h2 class="sr-only">Lista de arquivos</h2>
       <ArtifactExplorer artifacts={artifacts} slug={slug!} />
     </section>
   </main>

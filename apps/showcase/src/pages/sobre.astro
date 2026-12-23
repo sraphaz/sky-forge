@@ -1,224 +1,48 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
-import HubHeader from "../components/HubHeader.astro";
+import LandingLayout from "../layouts/LandingLayout.astro";
+import MarketingNav from "../components/marketing/MarketingNav.astro";
+import MarketingFooter from "../components/marketing/MarketingFooter.astro";
+import Command from "../components/Command.astro";
 import { withBase } from "../lib/paths";
+const repo = "https://github.com/sraphaz/sky-forge/blob/main/docs/_meta/";
 ---
 
-<BaseLayout
-  title="Sobre a plataforma"
-  description="Como o Skyforge funciona — navegador, instalação local, export para IA e privacidade"
-  navActive="sobre"
->
-  <HubHeader
-    kicker="PLATAFORMA · MIT"
-    title="Sobre o Skyforge"
-    subtitle="Funil conversacional que transforma ideias em especificação verificável — maturidade, índices SKY e pacote exportável."
-    showBack
-    backHref={withBase("/hub/")}
-    backLabel="← Hub de projetos"
-  />
+<LandingLayout title="Sobre" description="O que é o Skyforge, onde cada parte funciona e o que acontece com os seus dados.">
+  <MarketingNav active="none" />
+  <main id="main-content" class="pg">
+    <header class="pg-head">
+      <h1>Sobre o Skyforge</h1>
+      <p class="lead">O Skyforge ajuda quem cria software em dois momentos: para enxergar o que os projetos já mostram e para planejar bem o próximo.</p>
+    </header>
 
-  <main id="main-content" class="container">
-    <section class="panel">
-      <h3>O que é</h3>
-      <p>
-        Skyforge conduz intake, elevação, arquitetura e entrega em etapas com gates humanos.
-        Agentes especializados produzem artefatos YAML, roadmap e scaffold — tudo auditável.
-        Você decide uma ação por vez: exportar, publicar preview ou implementar.
-      </p>
+    <section class="pg-sec pg-two">
+      <div><h2>Ver sua carta</h2><p class="quiet">Lê os projetos públicos de um perfil do GitHub e mostra sete competências, com os arquivos que as sustentam. Funciona neste site, sem conta.</p><a href={withBase("/avaliar/")}>Ver minha carta</a></div>
+      <div id="instalacao-local"><h2>Planejar uma ideia</h2><p class="quiet">Uma conversa em sete etapas que termina em requisitos, arquitetura e fases. Funciona no seu computador, com o Cursor.</p><a href={withBase("/produto/#comecar")}>Começar no meu computador</a></div>
     </section>
 
-    <section class="panel">
-      <h3>Dois modos de uso</h3>
-      <div class="two-col">
-        <div>
-          <h4 class="subheading">Navegador (este site)</h4>
-          <p>
-            Galeria read-only dos projetos publicados com opt-in
-            (<code>publish -Public</code>). Ideal para compartilhar visão — sem briefs completos
-            nem dados sensíveis.
-          </p>
-          <ul class="phase-list">
-            <li class="phase-item phase-done">
-              <span class="phase-dot"></span>
-              <span>Maturidade, índices SKY, roadmap</span>
-            </li>
-            <li class="phase-item phase-done">
-              <span class="phase-dot"></span>
-              <span>Como foi produzido — agentes e auditoria</span>
-            </li>
-            <li class="phase-item phase-pending">
-              <span class="phase-dot"></span>
-              <span>Export e Git — instalação local</span>
-            </li>
-          </ul>
-        </div>
-        <div id="instalacao-local">
-          <h4 class="subheading">Instalação local</h4>          <p>
-            CLI <code>sky.ps1</code> no clone do repo. Sessões em
-            <code>.sky/sessions/</code>; pacotes em pasta externa
-            (<code>SKY_OUTPUTS_DIR</code>).
-          </p>
-          <pre class="code-block"><code>./scripts/sky/sky.ps1 intake -Slug meu-projeto
-./scripts/sky/sky.ps1 export -Slug meu-projeto
-./scripts/sky/sky.ps1 showcase</code></pre>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel">
-      <h3>Fluxo da jornada</h3>
-      <ol class="flow-list">
-        <li><strong>Chegada</strong> — conversa natural, lacunas e maturidade</li>
-        <li><strong>Elevar & UX</strong> — índices SKY, acessibilidade, tokens</li>
-        <li><strong>Especificar</strong> — requisitos, integrações, roadmap</li>
-        <li><strong>Entregar</strong> — pacote em pasta externa (privado)</li>
-        <li><strong>Apresentar</strong> — preview sanitizado na galeria (opt-in)</li>
-        <li><strong>Implementar</strong> — scaffold e prompts para o repo do app</li>
-      </ol>
-    </section>
-
-    <section class="panel">
-      <h3>Camadas de dados</h3>
-      <p class="panel-hint">Privacidade por padrão — três camadas separadas.</p>
-      <div class="layers-diagram">
-        <div class="layer layer-core">
-          <strong>Core (MIT)</strong>
-          <span>Código, agentes, docs — repo sky-forge</span>
-        </div>
-        <div class="layer layer-outputs">
-          <strong>Pacotes completos</strong>
-          <span>Pasta externa · briefs, scaffold, Cloud Design</span>
-        </div>
-        <div class="layer layer-preview">
-          <strong>Previews na galeria</strong>
-          <span><code>showcase/registry/</code> · metadados sanitizados</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel">
-      <h3>Na galeria vs. no pacote</h3>
-      <div class="two-col">
-        <div>
-          <h4 class="subheading">Galeria (pública, opt-in)</h4>
-          <p class="panel-hint">Visão do app, requisitos, arquitetura, roadmap e trilha de produção.</p>
-        </div>
-        <div>
-          <h4 class="subheading">Pacote externo (privado)</h4>
-          <p class="panel-hint">Brief completo, Cloud Design proprietário, prompts e scaffold.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel" id="export-ia">
-      <h3>Exportar para IA</h3>
-      <p>
-        Escolha escopo (essencial, especificação ou completo) e gere um
-        <code>SKY_AI_CONTEXT.md</code> sanitizado — sem paths absolutos nem protótipos
-        proprietários — para colar em Cursor, Claude ou CI.
-        Export e publish nunca no mesmo passo.
-      </p>
-      <pre class="code-block"><code>./scripts/sky/sky.ps1 export -Slug meu-projeto -ForAI -Scope essential</code></pre>
-    </section>
-
-    <section class="panel" id="repositorio-git">
-      <h3>Repositório Git</h3>
-      <p>
-        Abordagem <strong>local-first</strong>: aponte a pasta de trabalho; detectamos
-        <code>.git</code> automaticamente. Remoto e credenciais ficam opcionais — sem OAuth
-        obrigatório no MVP.
-      </p>
-    </section>
-
-    <section class="panel">
-      <h3>Documentação</h3>
-      <ul class="doc-links">
-        <li><code>docs/_meta/SKY_APP_UX.md</code> — spec de UX do produto</li>
-        <li><code>docs/_meta/USER_JOURNEY.md</code> — jornada e fases</li>
-        <li><code>docs/_meta/OUTPUTS_AND_SHOWCASE.md</code> — outputs e showcase</li>
-        <li><code>docs/_meta/ROADMAP.md</code> — roadmap por horizonte, com critérios de aceite</li>
+    <section class="pg-sec" id="privacidade">
+      <h2>O que acontece com os seus dados</h2>
+      <ul class="rows">
+        <li><h3>Na carta</h3><p>A leitura acontece no seu navegador, com o que já é público no GitHub. Nada é enviado para nós.</p></li>
+        <li><h3>No plano da ideia</h3><p>Conversa e arquivos ficam no seu computador, em uma pasta que você escolhe. O Cursor tem regras próprias de privacidade.</p></li>
+        <li><h3>Nos projetos publicados</h3><p>Só aparece aqui um resumo, e só quando quem criou manda publicar. O plano completo continua privado.</p></li>
       </ul>
     </section>
 
-    <p style="margin-top: 1.5rem;">
-      <a href={withBase("/hub/")}>Ver projetos →</a>
-    </p>
+    <section class="pg-sec" id="mais">
+      <h2>Para quem já planeja com o Skyforge</h2>
+      <div class="folds">
+        <details class="fold" id="export-ia" open><summary><span>Levar o plano para uma IA</span></summary><div><p class="quiet">Escolha o tamanho (essencial, especificação ou completo). O Skyforge gera um arquivo de contexto sem caminhos do seu computador nem protótipos proprietários, para usar no Cursor, no Claude ou em testes automáticos.</p><Command text="./scripts/sky/sky.ps1 export -Slug minha-ideia -ForAI -Scope essential" /></div></details>
+        <details class="fold" id="repositorio-git"><summary><span>Ligar o plano ao repositório do app</span></summary><div><p class="quiet">Aponte a pasta em que você trabalha, e o Skyforge reconhece o Git que já estiver nela. Não precisa de repositório remoto nem de login.</p><Command text="./scripts/sky/sky.ps1 link -Slug minha-ideia -WorkspacePath ../meu-app -PullSpec" /></div></details>
+        <details class="fold"><summary><span>Publicar um resumo</span></summary><div><p class="quiet">É opcional e nunca acontece junto com a entrega do plano.</p><Command text="./scripts/sky/sky.ps1 publish -Slug minha-ideia -Public" /></div></details>
+      </div>
+    </section>
+
+    <section class="pg-sec">
+      <h2>Código e documentação</h2>
+      <p class="quiet">O núcleo é aberto, sob licença MIT. O módulo sky-cloud-design é proprietário.</p>
+      <ul class="plain"><li><a href="https://github.com/sraphaz/sky-forge">Código no GitHub</a></li><li><a href={`${repo}USER_JOURNEY.md`}>As etapas em detalhe</a></li><li><a href={`${repo}OUTPUTS_AND_SHOWCASE.md`}>Onde ficam os arquivos e o que é publicado</a></li><li><a href={`${repo}SKY_APP_UX.md`}>Decisões de experiência</a></li><li><a href={`${repo}ROADMAP.md`}>Próximos passos</a></li></ul>
+    </section>
   </main>
-</BaseLayout>
-
-<style>
-  .code-block {
-    background: var(--color-sky-deep);
-    color: var(--color-sky-glow);
-    padding: 1rem 1.25rem;
-    border-radius: var(--radius);
-    font-size: 0.82rem;
-    overflow-x: auto;
-    margin: 0.75rem 0 0;
-  }
-
-  .code-block code {
-    font-family: ui-monospace, monospace;
-    white-space: pre-wrap;
-  }
-
-  .layers-diagram {
-    display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
-  }
-
-  .layer {
-    display: grid;
-    gap: 0.25rem;
-    padding: 0.85rem 1rem;
-    border-radius: var(--radius);
-    border: 1px solid var(--color-border);
-    font-size: 0.9rem;
-  }
-
-  .layer span {
-    color: var(--color-text-muted);
-    font-size: 0.85rem;
-  }
-
-  .layer-core {
-    background: var(--surface);
-    border-color: var(--line);
-  }
-
-  .layer-outputs {
-    background: var(--surface);
-  }
-
-  .layer-preview {
-    background: var(--color-status-ok-bg);
-    border-color: var(--acc2);
-  }
-
-  .flow-list {
-    margin: 0;
-    padding-left: 1.25rem;
-    color: var(--color-text-muted);
-    font-size: 0.92rem;
-  }
-
-  .flow-list li {
-    margin-bottom: 0.5rem;
-  }
-
-  .flow-list strong {
-    color: var(--color-text);
-  }
-
-  .doc-links {
-    margin: 0;
-    padding-left: 1.25rem;
-    font-size: 0.92rem;
-  }
-
-  .doc-links li {
-    margin-bottom: 0.4rem;
-  }
-</style>
+  <MarketingFooter />
+</LandingLayout>
