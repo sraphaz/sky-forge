@@ -234,7 +234,6 @@ export type ProjectPreview = ProjectIndexEntry & {
   artifacts?: PackageArtifact[];
   package_download?: PackageDownloadMeta | null;
   published_at?: string;
-  outputs_dir?: string;
 };
 
 export function loadIndex(): { version: string; projects: ProjectIndexEntry[] } {
@@ -261,10 +260,10 @@ export function formatPercent(value: number | undefined): string {
 const dimensionLabels: Record<string, string> = {
   business: "Negócio",
   product: "Produto",
-  ux_design: "UX",
-  technical: "Técnico",
-  sustainability: "Sustentação",
-  elevation: "Elevação",
+  ux_design: "Experiência",
+  technical: "Tecnologia",
+  sustainability: "Operação",
+  elevation: "Propósito",
 };
 
 export function dimensionLabel(key: string): string {
@@ -274,10 +273,10 @@ export function dimensionLabel(key: string): string {
 const indexLabels: Record<string, string> = {
   SPI: "Prosperidade",
   HCE: "Consciência",
-  GAP: "Alinhamento planetário",
+  GAP: "Desafios globais",
   CWB: "Bem-estar coletivo",
-  UXD: "Dignidade UX",
-  MPI: "Posicionamento de mercado",
+  UXD: "Experiência digna",
+  MPI: "Diferenciação",
 };
 
 export function indexLabel(key: string): string {
@@ -335,12 +334,12 @@ export function phaseClass(status: string): string {
 
 const pipelineLabels: Record<string, string> = {
   market_research: "Pesquisa de mercado",
-  sky_elevation: "Elevação SKY",
-  ux_review: "Revisão UX",
+  sky_elevation: "Propósito",
+  ux_review: "Experiência",
   architecture: "Arquitetura",
-  roadmap: "Roadmap",
-  prompt_compile: "Compilação de prompts",
-  cloud_design_export: "Cloud Design",
+  roadmap: "Fases",
+  prompt_compile: "Instruções para IA",
+  cloud_design_export: "Protótipos de tela",
   full_package: "Pacote completo",
 };
 
@@ -349,12 +348,12 @@ export function pipelineLabel(stage: string): string {
 }
 
 const stageLabels: Record<string, string> = {
-  brief: "Brief & maturidade",
-  requirements: "Requisitos & roadmap",
-  architecture: "Arquitetura & UX",
-  prompts: "Prompts",
-  scaffold: "Scaffold",
-  "cloud-design": "Cloud Design",
+  brief: "Visão da ideia",
+  requirements: "Requisitos e fases",
+  architecture: "Arquitetura e experiência",
+  prompts: "Instruções para IA",
+  scaffold: "Início do repositório",
+  "cloud-design": "Protótipos de tela",
 };
 
 export function stageLabel(stage: string | undefined): string {
@@ -461,21 +460,21 @@ export function autonomyLabel(id: string): string {
   const labels: Record<string, string> = {
     observe: "Observar",
     consult: "Consultar",
-    route: "Rotear",
+    route: "Encaminhar",
     activate: "Ativar",
-    invoke_skill: "Skill",
-    side_effect: "Externo",
-    public: "Público",
+    invoke_skill: "Usar uma ferramenta",
+    side_effect: "Agir fora do projeto",
+    public: "Publicar",
   };
   return labels[id] ?? id;
 }
 
 export function gateLabel(id: string): string {
   const labels: Record<string, string> = {
-    brief: "Brief aprovado",
-    elevation: "Elevação",
-    package: "Pacote exportável",
-    public_showcase: "Showcase público",
+    brief: "Visão da ideia",
+    elevation: "Propósito",
+    package: "Entrega do plano",
+    public_showcase: "Publicação do resumo neste site",
   };
   return labels[id] ?? id;
 }

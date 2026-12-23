@@ -1,8 +1,10 @@
 ---
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import AgentsPanel from "../../../components/AgentsPanel.astro";
-import ProjectSectionNav from "../../../components/ProjectSectionNav.astro";
+import ProjectHead from "../../../components/ProjectHead.astro";
+import { projectPages } from "../../../lib/project-pages";
 import { loadIndex, loadPreview, loadAgentsView } from "../../../lib/registry";
+import { extractGaps } from "../../../lib/gaps";
 import { withBase } from "../../../lib/paths";
 
 export async function getStaticPaths() {
@@ -17,36 +19,16 @@ const project = await loadPreview(slug!);
 const agents = await loadAgentsView(slug!);
 
 if (!project) {
-  return Astro.redirect(withBase("/hub/"));
+  return Astro.redirect(withBase("/galeria/"));
 }
+const name = projectPages[slug!]?.name ?? project.title ?? slug!;
 ---
 
-<BaseLayout title={`Como foi produzido — ${project.title}`} description="Trilha Skyforge: agentes, gates e auditoria">
-  <header class="site-header">
-    <div class="container">
-      <a class="back-link" href={withBase(`/projects/${slug}/`)} style="color: var(--color-sky-glow);">← Visão do aplicativo</a>
-      <span class="badge">Skyforge · meta</span>
-      <h1>{project.title}</h1>
-      <p>
-        Como o Skyforge produziu este pacote — coreografia, gates humanos e trilha de eventos.
-        Para a proposta do app, volte à <a href={withBase(`/projects/${slug}/`)} style="color: var(--color-sky-glow);">página do projeto</a>.
-      </p>
-    </div>
-  </header>
-
-  <div class="container">
-    <ProjectSectionNav slug={slug!} hasProcess activeSection="agentes" />
-  </div>
-
-  <main class="container">
-    {agents ? (
-      <AgentsPanel agents={agents} projectTitle={project.title} slug={slug!} />
-    ) : (
-      <section class="panel empty-state">
-        <p>Snapshot de agentes ainda não publicado para este projeto.</p>
-        <p><code>./scripts/sky/sky.ps1 publish -Slug {slug}</code></p>
-        <p><a href={withBase(`/projects/${slug}/`)}>← Voltar à visão do aplicativo</a></p>
-      </section>
+<BaseLayout title={`Como foi feito: ${name}`} description={`Quem fez o quê no plano do ${name}, e o que uma pessoa aprovou.`} navActive="projetos">
+  <ProjectHead slug={slug!} name={name} title="Como este plano foi feito" lead="Agentes de IA fizeram o trabalho, e uma pessoa aprovou os passos importantes. Tudo ficou registrado." tab="como" pending={extractGaps(project).total_count} />
+  <main id="main-content" class="pg">
+    {agents ? <AgentsPanel agents={agents} projectTitle={name} slug={slug!} /> : (
+      <section class="pg-sec" style="border-top: 0"><h2>Registro ainda não publicado</h2><p class="quiet">Quem cuida do projeto pode publicar com <code>./scripts/sky/sky.ps1 publish -Slug {slug}</code>.</p></section>
     )}
   </main>
 </BaseLayout>

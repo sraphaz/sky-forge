@@ -2,76 +2,21 @@
  *  Paisagem de soluções = visão High Premium em roadmap — não produto entregue. */
 
 export const landingPrinciples = [
-  { num: "01", title: "Cada etapa deixa tudo mais claro", body: "Você começa com uma ideia solta e termina com problema, requisitos, arquitetura e plano escritos. Nada se perde no caminho." },
-  { num: "02", title: "Toda afirmação tem prova", body: "Notas levam aos arquivos que as sustentam, e pesquisas mostram as fontes. Quando falta evidência, isso é dito." },
-  { num: "03", title: "A decisão é sempre sua", body: "O Skyforge sugere como a proposta pode servir melhor às pessoas. Você aceita, muda ou recusa cada sugestão." },
+  { title: "Cada etapa deixa tudo mais claro", body: "Você começa com uma ideia solta e termina com problema, requisitos, arquitetura e plano escritos. Nada se perde no caminho." },
+  { title: "Toda afirmação tem prova", body: "Notas levam aos arquivos que as sustentam, e pesquisas mostram as fontes. Quando falta evidência, isso é dito." },
+  { title: "A decisão é sempre sua", body: "O Skyforge sugere como a proposta pode servir melhor às pessoas. Você aceita, muda ou recusa cada sugestão." },
 ];
 
-/** Passos do funil entregue hoje — espelha USER_JOURNEY.md */
-export const landingSteps: {
-  num: string;
-  title: string;
-  body: string;
-  lift: number;
-  op: number;
-  status?: "live" | "roadmap";
-}[] = [
-  {
-    num: "01",
-    title: "Conte a ideia",
-    body: "Escreva como contaria a um colega. Não há formulário.",
-    lift: 0,
-    op: 0.35,
-    status: "live",
-  },
-  {
-    num: "02",
-    title: "Responda ao que falta",
-    body: "O Skyforge pergunta sobre negócio, produto, experiência, tecnologia e operação, e mostra o que ainda está vago.",
-    lift: 18,
-    op: 0.42,
-    status: "live",
-  },
-  {
-    num: "03",
-    title: "Melhore a proposta",
-    body: "Receba sugestões para servir melhor às pessoas e cuidar da experiência. Você confirma cada uma.",
-    lift: 36,
-    op: 0.52,
-    status: "live",
-  },
-  {
-    num: "04",
-    title: "Conheça o que já existe",
-    body: "Veja soluções e tecnologias parecidas, com as fontes. Você aprova a pesquisa antes de seguir.",
-    lift: 54,
-    op: 0.62,
-    status: "live",
-  },
-  {
-    num: "05",
-    title: "Desenhe o sistema",
-    body: "Receba diagramas, domínios e decisões registradas. A próxima etapa só começa com a sua aprovação.",
-    lift: 72,
-    op: 0.74,
-    status: "live",
-  },
-  {
-    num: "06",
-    title: "Leve o pacote",
-    body: "Tudo sai organizado em arquivos seus. Publicar uma prévia é opcional.",
-    lift: 90,
-    op: 0.86,
-    status: "live",
-  },
-  {
-    num: "07",
-    title: "Comece a construir",
-    body: "O repositório do app já nasce com estrutura e instruções para pessoas e agentes de IA.",
-    lift: 108,
-    op: 1,
-    status: "live",
-  },
+/** As sete etapas (docs/_meta/USER_JOURNEY.md). Única lista do site: início e Planejar usam esta.
+ *  `approve` marca onde o Skyforge para e espera a pessoa (sky approve -Stage). */
+export const landingSteps: { title: string; short: string; body: string; approve?: string }[] = [
+  { title: "Conte a ideia", short: "Do seu jeito, em uma conversa.", body: "Escreva como contaria a um colega. Não há formulário." },
+  { title: "Responda ao que falta", short: "Ele pergunta o que ainda está vago.", body: "O Skyforge pergunta sobre negócio, produto, experiência, tecnologia e operação, e mostra o que ainda está vago.", approve: "Você aprova a visão da ideia" },
+  { title: "Melhore a proposta", short: "Sugestões para servir melhor às pessoas.", body: "Receba sugestões para servir melhor às pessoas e cuidar da experiência. A ideia ganha uma nota de propósito.", approve: "Você aceita, muda ou recusa cada sugestão" },
+  { title: "Conheça o que já existe", short: "Soluções parecidas, com as fontes.", body: "Veja soluções e tecnologias parecidas, com as fontes, e em que a sua ideia é diferente.", approve: "Você aprova a pesquisa" },
+  { title: "Desenhe o sistema", short: "Diagramas e decisões registradas.", body: "Receba diagramas, as partes do sistema e as decisões registradas, com o motivo de cada uma.", approve: "Você aprova a arquitetura" },
+  { title: "Leve o plano", short: "Tudo em arquivos seus.", body: "Requisitos, arquitetura e fases saem organizados em arquivos seus.", approve: "Você decide se publica um resumo ou se mantém tudo privado" },
+  { title: "Comece a construir", short: "O repositório já nasce pronto.", body: "O repositório do app nasce com a estrutura e com instruções para pessoas e agentes de IA." },
 ];
 
 /** Visão High Premium — ainda não é agente/artefato no core */
@@ -80,48 +25,13 @@ export const landscapeRoadmap = {
   badge: "Em breve",
   summary:
     "Antes de desenhar o sistema, compare de duas a cinco opções de solução vistas por seis ângulos e escolha uma. Ainda não está pronto: hoje a pesquisa de mercado cobre parte disso.",
-  todayEquivalent: [
-    { id: "market-scout", role: "Pesquisa de mercado e stack" },
-    { id: "market-benchmark", role: "Comparação com o mercado e fontes" },
-    { id: "sky approve -Stage research", role: "Sua aprovação da pesquisa" },
-  ],
-  plannedArtifacts: [
-    "solution-landscape.yaml",
-    "solution-options.yaml",
-    "solution-decision.md",
-  ],
-};
-
-export const landingIndices = [
-  { sigla: "SPI", weight: "0.25", name: "Prosperidade", desc: "Amplia acesso, renda local e autonomia." },
-  { sigla: "HCE", weight: "0.20", name: "Consciência", desc: "Ajuda a aprender, refletir e se conectar, sem manipular." },
-  { sigla: "GAP", weight: "0.20", name: "Desafios globais", desc: "Contribui com problemas urgentes do planeta." },
-  { sigla: "CWB", weight: "0.20", name: "Bem-estar coletivo", desc: "Cuida da saúde e dos laços da comunidade." },
-  { sigla: "UXD", weight: "0.15", name: "Experiência digna", desc: "É acessível, calmo e claro de usar." },
-];
-
-/** Fora do SKY_SCORE composto (espec v1.2) — já entregue via market-benchmark */
-export const landingMpiNote = {
-  sigla: "MPI",
-  name: "Diferenciação",
-  desc: "Mostra o quanto a proposta é nova diante do mercado e do código aberto. Aparece ao lado da nota, sem entrar na conta.",
 };
 
 export const landingLevels = [
-  { name: "Ground", range: "0–39", h: 70, op: 0.35, desc: "Resolve um problema local. Já é válido assim." },
-  { name: "Rise", range: "40–59", h: 130, op: 0.55, desc: "Tem ligações iniciais com o bem coletivo." },
-  { name: "Horizon", range: "60–79", h: 190, op: 0.78, desc: "O impacto mais amplo faz parte da proposta." },
-  { name: "Sky", range: "80–100", h: 250, op: 1, desc: "A prosperidade das pessoas orienta o produto." },
-];
-
-/** Gates humanos reais — scripts/sky approve -Stage */
-export const produtoApproveStages = [
-  "ideia",
-  "pesquisa",
-  "arquitetura",
-  "propósito",
-  "pacote",
-  "publicação",
+  { name: "Ground", range: "0–39", desc: "Resolve um problema local. Já é válido assim." },
+  { name: "Rise", range: "40–59", desc: "Tem ligações iniciais com o bem coletivo." },
+  { name: "Horizon", range: "60–79", desc: "O impacto mais amplo faz parte da proposta." },
+  { name: "Sky", range: "80–100", desc: "A prosperidade das pessoas orienta o produto." },
 ];
 
 /** Prévia roadmap da Paisagem (design High Premium — não implementada) */
@@ -208,12 +118,20 @@ export const marketingNav: { id: MarketingNavId; href: string; label: string }[]
   { id: "galeria", href: "/galeria/", label: "Projetos" },
 ];
 
-/** Páginas de bastidor: continuam no ar, no rodapé. */
 export const footerNav = [
-  { href: "/avaliar/metodo/", label: "Como as notas funcionam" },
-  { href: "/agentes/", label: "Agentes" },
-  { href: "/sobre/", label: "Sobre" },
-  { href: "/hub/", label: "Hub de projetos" },
-  { href: "/design-system/", label: "Design system" },
-  { href: "/evolucao/", label: "Evolução do projeto" },
+  { title: "Usar", links: [
+    { href: "/avaliar/", label: "Ver sua carta" },
+    { href: "/produto/", label: "Planejar uma ideia" },
+    { href: "/galeria/", label: "Projetos" },
+  ] },
+  { title: "Entender", links: [
+    { href: "/metodo/", label: "Propósito" },
+    { href: "/avaliar/metodo/", label: "Notas da carta" },
+    { href: "/sobre/", label: "Sobre o Skyforge" },
+  ] },
+  { title: "Para quem desenvolve", links: [
+    { href: "https://github.com/sraphaz/sky-forge", label: "Código no GitHub" },
+    { href: "/design-system/", label: "Design system" },
+    { href: "/evolucao/", label: "Evolução do projeto" },
+  ] },
 ];

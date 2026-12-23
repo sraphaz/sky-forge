@@ -64,12 +64,31 @@ test("falha parcial avisa e não fica guardada como completa", async ({ page, co
   down = false; await page.reload(); await expect(page.locator("#r-projects > details")).toHaveCount(2, { timeout: 20_000 });
 });
 test("páginas de entrada: temas, movimento reduzido e largura", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const path of ["/", "/avaliar/", "/avaliar/metodo/", "/produto/", "/galeria/", "/design-system/", "/evolucao/", "/hub/", "/metodo/", "/sobre/", "/agentes/", "/projects/iautos/"]) for (const theme of ["dark", "light"]) {
+  for (const path of ["/", "/avaliar/", "/avaliar/metodo/", "/produto/", "/galeria/", "/design-system/", "/evolucao/", "/metodo/", "/sobre/", "/projects/iautos/", "/projects/iautos/artefatos/", "/projects/iautos/lacunas/", "/projects/iautos/agentes/"]) for (const theme of ["dark", "light"]) {
     await page.goto(`/sky-forge${path}`); await page.evaluate((t) => localStorage.setItem("sf-mk-theme", t), theme); await page.reload();
     expect(await wide(page), path).toBeLessThanOrEqual(0);
-    if (["/", "/avaliar/", "/avaliar/metodo/", "/hub/", "/metodo/"].includes(path)) await axe(page);
+    await expect(page.locator("main#main-content"), path).toHaveCount(1); await expect(page.locator("h1:visible"), path).toHaveCount(1);
+    if (!["/design-system/", "/evolucao/"].includes(path)) await axe(page);
   }
   await page.goto("/sky-forge/avaliar/"); await page.getByRole("radio", { name: "Arquiteto" }).check(); await expect(page.locator("#demo-card")).toContainText("nível 58");
+});
+test("planejar, propósito e projetos: um caminho sem beco", async ({ page, context }) => {
+  await page.goto("/sky-forge/"); await page.getByRole("main").getByRole("link", { name: "Planejar uma ideia" }).click();
+  await expect(page.locator("#etapas .trail > li")).toHaveCount(7);
+  await page.getByRole("link", { name: "Começar no meu computador" }).click(); await expect(page.locator("#comecar")).toBeInViewport();
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]); await page.getByRole("button", { name: /Copiar: git clone/ }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("git clone https://github.com/sraphaz/sky-forge.git");
+  await page.getByRole("link", { name: "Entender a nota de propósito" }).click(); await expect(page.locator("#lentes details")).toHaveCount(5); await expect(page.locator("#exemplo .orbit svg")).toHaveAttribute("aria-label", /Bem-estar coletivo 60 a 79/);
+  await page.getByRole("link", { name: "Ver o plano do IAutos" }).click(); await expect(page.locator("h1")).toHaveText("IAutos"); await expect(page.locator("main")).not.toContainText("sky.ps1");
+  await page.getByRole("navigation", { name: /Páginas do projeto/ }).getByRole("link", { name: "Arquivos" }).click();
+  await page.getByRole("button", { name: "Abrir Visão da ideia" }).focus(); await page.keyboard.press("Enter"); await expect(page.getByRole("dialog")).toBeVisible(); await page.keyboard.press("Escape"); await expect(page.getByRole("button", { name: "Abrir Visão da ideia" })).toBeFocused();
+});
+for (const old of ["hub", "agentes"]) test(`endereço antigo leva a Projetos: ${old}`, async ({ page }) => { await page.goto(`/sky-forge/${old}/`); await expect(page).toHaveURL(/\/galeria\/$/); });
+test("todo link interno existe, e nada expõe o computador de quem publicou", async ({ page, request }) => {
+  test.setTimeout(120_000); const seen = new Set<string>(), todo = ["/sky-forge/"];
+  while (todo.length) { const u = todo.pop()!; if (seen.has(u)) continue; seen.add(u); const r = await request.get(u); expect(r.status(), u).toBe(200); const html = await r.text(); expect(html, u).not.toMatch(/C:\\+Users|iautos-package\.zip/);
+    for (const [, h] of html.matchAll(/<a[^>]+href="(\/sky-forge\/[^"#?]*)/g)) todo.push(h!); }
+  expect(seen.size).toBeGreaterThan(12); await page.goto("/sky-forge/produto/"); for (const id of await page.locator('main a[href^="#"]').evaluateAll((a) => a.map((x) => x.getAttribute("href")!))) await expect(page.locator(id)).toHaveCount(1);
 });

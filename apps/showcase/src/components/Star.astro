@@ -1,0 +1,5 @@
+---
+interface Props { ring?: boolean; last?: boolean }
+const { ring = false, last = false } = Astro.props;
+---
+<svg class:list={["st", last && "last"]} viewBox="-18 -18 36 36" aria-hidden="true"><circle class="bg" r="17" />{ring && <circle class="ring" r="15.5" />}<path class="star" d="M0-10Q1.8-1.8 10 0 1.8 1.8 0 10-1.8 1.8-10 0-1.8-1.8 0-10Z" /></svg>

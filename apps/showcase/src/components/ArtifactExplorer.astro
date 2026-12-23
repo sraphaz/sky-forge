@@ -1,4 +1,5 @@
 ---
+import { artifactNames, fileName } from "../lib/artifact-names";
 import { stageLabel, type CloudDesignEntry, type PackageArtifact } from "../lib/registry";
 
 interface Props {
@@ -11,16 +12,10 @@ interface Props {
 const { artifacts, slug = "iautos", listOnly = false } = Astro.props;
 const baseUrl = import.meta.env.BASE_URL;
 
-const available = artifacts.filter((a) => a.available !== false);
+const available = artifacts.filter((a) => a.available !== false).map((a) => ({ ...a, label: artifactNames[a.id]?.[0] ?? a.label, description: artifactNames[a.id]?.[1] ?? a.description, children: a.children?.map((c) => ({ ...c, label: fileName(c.id, c.label) })) }));
 const stages = [...new Set(available.map((a) => a.stage))];
 const stageOrder = ["brief", "requirements", "architecture", "prompts", "scaffold", "cloud-design"];
 const sortedStages = stageOrder.filter((s) => stages.includes(s));
-
-const typeIcons: Record<string, string> = {
-  yaml: "YAML",
-  markdown: "MD",
-  "cloud-design": "CD",
-};
 
 const likec4Views: Record<string, string> = {
   "c4-context": "context",
@@ -136,13 +131,13 @@ const catalogJson = JSON.stringify(catalog).replace(/<\//g, "<\\/");
   <div class="artifact-explorer">
     {sortedStages.length > 1 && (
       <nav class="artifact-stage-nav" aria-label="Filtrar por etapa">
-        <button type="button" class="stage-filter stage-filter-active" data-stage="all">
+        <button type="button" class="stage-filter stage-filter-active" aria-pressed="true" data-stage="all">
           Todos ({available.length})
         </button>
         {sortedStages.map((stage) => {
           const count = available.filter((a) => a.stage === stage).length;
           return (
-            <button type="button" class="stage-filter" data-stage={stage}>
+            <button type="button" class="stage-filter" aria-pressed="false" data-stage={stage}>
               {stageLabel(stage)} ({count})
             </button>
           );
@@ -157,28 +152,17 @@ const catalogJson = JSON.stringify(catalog).replace(/<\//g, "<\\/");
         const openable = hasMain || childIds.length > 0;
         return (
           <article
-            class:list={["artifact-card", "artifact-card-preview", openable && "artifact-card-clickable"]}
+            class:list={["artifact-card", "artifact-card-preview", openable && "artifact-row"]}
             data-stage={artifact.stage}
-            data-viewer-id={hasMain ? artifact.id : childIds[0] ?? undefined}
             id={`artifact-${artifact.id}`}
-            tabindex={openable ? 0 : undefined}
-            role={openable ? "button" : undefined}
           >
-            <div class="artifact-card-top">
-              <span class="artifact-type" aria-hidden="true">
-                {typeIcons[artifact.type] ?? artifact.type.slice(0, 3).toUpperCase()}
-              </span>
-              <span class="artifact-stage-chip">{stageLabel(artifact.stage)}</span>
-            </div>
             <h3 class="artifact-card-title">{artifact.label}</h3>
-            {artifact.description && (
-              <p class="artifact-card-desc">{artifact.description}</p>
-            )}
+            {artifact.description && <p class="artifact-card-desc">{artifact.description}</p>}
 
             {openable ? (
               <div class="artifact-open-actions">
                 {hasMain && (
-                  <span class="artifact-open-hint">Clique para abrir visualização</span>
+                  <button type="button" class="mk-btn mk-btn-secondary" data-viewer-id={artifact.id} aria-label={`Abrir ${artifact.label}`}>Abrir</button>
                 )}
                 {childIds.length > 0 && (
                   <div class="artifact-child-links">
@@ -195,7 +179,7 @@ const catalogJson = JSON.stringify(catalog).replace(/<\//g, "<\\/");
                 )}
               </div>
             ) : (
-              <p class="panel-hint">Sem preview — reexporte o pacote.</p>
+              <p class="panel-hint">Sem versão pública.</p>
             )}
           </article>
         );
@@ -324,15 +308,23 @@ const catalogJson = JSON.stringify(catalog).replace(/<\//g, "<\\/");
       const viewer = getViewer();
       if (!viewer || viewer.hidden) return;
       if (e.key === "Escape") closeViewer();
+      if (e.key === "Tab") {
+        const stops = [...viewer.querySelectorAll<HTMLElement>("button, a[href], [tabindex='0'], summary")].filter((el) => el.offsetParent);
+        const edge = e.shiftKey ? stops[0] : stops.at(-1);
+        if (!stops.length || (document.activeElement !== edge && viewer.contains(document.activeElement))) return;
+        e.preventDefault();
+        (e.shiftKey ? stops.at(-1) : stops[0])!.focus();
+      }
     });
 
     document.querySelectorAll(".artifact-stage-nav").forEach((nav) => {
       nav.querySelectorAll(".stage-filter").forEach((btn) => {
         btn.addEventListener("click", () => {
           const stage = btn.getAttribute("data-stage");
-          nav.querySelectorAll(".stage-filter").forEach((b) =>
-            b.classList.toggle("stage-filter-active", b === btn),
-          );
+          nav.querySelectorAll(".stage-filter").forEach((b) => {
+            b.classList.toggle("stage-filter-active", b === btn);
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
           const grid = nav.parentElement?.querySelector(".artifact-grid");
           grid?.querySelectorAll(".artifact-card").forEach((card) => {
             const cardStage = card.getAttribute("data-stage");
