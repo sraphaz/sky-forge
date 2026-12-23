@@ -8,7 +8,7 @@ import { open, seal } from "../src/server/crypto.ts";
 import { Db } from "../src/server/db.ts";
 import { GitHubClient, RateLimited, parseTarget } from "../src/server/github.ts";
 import { GoogleClient } from "../src/server/google.ts";
-import { plan } from "../src/pages/analises/[id]/exportar.[format].ts";
+import { plan } from "@sky-forge/engine";
 import { AppError } from "../src/server/errors.ts";
 import { indexProfile, indexRepository, profile, ranking, revalidate, upsertRepo, withdraw } from "../src/server/portfolio.ts";
 import { cancelRun, dispute, getRun, history, latestReport, publishRun, quote, reportOf, resolveDispute, retention, runSchedules, schedule, startDeep, startIndex } from "../src/server/runs.ts";
@@ -82,14 +82,14 @@ test("XP: repetir a análise não concede de novo; melhorar o projeto concede", 
 test("créditos: reserva, consumo, extrato imutável e reaproveitamento sem nova cobrança", async () => {
   const s = await claimed(); await subscribe(s);
   const { v, acc } = s.people["demo-ana"]!, id = s.repoId("demo-ana/horta-do-bairro");
-  assert.equal(s.ctx.billing.balance(acc), 5);
+  assert.equal(s.ctx.billing.balance(acc), 3);
   const first = await startDeep(s.ctx, v, acc, id, "credits");
-  assert.equal(s.ctx.billing.balance(acc), 4);
+  assert.equal(s.ctx.billing.balance(acc), 2);
   const again = await startDeep(s.ctx, v, acc, id, "credits");
   assert.deepEqual(again, { id: first.id, reused: true });
   await s.worker.drain();
   assert.deepEqual(await startDeep(s.ctx, v, acc, id, "credits"), { id: first.id, reused: true });
-  assert.equal(s.ctx.billing.balance(acc), 4);
+  assert.equal(s.ctx.billing.balance(acc), 2);
   assert.throws(() => s.ctx.db.run("UPDATE credit_ledger SET amount = 999"), /só aceita novos/);
   assert.throws(() => s.ctx.db.run("DELETE FROM credit_ledger"), /só aceita novos/);
   assert.throws(() => s.ctx.db.run("UPDATE assessment_runs SET index_score = 100 WHERE id = ?", first.id), /imutável/);
@@ -101,7 +101,7 @@ test("sem plano ou sem saldo, nada é executado; aumento de preço exige nova co
   await assert.rejects(startDeep(s.ctx, v, acc, id, "pass"), code("no_pass"));
   await subscribe(s);
   await assert.rejects(startDeep(s.ctx, v, acc, id, "credits", 0), code("price_changed"));
-  s.ctx.billing.entry(acc, "expire", -5, "teste");
+  s.ctx.billing.entry(acc, "expire", -3, "teste");
   await assert.rejects(startDeep(s.ctx, v, acc, id, "credits"), code("no_credits"));
   assert.equal(s.ctx.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM assessment_runs WHERE depth = 'deep'")!.n, 0, "execução órfã após recusa");
 });
@@ -111,7 +111,7 @@ test("falha e cancelamento devolvem créditos e passe", async () => {
   const r = await startDeep(s.ctx, v, acc, id, "credits");
   cancelRun(s.ctx, r.id, v); await s.worker.drain();
   assert.equal(getRun(s.ctx, r.id, v).state, "cancelled");
-  assert.equal(s.ctx.billing.balance(acc), 5);
+  assert.equal(s.ctx.billing.balance(acc), 3);
   const order = orderOf(await s.ctx.billing.checkout(acc, { kind: "one_off", repositoryId: id, sizeClass: "S" }));
   pay(s.ctx, order);
   const p = await startDeep(s.ctx, v, acc, id, "pass");
@@ -147,7 +147,7 @@ test("webhook: assinatura, duplicidade, valor divergente e reenvio após erro", 
   const { acc } = s.people["demo-ana"]!;
   const id = orderOf(await s.ctx.billing.checkout(acc, { kind: "subscription", plan: "builder" }));
   const p = s.ctx.provider as SandboxProvider;
-  const e = { id: "evt_x", type: "payment.succeeded" as const, orderId: id, amountCents: 7900, currency: "BRL" };
+  const e = { id: "evt_x", type: "payment.succeeded" as const, orderId: id, amountCents: 3000, currency: "BRL" };
   const { body, signature } = p.sign(e);
   assert.throws(() => s.ctx.billing.webhook(body, "0".repeat(64)), code("bad_signature"));
   assert.throws(() => s.ctx.billing.webhook(body, null), code("bad_signature"));
@@ -157,7 +157,7 @@ test("webhook: assinatura, duplicidade, valor divergente e reenvio após erro", 
   assert.equal(s.ctx.billing.webhook(body, signature), "applied", "o mesmo evento pode ser reenviado depois de um erro");
   assert.equal(s.ctx.billing.webhook(body, signature), "duplicate");
   assert.equal(pay(s.ctx, id), "ignored");
-  assert.equal(s.ctx.billing.balance(acc), 5);
+  assert.equal(s.ctx.billing.balance(acc), 3);
 });
 test("assinatura: renovação expira a sobra, cancelamento encerra, reembolso anula o passe", async () => {
   const s = await claimed(); const id = await subscribe(s);
@@ -165,7 +165,7 @@ test("assinatura: renovação expira a sobra, cancelamento encerra, reembolso an
   const next = new Date(Date.now() + 30 * 86_400_000).toISOString();
   assert.equal(pay(s.ctx, id, "subscription.renewed", { periodStart: next }), "applied");
   assert.equal(pay(s.ctx, id, "subscription.renewed", { periodStart: next }), "ignored");
-  assert.equal(b.balance(acc), 5);
+  assert.equal(b.balance(acc), 3);
   await b.cancel(acc);
   assert.equal(b.plan(acc).id, "builder", "o ciclo pago continua valendo");
   assert.equal(pay(s.ctx, id, "subscription.canceled"), "applied");
@@ -207,7 +207,7 @@ test("autorização removida durante a fila impede a leitura do repositório", a
   await s.worker.drain();
   assert.equal(read, false);
   assert.equal(getRun(s.ctx, r.id, ana.v).state, "failed");
-  assert.equal(s.ctx.billing.balance(ana.acc), 5);
+  assert.equal(s.ctx.billing.balance(ana.acc), 3);
 });
 test("IA só recebe código privado com consentimento", async () => {
   let calls = 0;
@@ -332,9 +332,9 @@ test("cobrança: reabrir o mesmo pagamento e evento atrasado de pedido antigo", 
   assert.equal(await b.checkout(acc, { kind: "subscription", plan: "builder" }), first, "mesmo pedido, não um segundo");
   pay(s.ctx, orderOf(first)); pay(s.ctx, orderOf(first), "subscription.canceled");
   const second = orderOf(await b.checkout(acc, { kind: "subscription", plan: "builder" })); assert.notEqual(second, orderOf(first)); pay(s.ctx, second);
-  assert.equal(b.balance(acc), 5);
+  assert.equal(b.balance(acc), 3);
   pay(s.ctx, orderOf(first), "payment.refunded"); pay(s.ctx, orderOf(first), "subscription.canceled");
-  assert.equal(b.balance(acc), 5, "créditos novos intactos"); assert.equal(b.plan(acc).id, "builder");
+  assert.equal(b.balance(acc), 3, "créditos novos intactos"); assert.equal(b.plan(acc).id, "builder");
 });
 test("privacidade: repositório que deixa de ser público sai do ar ao atualizar e na conferência periódica", async () => {
   const s = await claimed(), id = s.repoId("demo-ana/horta-do-bairro"), { db } = s.ctx;
@@ -374,14 +374,15 @@ test("avulsa vira desconto no Pro: uma vez, com teto, dentro do prazo e só se c
   const buy = async (size: string) => { const o = orderOf(await b.checkout(acc, { kind: "one_off", repositoryId: id, sizeClass: size })); pay(s.ctx, o); return o; };
   const sub = async () => orderOf(await b.checkout(acc, { kind: "subscription", plan: "builder" }));
   assert.equal(b.upgradeCredit(acc), null);
-  const one = await buy("XL"); assert.equal(amount(one).n, 9900); assert.equal(b.upgradeCredit(acc)!.cents, 4900, "teto do desconto");
+  assert.equal(s.ctx.commercial.upgrade, undefined, "desligado na oferta atual"); s.ctx.commercial.upgrade = { days: 7, max_discount_cents: 1500 };
+  const one = await buy("XL"); assert.equal(amount(one).n, 2000); assert.equal(b.upgradeCredit(acc)!.cents, 1500, "teto do desconto");
   s.ctx.db.run("UPDATE orders SET paid_at = '2026-01-01T00:00:00Z' WHERE id = ?", one); assert.equal(b.upgradeCredit(acc), null, "fora do prazo");
   s.ctx.db.run("UPDATE orders SET paid_at = ? WHERE id = ?", new Date().toISOString(), one);
-  const first = await sub(); assert.deepEqual({ ...amount(first) }, { n: 3000, d: 4900 });
+  const first = await sub(); assert.deepEqual({ ...amount(first) }, { n: 1500, d: 1500 });
   pay(s.ctx, one, "payment.refunded"); assert.equal(b.upgradeCredit(acc), null, "compra devolvida não vale desconto");
   assert.throws(() => pay(s.ctx, first), /devolvida/, "assinatura aberta antes da devolução não leva o desconto");
-  s.ctx.db.run("UPDATE orders SET state = 'paid' WHERE id = ?", one); assert.equal(pay(s.ctx, first), "applied"); assert.equal(b.balance(acc), 5);
-  pay(s.ctx, first, "subscription.canceled"); const again = await sub(); assert.deepEqual({ ...amount(again) }, { n: 7900, d: 0 }, "o desconto vale uma vez");
+  s.ctx.db.run("UPDATE orders SET state = 'paid' WHERE id = ?", one); assert.equal(pay(s.ctx, first), "applied"); assert.equal(b.balance(acc), 3);
+  pay(s.ctx, first, "subscription.canceled"); const again = await sub(); assert.deepEqual({ ...amount(again) }, { n: 3000, d: 0 }, "o desconto vale uma vez");
 });
 test("autorizar repositórios conecta o GitHub à conta atual, também para quem entrou com o Google", async () => {
   const { GET } = await import("../src/pages/auth/github.ts"), db = setup().ctx.db;

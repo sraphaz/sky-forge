@@ -1,25 +1,35 @@
 # Do teste à venda
 
-O que falta para o Skyforge vender, na ordem. O que depende só de código está pronto na branch; abaixo está o que só o dono pode fazer. Chaves e senhas vão direto para o arquivo `.env` do servidor, nunca para conversa, issue ou commit.
+O caminho curto vende **sem hospedar nada**: a pessoa paga por um link, manda o endereço do projeto e recebe o relatório. A plataforma, com login e assinatura, vem depois das primeiras vendas. Chaves e senhas nunca vão para conversa, issue ou commit.
 
-## 1. Provar que a análise vale R$ 49
+## 1. Vender à mão
 
-Antes de hospedar qualquer coisa. Precisa de uma chave da Anthropic ([console](https://platform.claude.com/), com limite de gasto definido por lá) e de Node 22.18 ou mais novo.
+**Uma vez só.** Crie uma chave da Anthropic ([console](https://platform.claude.com/)) com limite de gasto, e um link de pagamento de R$ 20 no Mercado Pago ou em outro provedor. Precisa de Git e de Node 22.18 ou mais novo.
 
 ```sh
 cd packages/engine && npm ci && cd ../..
-# Mostra o gasto máximo e não envia nada
-node packages/engine/bin/sky-validate-ai.ts ../projeto-a ../projeto-b ../projeto-c --runs 3 --max-usd 20
-# Faz as leituras
-read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY
-node packages/engine/bin/sky-validate-ai.ts ../projeto-a ../projeto-b ../projeto-c --runs 3 --max-usd 20 --go
+read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY   # pede a chave sem mostrá-la
 ```
 
-Trechos do código desses projetos são enviados à Anthropic, com os segredos reconhecidos cobertos. Use só projetos seus. O `read` pede a chave sem mostrá-la nem deixá-la no histórico.
+**Antes da primeira venda**, confira a IA em três projetos seus. O primeiro comando só mostra o gasto máximo; repita com `--go` para fazer as leituras.
 
-O resumo sai em `outputs/validacao-ia/`, fora do Git. Metas: 90% das notas estáveis entre leituras e 80% dos critérios com citação conferida.
+```sh
+node packages/engine/bin/sky-validate-ai.ts ../projeto-a ../projeto-b ../projeto-c --runs 3 --max-usd 20
+```
 
-Depois, mostre o relatório a 10 pessoas que mantêm projetos e pergunte, item por item: está certo? você faria? E no fim: pagaria R$ 49 por isto? **Siga adiante se pelo menos 3 disserem que pagariam agora.** Esse corte é uma escolha nossa, não uma regra de mercado.
+Metas: 90% das notas estáveis entre leituras e 80% dos critérios com citação conferida. Leia os relatórios como se fosse o cliente.
+
+**A cada venda**, com o link do projeto público:
+
+```sh
+node packages/engine/bin/sky-relatorio.ts https://github.com/dono/projeto
+```
+
+Saem `relatorio.html` e `PLANO.md`. Leia, confira e mande os dois. O comando baixa o projeto para uma pasta temporária, não executa nada dele e apaga tudo no fim.
+
+Antes de receber, diga à pessoa que trechos do código vão para a Anthropic, e peça que confirme que o projeto é dela ou que ela pode pedir a análise. Só projetos públicos por enquanto. Confirme com um contador como receber e declarar.
+
+**Siga para a plataforma quando houver 10 vendas**, ou quando o trabalho manual pesar. O número é uma escolha nossa, não uma regra de mercado.
 
 ## 2. Hospedar
 

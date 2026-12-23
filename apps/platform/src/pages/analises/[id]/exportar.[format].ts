@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import type { Assessment, Lang, Methodology } from "@sky-forge/engine";
+import { plan, type Assessment, type Lang, type Methodology } from "@sky-forge/engine";
 import { notFound } from "../../../server/errors.ts";
 import { getRun, reportOf } from "../../../server/runs.ts";
 
@@ -13,19 +13,6 @@ export const GET: APIRoute = ({ params, locals: { ctx, viewer, lang } }) => {
 };
 /** Texto do repositório vira literal: não injeta HTML, links nem formatação no relatório. */
 const esc = (s: string) => s.replace(/[\r\n]+/g, " ").replace(/[\\`*_{}[\]<>|#]/g, "\\$&");
-/** Plano de trabalho para um agente de código. Trechos do repositório ficam de fora: só caminho e linha, para o agente abrir o arquivo de verdade. */
-export function plan(a: Assessment, m: Methodology, l: Lang, demo: boolean): string {
-  const t = (pt: string, en: string) => (l === "en" ? en : pt), o: string[] = [`# ${t("Plano de melhoria", "Improvement plan")}: ${esc(a.repository)}`, ""];
-  if (demo) o.push(`> ${t("Dados de demonstração. Não descreve um projeto real.", "Demonstration data. Does not describe a real project.")}`, "");
-  o.push(t(`Feito pelo Skyforge no commit \`${a.commit.slice(0, 12)}\`, metodologia SAF ${a.methodology.version}.`, `Made by Skyforge at commit \`${a.commit.slice(0, 12)}\`, SAF methodology ${a.methodology.version}.`), "",
-    `## ${t("Como usar", "How to use")}`, "", t("Salve este arquivo na raiz do projeto como `PLANO.md`, abra o projeto no Cursor e escreva:", "Save this file at the project root as `PLANO.md`, open the project in Cursor and write:"), "", `> ${t("Leia o PLANO.md. Faça só o primeiro item em aberto: abra os arquivos citados, confirme que o problema ainda existe, proponha a mudança e espere meu sim antes de editar. Depois rode os testes e marque o item.", "Read PLANO.md. Do only the first open item: open the cited files, confirm the problem still exists, propose the change and wait for my yes before editing. Then run the tests and tick the item.")}`, "", `## ${t("Itens, do mais importante para o menos", "Items, most important first")}`, "");
-  a.recommendations.forEach((r, i) => {
-    const c = m.criteria.find((x) => x.id === r.criterionId), got = a.criteria.find((x) => x.criterionId === r.criterionId), where = [...new Set((got?.evidence ?? []).filter((e) => e.path).map((e) => `\`${e.path!.replace(/[`\r\n]/g, "")}${e.startLine ? `:${e.startLine}` : ""}\``))].slice(0, 5), top = c?.rubric?.[l]?.at(-1);
-    o.push(`- [ ] **${i + 1}. ${c?.name[l]}**`, `  - ${t("O que fazer", "What to do")}: ${r.text[l]}`, `  - ${t("Hoje", "Today")}: ${esc(got?.rationale[l] ?? "")}`, ...(where.length ? [`  - ${t("Onde olhar", "Where to look")}: ${where.join(", ")}`] : []), ...(top ? [`  - ${t("Pronto quando", "Done when")}: ${top}`] : []), "");
-  });
-  o.push(t("Quando terminar, refaça a análise no Skyforge para ver o que mudou.", "When you finish, run the analysis again on Skyforge to see what changed."), "");
-  return o.join("\n");
-}
 function markdown(a: Assessment, m: Methodology, l: Lang, demo: boolean): string {
   const t = (pt: string, en: string) => (l === "en" ? en : pt);
   const o: string[] = [`# ${t("Relatório Skyforge", "Skyforge report")}: ${esc(a.repository)}`, ""];

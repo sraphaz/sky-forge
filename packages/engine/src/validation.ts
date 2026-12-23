@@ -28,6 +28,6 @@ export function summarize(runs: Run[], m: Methodology, usdBrl: number, model: st
   const markdown = [`# Prova da leitura por IA`, "", `Modelo ${model}, metodologia SAF ${m.version}, ${runs.length} leituras.`, "", `**${ok ? "Dentro das metas." : "Ainda fora das metas: não abra a venda."}**`, "",
     `- Notas estáveis entre leituras: ${pairs ? pct(stable) : "não medido, use --runs 2 ou mais"} (meta: ${pct(GOALS.stable)})`, `- Critérios com nota e citação conferida: ${pct(share)} (meta: ${pct(GOALS.scored)})`, `- Gasto total: US$ ${br(runs.reduce((a, r) => a + r.usd, 0))}`, "",
     "| Projeto | Leituras | Custo médio | Maior custo | Tempo |", "|---|---:|---:|---:|---:|", ...rows, "", ...(shaky.length ? ["## Notas que variaram", "", ...shaky, ""] : []),
-    "## O que a conta não mede", "", "Se o plano é útil. Mostre o relatório a quem conhece o projeto e anote, para cada item: está certo? você faria? pagaria R$ 49 por isto?", ""].join("\n");
+    "## O que a conta não mede", "", "Se o plano é útil. Mostre o relatório a quem conhece o projeto e anote, para cada item: está certo? você faria? pagaria R$ 20 por isto?", ""].join("\n");
   return { ok, stable, scored: share, markdown };
 }

@@ -13,7 +13,8 @@
 - **Visual e linguagem** do site e da plataforma unificados; ver `docs/platform/COMPARATIVO.md` e `docs/platform/LINGUAGEM.md`
 - **Revisão de UX/UI do site**: Planejar uma ideia, Propósito e Projetos refeitos; `/hub/` e `/agentes/` levam a Projetos; caminho local sai do registro público (ver `docs/platform/REVISAO_UX.md`)
 - **Fundo do site**: espirais e órbitas em perspectiva, com camadas que se movem ao rolar; parado para quem pede menos movimento
-- **Oferta em análises**: raio-x grátis, uma análise por R$ 49, Pro e Equipe; a análise avulsa vira desconto na assinatura (`commercial/v2.yaml`)
+- **Oferta simples**: raio-x grátis, R$ 20 por análise de qualquer tamanho ou R$ 30 por mês com 3 (`commercial/v3.yaml`)
+- **Vender sem plataforma**: `sky-relatorio` vai do link do GitHub ao relatório e ao plano prontos para enviar
 - **Entrada com Google** ao lado do GitHub, com vínculo entre as duas contas; número de conta excluída nunca é reaproveitado
 - **Plano para o Cursor**: a análise completa sai como arquivo de tarefas em ordem de prioridade
 - **Leitura por IA** adaptada às regras atuais da API e comando `sky-validate-ai` para medir custo e estabilidade antes de vender

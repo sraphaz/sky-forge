@@ -1,0 +1,53 @@
+# Oferta comercial versionada. Um crédito = uma análise completa. PREÇOS SÃO HIPÓTESES de experimento, não valores definitivos.
+version: "2026-12-3"
+currency: BRL
+hypothesis: true
+fx: { usd_brl: 5.50, note: "Hipótese de planejamento; revisar antes de publicar preço." }
+
+plans:
+  - id: free
+    name: { pt: "Grátis", en: "Free" }
+    price_cents: 0
+    interval: null
+    credits: 0
+    limits: { private_repositories: 0, members: 1, concurrent_runs: 1, index_runs_per_day: 20 }
+    features: [index, rankings, achievements]
+  - id: builder
+    name: { pt: "Mensal", en: "Monthly" }
+    price_cents: 3000
+    interval: month
+    credits: 3
+    limits: { private_repositories: 3, members: 1, concurrent_runs: 2, index_runs_per_day: 60 }
+    features: [index, rankings, achievements, deep, private, history, export]
+  # Fora da página de preços; aparece só para quem criou uma organização.
+  - id: teams
+    name: { pt: "Equipe", en: "Team" }
+    price_cents: 29900
+    interval: month
+    credits: 20
+    limits: { private_repositories: 50, members: 15, concurrent_runs: 4, index_runs_per_day: 200 }
+    features: [index, rankings, achievements, deep, private, history, export, organization, recurring]
+
+# Um preço só, para qualquer tamanho. A classe define apenas o limite de gasto com IA.
+# O limite de saída inclui o raciocínio do modelo, que não pode ser desligado.
+size_classes:
+  - { id: S,  max_source_kb: 250,   credits: 1, one_off_cents: 2000, tokens_in_per_agent: 12000, tokens_out_per_agent: 4000 }
+  - { id: M,  max_source_kb: 1500,  credits: 1, one_off_cents: 2000, tokens_in_per_agent: 24000, tokens_out_per_agent: 4500 }
+  - { id: L,  max_source_kb: 6000,  credits: 1, one_off_cents: 2000, tokens_in_per_agent: 40000, tokens_out_per_agent: 5000 }
+  - { id: XL, max_source_kb: 40000, credits: 1, one_off_cents: 2000, tokens_in_per_agent: 60000, tokens_out_per_agent: 6000 }
+
+# US$ por milhão de tokens — claude.com/pricing, consultado em 2026-12-23.
+ai:
+  default_model: claude-sonnet-5-6
+  prices:
+    claude-sonnet-5-6: { input: 2, output: 10 }
+    claude-opus-5-6: { input: 4, output: 20 }
+    # Haiku cobra mais acima de 100 mil tokens por prompt; o limite por agente fica abaixo disso.
+    claude-haiku-5-5: { input: 0.10, output: 0.50 }
+  max_run_usd: 2.60
+  retries_reserved: 1
+
+retention:
+  private_evidence_days: 180
+  finished_job_days: 30
+  session_days: 14

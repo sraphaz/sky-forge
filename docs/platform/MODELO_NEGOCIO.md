@@ -1,40 +1,36 @@
 # Modelo de negócio
 
-Preços são **hipóteses**, em [`commercial/v2.yaml`](../../commercial/v2.yaml). Cada pedido guarda a versão comercial usada. O caminho até a venda está em [ABRIR_VENDA.md](ABRIR_VENDA.md).
+Preços são **hipóteses**, em [`commercial/v3.yaml`](../../commercial/v3.yaml). Cada pedido guarda a versão comercial usada. O caminho até a venda está em [ABRIR_VENDA.md](ABRIR_VENDA.md).
 
 | Oferta | Preço | Inclui |
 |---|---:|---|
-| Grátis | R$ 0 | Carta, perfil, raio-x de projetos públicos com as três primeiras melhorias, rankings |
-| Uma análise | R$ 49 (projeto muito grande, R$ 99) | Análise completa de um projeto e plano para o Cursor |
-| Pro | R$ 79 por mês | 5 análises, 10 projetos privados, evolução |
-| Equipe | R$ 299 por mês | 20 análises, 15 pessoas, 50 projetos privados, recorrência |
+| Grátis | R$ 0 | Carta, perfil, raio-x de projetos públicos, rankings |
+| Uma análise | R$ 20 por projeto | Análise completa de qualquer tamanho e plano para o Cursor |
+| Mensal | R$ 30 por mês | 3 análises, no mesmo projeto ou em projetos diferentes |
 
-Quem compra uma análise e assina o Pro em até 7 dias abate até R$ 49 no primeiro mês, uma vez.
-
-O raio-x não usa IA e não tem custo relevante por uso. Por isso fica livre em projetos públicos, com limite diário só contra abuso.
+O plano Equipe (R$ 299) continua no sistema, fora da página de preços; aparece só para quem criou uma organização. O desconto de avulsa para assinatura saiu da oferta.
 
 ## Custo por análise
 
-Teto de IA com `claude-sonnet-5-6` (US$ 2 por milhão de tokens de entrada e US$ 10 de saída, [claude.com/pricing](https://claude.com/pricing), 2026-12-23), 7 agentes, câmbio hipotético de R$ 5,50. O teto de saída inclui o raciocínio do modelo, que não pode ser desligado.
+IA com `claude-sonnet-5-6` (US$ 2 por milhão de tokens de entrada e US$ 10 de saída, [claude.com/pricing](https://claude.com/pricing), 2026-12-23), 7 agentes, câmbio hipotético de R$ 5,50. A saída inclui o raciocínio do modelo.
 
-| Classe | Código | Análises | Avulsa | Uma passada | Teto com retentativa |
-|---|---|---:|---:|---:|---:|
-| S | até 250 KB | 1 | R$ 49 | R$ 2,46 | R$ 4,93 |
-| M | até 1,5 MB | 1 | R$ 49 | R$ 3,58 | R$ 7,16 |
-| L | até 6 MB | 2 | R$ 99 | R$ 5,01 | R$ 10,01 |
-| XL | até 40 MB | 2 | R$ 99 | R$ 6,93 | R$ 13,86 |
+| Código do projeto | Uma passada | Teto com retentativa |
+|---|---:|---:|
+| até 250 KB | R$ 2,46 | R$ 4,93 |
+| até 1,5 MB | R$ 3,58 | R$ 7,16 |
+| até 6 MB | R$ 5,01 | R$ 10,01 |
+| até 40 MB | R$ 6,93 | R$ 13,86 |
 
 São tetos calculados, não gasto medido: nenhuma chamada real foi feita.
 
-Sobra no pior caso (todo o saldo usado em projetos da classe M, sempre com retentativa), depois da IA e de uma tarifa de cartão de 3,99% mais R$ 0,39:
+O que sobra depois da IA e de uma tarifa de cartão de 3,99% mais R$ 0,39, antes de impostos e hospedagem:
 
-| Oferta | Sobra |
-|---|---:|
-| Uma análise | R$ 39 |
-| Pro | R$ 40 |
-| Equipe | R$ 144 |
+| Oferta | Projeto de até 1,5 MB, uma passada | O mesmo, no teto | Projeto de até 40 MB, no teto |
+|---|---:|---:|---:|
+| Uma análise, R$ 20 | R$ 15 | R$ 12 | R$ 5 |
+| Mensal, R$ 30, com as 3 usadas | R$ 18 | R$ 7 | prejuízo de R$ 13 |
 
-Nessa conta, R$ 5 mil por mês pedem cerca de 126 assinantes do Pro. Fora dela: impostos, hospedagem, suporte e contestações.
+Três análises é o limite que cabe em R$ 30. Com cinco, projetos de até 1,5 MB já dariam prejuízo no teto.
 
 ## O que se vende
 
@@ -42,7 +38,7 @@ Diagnóstico e acompanhamento. Reconhecimento não está à venda (ADR-0011).
 
 ## Hipóteses a testar, na ordem
 
-1. Alguém paga R$ 49 por um diagnóstico? Teste com 10 pessoas antes de abrir assinatura.
+1. Alguém paga R$ 20 por um diagnóstico? Venda à mão para as primeiras 10 pessoas, sem plataforma.
 2. O relatório muda o que a pessoa faz? Sinal: segunda análise em commit diferente.
 3. Equipes compram visão de portfólio ou recorrência?
 

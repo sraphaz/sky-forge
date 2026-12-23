@@ -60,11 +60,11 @@ test("compra avulsa, acompanha, recebe relatório, melhora e compara", async ({ 
   const md = await page.request.get(`${url}/exportar.md`); expect(await md.text()).toContain("Dados de demonstração"); expect((await (await page.request.get(`${url}/exportar.json`)).json()).demonstration).toBe(true);
   // Mesmo commit: reaproveita, sem cobrar.
   await page.getByRole("link", { name: "Reavaliar após melhorias" }).click(); await expect(page.getByText("Este commit já foi analisado")).toBeVisible();
-  await page.goto("/planos"); await check(page, "17-planos"); await page.getByRole("button", { name: /Assinar por R\$\s30 no primeiro mês/ }).click(); await page.getByRole("button", { name: "Simular pagamento aprovado" }).click(); await page.getByRole("link", { name: "Ver plano e saldo" }).click(); await expect(page.getByRole("heading", { name: "5 análises" })).toBeVisible();
+  await page.goto("/planos"); await check(page, "17-planos"); await page.getByRole("button", { name: "Assinar", exact: true }).click(); await page.getByRole("button", { name: "Simular pagamento aprovado" }).click(); await page.getByRole("link", { name: "Ver plano e saldo" }).click(); await expect(page.getByRole("heading", { name: "3 análises" })).toBeVisible();
   await page.goto("/r/demo-ana/horta-do-bairro"); await page.getByRole("button", { name: "Simular um novo commit" }).click(); await page.getByRole("link", { name: "Analisar de novo depois das mudanças" }).click(); await page.getByRole("button", { name: "Usar 1 análise do saldo" }).click();
   await expect(page.getByRole("heading", { name: /Índice geral|Sem índice geral/ })).toBeVisible({ timeout: 20_000 }); await check(page, "18-relatorio-apos-melhorias");
   await page.goto("/r/demo-ana/horta-do-bairro/historico?tipo=profunda"); await expect(page.getByRole("heading", { name: "O que mudou na última análise" })).toBeVisible(); await check(page, "19-historico");
-  await page.goto("/conta/creditos"); await expect(page.getByRole("heading", { name: "4 análises" })).toBeVisible(); await check(page, "20-creditos"); await page.goto("/conta"); await check(page, "21-conta");
+  await page.goto("/conta/creditos"); await expect(page.getByRole("heading", { name: "2 análises" })).toBeVisible(); await check(page, "20-creditos"); await page.goto("/conta"); await check(page, "21-conta");
   const other = await page.context().browser()!.newContext(); const p2 = await other.newPage(); const res = await p2.goto(url); expect(res!.status()).toBe(404); await other.close();
 });
 
