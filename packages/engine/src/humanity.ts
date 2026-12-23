@@ -55,7 +55,7 @@ const THEME_TERMS: Record<string, RegExp> = {
   design: /design system|tipografia|typography|ilustra[çc][\wà-ÿ]*|illustration|geometria|geometry|\bfigma\b|\btemas? visuais?|\bthemes? and presets/gi,
 };
 const LENS_TERMS: Record<Exclude<LensId, "GAP" | "UXD">, RegExp> = {
-  SPI: /\brenda\b|\bincome\b|gratuit[ao]s?\b|free (of charge|public)|acesso p[úu]blico|public access|autonomia|autonomy|baixo custo|low-cost|economia (local|solid[áa]ria)|local economy|open-source|c[óo]digo aberto|soberania/gi,
+  SPI: /prosperidade|prosperity|dignidade|\brenda\b|\bincome\b|gratuit[ao]s?\b|free (of charge|public)|acesso p[úu]blico|public access|autonomia|autonomy|baixo custo|low-cost|economia (local|solid[áa]ria)|local economy|open-source|c[óo]digo aberto|soberania/gi,
   HCE: /reflex[ãa]o|reflection|consci[êe]nci[\wà-ÿ]*|consciousness|aprend[\wà-ÿ]*|learning|educa[çc][\wà-ÿ]*|education|presen[çc]a|contempl[\wà-ÿ]*|medita[\wà-ÿ]*|fontes citadas|source-grounded|source fidelity|transpar[êe]ncia|transparency/gi,
   CWB: /comunidades?\b|communit(y|ies)|comunit[áa]ri[\wà-ÿ]*|colabora[\wà-ÿ]*|collaborat[\wà-ÿ]*|coopera[\wà-ÿ]*|cuidado|\bcaring\b|conviv[êe]ncia|moradores|inhabitants|cidad[ãa]os?\b|coletiv[\wà-ÿ]*|collective/gi,
 };

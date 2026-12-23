@@ -19,6 +19,10 @@ test("vocabulário comum de software não vira causa humanitária", async () => 
   const p = await read("# Deploy kit\n\nFerramenta de linha de comando para criar ambientes, checar a saúde do serviço e publicar em produção com uma comunidade ativa.\n\n## Uso\n\nHealth check, cluster environment, open source.\n");
   assert.deepEqual(p.connections, []);
 });
+test("prosperidade declarada aparece na lente certa", async () => {
+  const p = await read("# Elevar\n\nElevar propostas de software com prosperidade humana e experiência digna para quem usa.\n");
+  assert.deepEqual(p.sky.find((l) => l.id === "SPI")!.terms, ["prosperidade"]);
+});
 test("tema mede profundidade: só no README, na documentação ou no código", async () => {
   const readme = "# Cantos\n\nBiblioteca de mantras e cantos sagrados para contemplação diária das pessoas.\n", doc = "Guia de mantras para meditação e contemplação.\n";
   const make = async (extra: Record<string, string>) => { const f = Object.entries({ "README.md": readme, "src/a.ts": "export const a = 1;\n", ...extra }).map(([path, text]) => ({ path, size: text.length, text })); const s = new Snapshot(localFacts("ana/cantos"), "c".repeat(40), f, false); return readPurpose(s, await assess(s, { methodology, depth: "index" })).themes[0]!; };
