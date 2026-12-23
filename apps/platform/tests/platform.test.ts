@@ -8,7 +8,7 @@ import { open, seal } from "../src/server/crypto.ts";
 import { Db } from "../src/server/db.ts";
 import { GitHubClient, RateLimited, parseTarget } from "../src/server/github.ts";
 import { AppError } from "../src/server/errors.ts";
-import { indexProfile, indexRepository, profile, ranking, revalidate } from "../src/server/portfolio.ts";
+import { indexProfile, indexRepository, profile, ranking, revalidate, upsertRepo, withdraw } from "../src/server/portfolio.ts";
 import { cancelRun, dispute, getRun, history, latestReport, publishRun, quote, reportOf, resolveDispute, retention, runSchedules, schedule, startDeep, startIndex } from "../src/server/runs.ts";
 import { ROOT, orderOf, pay, setup } from "./helpers.ts";
 
@@ -345,6 +345,17 @@ test("privacidade: repositório que deixa de ser público sai do ar ao atualizar
   s.gh.repos = repos; db.run("UPDATE portfolios SET synced_at = '2020-01-01T00:00:00Z'"); await indexProfile(s.ctx, "demo-ana", null); await s.worker.drain(); assert.ok(visible(), "voltou a ser público");
   s.gh.repo = async (f) => { if (f === "demo-ana/horta-do-bairro") throw new AppError(404, "github_not_found", "", ""); return repo(f); };
   db.run("UPDATE repositories SET synced_at = '2020-01-01T00:00:00Z' WHERE id = ?", id); assert.equal(await revalidate(s.ctx), 1); assert.ok(!visible());
+});
+test("retirada limpa o cache público, e renomear mantém o projeto no perfil", async () => {
+  const s = await claimed(), { db } = s.ctx, id = s.repoId("demo-ana/horta-do-bairro"), r = await s.gh.repo("demo-ana/horta-do-bairro");
+  db.run("INSERT INTO http_cache VALUES ('/repos/demo-ana/horta-do-bairro', NULL, '{}', '2026-01-01T00:00:00Z')");
+  upsertRepo(s.ctx, { ...r, fullName: "demo-ana/horta-nova" }); assert.ok(profile(s.ctx, "demo-ana", null).owned.some((o) => o.repository === "demo-ana/horta-nova" && o.report));
+  upsertRepo(s.ctx, r); withdraw(s.ctx, id); assert.ok(!db.get("SELECT 1 FROM http_cache WHERE url LIKE '/repos/demo-ana/horta%'"));
+});
+test("falha permanente para de ser repetida no mesmo commit", async () => {
+  const s = setup(); await indexProfile(s.ctx, "demo-bia", null); await s.worker.drain();
+  const queued = () => s.ctx.db.get("SELECT COUNT(*) AS n FROM assessment_runs WHERE state = 'queued'")!.n;
+  for (let i = 0; i < 3; i++) { s.ctx.db.run("UPDATE assessment_runs SET state = 'failed', finished_at = '2020-01-01T00:00:00Z'"); await indexProfile(s.ctx, "demo-bia", null); assert.equal(queued() > 0, i < 2, String(i)); }
 });
 test("busca: repositório de organização e nova tentativa depois de falha", async () => {
   const s = setup(); const name = await indexRepository(s.ctx, "demo-ana/horta-do-bairro", null); await s.worker.drain();

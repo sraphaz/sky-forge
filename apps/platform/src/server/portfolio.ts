@@ -9,7 +9,9 @@ import { enqueue, latestReport } from "./runs.ts";
 const AUTO_REPOS = 6, HOUR = 3_600_000;
 
 export function upsertRepo(ctx: Ctx, r: GhRepo): number {
-  // Renomeado no GitHub: o id manda; o nome antigo é liberado.
+  // Renomeado no GitHub: o id manda; o nome antigo é liberado e o vínculo com o perfil acompanha.
+  const before = ctx.db.get("SELECT full_name FROM repositories WHERE github_id = ?", r.id)?.full_name;
+  if (before && before !== r.fullName) ctx.db.run("UPDATE OR REPLACE contributions SET repository = ? WHERE repository = ?", r.fullName, before);
   ctx.db.run("UPDATE repositories SET full_name = full_name || '~' || id WHERE full_name = ? AND github_id != ?", r.fullName, r.id);
   ctx.db.run(`INSERT INTO repositories (github_id, full_name, owner, description, url, is_private, is_fork, archived, language, stars, license, topics, homepage, default_branch, pushed_at, created_at, synced_at, is_demo)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(github_id) DO UPDATE SET full_name=excluded.full_name, owner=excluded.owner, description=excluded.description, url=excluded.url, is_private=excluded.is_private,
@@ -22,6 +24,9 @@ export function upsertRepo(ctx: Ctx, r: GhRepo): number {
 }
 /** Deixou de ser público (ou sumiu) no GitHub: nada do que foi lido continua visível para terceiros. */
 export function withdraw(ctx: Ctx, id: number) {
+  // Sem isto, uma resposta pública ainda em cache recolocaria o projeto no ar.
+  const r = ctx.db.get("SELECT full_name, owner FROM repositories WHERE id = ?", id);
+  if (r) ctx.db.run("DELETE FROM http_cache WHERE url LIKE ? OR url LIKE ?", `/repos/${r.full_name}%`, `/users/${r.owner}/repos%`);
   ctx.db.run("UPDATE repositories SET is_private = 1, synced_at = ? WHERE id = ?", now(), id);
   ctx.db.run("DELETE FROM ranking_entries WHERE repository_id = ?", id);
   ctx.db.run("DELETE FROM assessments WHERE repository_id = ? AND account_id IS NULL", id);
@@ -45,8 +50,8 @@ export async function indexProfile(ctx: Ctx, login: string, v: Viewer | null): P
   const cur = ctx.db.get("SELECT * FROM portfolios WHERE login = ?", login);
   const mine = !!v && cur?.user_id === v.userId;
   if (cur && Date.now() - Date.parse(cur.synced_at) < (mine ? HOUR / 6 : 6 * HOUR)) {
-    // Falha passageira não deixa o projeto sem leitura até o cache vencer.
-    for (const f of ctx.db.all("SELECT a.repository_id, u.commit_sha FROM assessment_runs u JOIN assessments a ON a.id = u.assessment_id JOIN repositories r ON r.id = a.repository_id WHERE r.owner = ? AND r.is_private = 0 AND a.account_id IS NULL AND u.depth = 'index' AND u.state = 'failed' AND u.finished_at < ? AND u.rowid = (SELECT MAX(rowid) FROM assessment_runs WHERE assessment_id = a.id AND depth = 'index')", cur.login, new Date(Date.now() - HOUR / 6).toISOString())) enqueue(ctx, { repositoryId: f.repository_id, accountId: null, depth: "index", sha: f.commit_sha });
+    // Falha passageira não deixa o projeto sem leitura até o cache vencer. Depois de três falhas no mesmo commit, só um commit novo tenta de novo.
+    for (const f of ctx.db.all("SELECT a.repository_id, u.commit_sha FROM assessment_runs u JOIN assessments a ON a.id = u.assessment_id JOIN repositories r ON r.id = a.repository_id WHERE r.owner = ? AND r.is_private = 0 AND a.account_id IS NULL AND u.depth = 'index' AND u.state = 'failed' AND u.finished_at < ? AND (SELECT COUNT(*) FROM assessment_runs f WHERE f.assessment_id = a.id AND f.depth = 'index' AND f.commit_sha = u.commit_sha AND f.state = 'failed') < 3 AND u.rowid = (SELECT MAX(rowid) FROM assessment_runs WHERE assessment_id = a.id AND depth = 'index')", cur.login, new Date(Date.now() - HOUR / 6).toISOString())) enqueue(ctx, { repositoryId: f.repository_id, accountId: null, depth: "index", sha: f.commit_sha });
     return cur.login;
   }
   const u = await ctx.gh.user(login);

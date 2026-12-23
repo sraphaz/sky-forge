@@ -22,7 +22,7 @@ async function api(path: string): Promise<Json> {
     throw new UserError("limit", `O GitHub limita consultas anônimas por hora, e sua conexão atingiu o limite.${reset ? ` Tente de novo em ${min} min.` : " Tente de novo mais tarde."}`);
   }
   if (r.status === 404) throw new UserError("missing", "O GitHub não encontrou esse perfil. Confira se escreveu o nome certo.");
-  if (r.status === 409) return null;
+  if (r.status === 409 || r.status === 204) return null;      // repositório vazio ou lista sem conteúdo
   if (!r.ok) throw new UserError("net", `O GitHub respondeu com erro ${r.status}. Tente de novo em instantes.`);
   return r.json();
 }

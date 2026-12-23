@@ -56,6 +56,7 @@ function scan(login: string, onAvatar: (d: CardData) => SkyCard, position = ""):
           title.textContent = `${position}Lendo ${info.name}`;
           list.innerHTML = info.projects.map((n) => `<li data-p="${esc(n)}"><span class="orb" aria-hidden="true"></span><span class="pn">${esc(n)}</span><span class="ps">na fila</span></li>`).join("");
           avatar = await portrait(info.avatarUrl);
+          if (mine !== turn) return;
           card = onAvatar(toCard(info.login, info.name, avatar, 0, EMPTY));
           break;
         }
@@ -95,7 +96,7 @@ function proof(p: Portfolio, id: string): string {
 }
 const k = (c: CriterionResult) => c.criterionId;
 function steps(p: Portfolio): string {
-  const all = p.projects.filter((x) => x.role === "author" || x.role === "maintainer").flatMap((x) => x.assessment.recommendations.slice(0, 4).map((r) => ({ ...r, project: x.name }))).sort((a, b) => b.priority - a.priority);
+  const all = p.projects.filter((x) => x.role === "author" || x.role === "maintainer").flatMap((x) => x.assessment.recommendations.slice(0, 4).map((r) => ({ ...r, project: x.name }))).sort((a, b) => a.priority - b.priority || b.gain - a.gain);
   const seen = new Set<string>(), top = all.filter((r) => !seen.has(r.criterionId) && seen.add(r.criterionId)).slice(0, 3);
   return top.length ? `<ol class="next">${top.map((r) => `<li><strong>${esc(meta.crits[r.criterionId]!.name)}</strong><p>${esc(r.text.pt)}</p><span class="fine">Em ${esc(r.project)}, esforço ${{ S: "pequeno", M: "médio", L: "grande" }[r.effort]}</span></li>`).join("")}</ol>` : `<p class="mk-body">Nenhuma recomendação para os projetos de autoria própria lidos.</p>`;
 }
