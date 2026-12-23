@@ -11,8 +11,8 @@ export interface Totals { competences: { id: string; score: number; projects: nu
 export interface ProfileInfo { login: string; name: string; avatarUrl: string; forks: number; total: number; others: number; projects: string[]; profileRepo: string | null }
 export type ReadEvent =
   | ({ type: "profile" } & ProfileInfo) | { type: "reading"; project: string; done: number; total: number } | { type: "project"; project: ProjectResult; totals: Totals }
-  | { type: "skipped"; project: string; reason: string } | { type: "partial"; message: string };
-export interface Portfolio { info: ProfileInfo; projects: ProjectResult[]; totals: Totals; at: number; note?: string }
+  | { type: "skipped"; project: string; reason: string } | { type: "partial"; message: string; stopped: boolean };
+export interface Portfolio { info: ProfileInfo; projects: ProjectResult[]; totals: Totals; at: number; note?: string; stopped?: boolean }
 export const EMPTY: Totals = { competences: [], level: 1, tier: "explorer", xp: 0, floor: 0, next: null, achievements: [], evidence: 0 };
 const lean = (a: Assessment): Assessment => ({ ...a, criteria: a.criteria.map((c) => ({ ...c, evidence: c.evidence.slice(0, 4) })) });
 
@@ -46,13 +46,13 @@ export async function readPortfolio(login: string, o: { methodology: Methodology
       const known = e instanceof UserError ? e : null;
       if (known?.kind === "limit" && !p.projects.length) throw e;
       post({ type: "skipped", project: name, reason: known?.message ?? "Este projeto não pôde ser lido." });
-      if (known?.kind === "limit") { p.note = known.message; break; }
+      if (known?.kind === "limit") { p.note = known.message; p.stopped = true; break; }
       if (known?.kind !== "empty") failed.push(name);
       if (!known) console.error(e);
     }
   }
   if (!p.projects.length) throw new UserError("net", "Nenhum projeto pôde ser lido agora. Tente de novo em instantes.");
   if (!p.note && failed.length) p.note = `Não foi possível ler ${failed.join(", ")} agora. Recarregue para tentar de novo.`;
-  if (p.note) post({ type: "partial", message: p.note });
+  if (p.note) post({ type: "partial", message: p.note, stopped: !!p.stopped });
   return p;
 }

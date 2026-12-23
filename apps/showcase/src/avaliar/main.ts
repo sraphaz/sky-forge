@@ -107,7 +107,7 @@ function scan(login: string, onAvatar: (d: CardData) => SkyCard, position = ""):
           break;
         }
         case "skipped": { const r = row(m.project); r.className = "skip"; r.querySelector(".ps")!.textContent = "não foi lido"; break; }
-        case "partial": p.note = m.message; break;
+        case "partial": p.note = m.message; p.stopped = m.stopped; break;
         case "done": w.terminate(); await moving; if (!p.note) keep(p); ok({ p, avatar }); break;
         case "error": w.terminate(); no(new Error(m.message)); break;
       }
@@ -186,7 +186,7 @@ function result(p: Portfolio, avatar: string | null) {
   if (p.info.others) n.push(`Foram lidos os ${p.projects.length} projetos próprios mais recentes. Outros ${p.info.others} ficaram fora.`);
   if (p.info.forks) n.push(`${p.info.forks} forks não contam como obra da pessoa.`);
   if (p.projects.some((x) => x.assessment.limitations.some((l) => /amostra/.test(l.pt)))) n.push("Projetos grandes foram lidos por amostra, com confiança reduzida.");
-  if (p.note) n.push(`A leitura parou antes do fim. ${p.note}`);
+  if (p.note) n.push(p.stopped ? `A leitura parou antes do fim. ${p.note}` : p.note);
   $("r-notes").innerHTML = n.map((x) => `<li>${esc(x)}</li>`).join("");
   $<HTMLInputElement>("with-input").value = ""; readme();
   show("result"); el.classList.add("flare"); void card.update(data); say(`Leitura de ${p.info.name} concluída.`); $("r-name").focus({ preventScroll: true }); scrollTo({ top: 0 });

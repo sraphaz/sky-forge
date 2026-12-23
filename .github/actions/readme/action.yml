@@ -33,4 +33,5 @@ runs:
         git add README.md skyforge
         if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
         git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Skyforge: update profile section"
-        git push
+        branch="${GITHUB_REF_NAME:-${GITHUB_REF#refs/heads/}}"
+        git push origin "HEAD:${branch}"

@@ -15,7 +15,7 @@
 /* Estrutura */
 .av { max-width: 72rem; margin: 0 auto; padding: 3rem 1.5rem 5rem; min-height: 78vh; }
 .av [hidden] { display: none !important; }
-.av h1 { font: 600 clamp(2rem, 5vw, 3.3rem)/1.05 var(--display); letter-spacing: -.02em; margin: 0 0 1rem; text-wrap: balance; } .av h1:focus { outline: 0; }
+.av h1 { font: 600 clamp(2rem, 5vw, 3.3rem)/1.05 var(--display); letter-spacing: -.02em; margin: 0 0 1rem; text-wrap: balance; } .av h1:focus { outline: 3px solid var(--acc2); outline-offset: .2rem; }
 .av h2 { font: 600 1.5rem/1.2 var(--display); margin: 0 0 1rem; }
 .av a:not(.mk-btn) { color: var(--acc2); }
 .av-idle, .av-scan { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 380px); gap: 3rem 4rem; align-items: center; justify-content: space-between; }
