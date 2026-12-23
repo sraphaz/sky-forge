@@ -1,0 +1,5 @@
+---
+interface Props { action: string; back?: string; class?: string; [k: string]: unknown }
+const { action, back = Astro.url.pathname + Astro.url.search, class: cls } = Astro.props;
+---
+<form method="post" action={`/acoes/${action}`} class={cls}><input type="hidden" name="back" value={back} /><slot /></form>

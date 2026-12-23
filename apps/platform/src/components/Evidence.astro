@@ -1,0 +1,21 @@
+---
+import type { Evidence } from "@sky-forge/engine";
+import { date } from "../lib/labels.ts";
+interface Props { list: Evidence[]; full?: boolean }
+const { list, full = false } = Astro.props;
+const { t, lang } = Astro.locals;
+const TYPE: Record<string, [string, string]> = { repository: ["Repositório", "Repository"], file: ["Arquivo", "File"], readme: ["README", "README"], adr: ["Decisão registrada", "Decision record"], test: ["Teste", "Test"], pipeline: ["Automação", "Pipeline"], release: ["Versão publicada", "Release"], issue: ["Issues", "Issues"], pull_request: ["Pull requests", "Pull requests"], external: ["Fonte externa", "External source"] };
+const where = (e: Evidence) => (e.path ? `${e.path}${e.startLine ? `, ${t("linha", "line")} ${e.startLine}` : ""}` : null);
+const href = (u?: string) => (u && /^https:\/\//.test(u) ? u : undefined);
+---
+<ul class="ev">
+  {list.map((e) => (
+    <li>
+      <span class="dim">{t(...TYPE[e.type]!)}</span>{" "}
+      {where(e) ? (href(e.url) ? <a href={href(e.url)} rel="noopener noreferrer nofollow"><code>{where(e)}</code></a> : <code>{where(e)}</code>) : href(e.url) && <a href={href(e.url)} rel="noopener noreferrer nofollow">{t("abrir", "open")}</a>}
+      {e.note && <> {e.note[lang]}</>}
+      {e.excerpt && <blockquote><code>{e.excerpt}</code></blockquote>}
+      {full && <p class="hint">{t("Commit", "Commit")} <code>{e.commit.slice(0, 12)}</code>, {t("coletado em", "collected on")} {date(e.collectedAt, lang)}, {t("método", "method")} <code>{e.extraction}</code>{e.contentHash && <>, hash <code>{e.contentHash.slice(0, 16)}</code></>}</p>}
+    </li>
+  ))}
+</ul>

@@ -1,0 +1,38 @@
+---
+/** Distância do centro = nota. Anel em volta de cada astro = parte dos critérios com evidência. Tracejado = sem evidência. */
+interface Item { label: string; value: number | null; coverage?: number; na?: boolean }
+interface Props { items: Item[]; second?: Item[]; area?: boolean; title: string; live?: boolean }
+const { items, second, area = false, title, live = false } = Astro.props;
+const { t } = Astro.locals;
+const W = 640, H = 500, cx = W / 2, cy = H / 2, R = 150, r = 9;
+const at = (i: number, d: number) => { const a = (i / items.length) * 2 * Math.PI - Math.PI / 2; return [cx + Math.cos(a) * d, cy + Math.sin(a) * d] as const; };
+const dist = (v: number) => 22 + (v / 100) * (R - 22);
+const poly = (l: Item[]) => l.map((p, i) => at(i, dist(p.value ?? 0)).map((n) => n.toFixed(1)).join(",")).join(" ");
+const arc = 2 * Math.PI * (r + 5);
+const wrap = (s: string) => { const w = s.split(" "); const out = [""]; for (const x of w) (out.at(-1)! + " " + x).trim().length > 15 && out.at(-1) ? out.push(x) : (out[out.length - 1] = (out.at(-1)! + " " + x).trim()); return out; };
+const say = (p: Item) => (live ? "" : p.na ? t("não se aplica", "not applicable") : p.value == null ? t("sem evidência", "no evidence") : String(Math.round(p.value)));
+---
+<svg class:list={["orbit", live && "live"]} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={live ? title : `${title}. ${items.map((p) => `${p.label}: ${say(p)}`).join("; ")}.`}>
+  {[25, 50, 75, 100].map((v) => <circle class:list={["ring", v === 100 && "far"]} cx={cx} cy={cy} r={dist(v)} />)}
+  {area && <polygon class="area" points={poly(items)} />}
+  {second && <polygon class="area b" points={poly(second)} />}
+  {items.map((p, i) => {
+    const has = p.value != null && !p.na;
+    const [x, y] = at(i, has ? dist(p.value!) : R);
+    const [lx, ly] = at(i, R + 26);
+    const c = Math.cos((i / items.length) * 2 * Math.PI - Math.PI / 2), s = Math.sin((i / items.length) * 2 * Math.PI - Math.PI / 2);
+    const lines = wrap(p.label);
+    const top = s < -0.9 ? ly - lines.length * 17 - 4 : s > 0.9 ? ly + 14 : ly - ((lines.length + 1) * 17) / 2 + 12;
+    return (
+      <g>
+        {has && !area && <line class="stem" x1={cx} y1={cy} x2={x} y2={y} />}
+        {has ? <circle class="body" cx={x} cy={y} r={area ? 5 : r} /> : <circle class="void" cx={x} cy={y} r={r} />}
+        {has && !area && p.coverage != null && <><circle class="track" cx={x} cy={y} r={r + 5} /><circle class="cover" cx={x} cy={y} r={r + 5} stroke-dasharray={`${arc * p.coverage} ${arc}`} transform={`rotate(-90 ${x} ${y})`} /></>}
+        <text x={lx} y={top} text-anchor={c > 0.2 ? "start" : c < -0.2 ? "end" : "middle"}>{lines.map((l, k) => <tspan x={lx} dy={k ? "1.12em" : 0}>{l}</tspan>)}<tspan class="v" x={lx} dy="1.12em" fill="#b4bdba" font-weight="400">{say(p)}{second?.[i] && ` | ${say(second[i]!)}`}</tspan></text>
+      </g>
+    );
+  })}
+  {second && second.map((p, i) => { if (p.value == null) return null; const [x, y] = at(i, dist(p.value)); return <circle class="body b" cx={x} cy={y} r="5" />; })}
+  {live && <g class="pulse"><circle cx={cx + dist(50)} cy={cy} r="4" fill="#d8b56f" /></g>}
+  <path d={`M${cx} ${cy - 9} l2.4 6.6 6.6 2.4 -6.6 2.4 -2.4 6.6 -2.4 -6.6 -6.6 -2.4 6.6 -2.4 Z`} fill="#edf0ec" />
+</svg>

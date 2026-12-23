@@ -1,0 +1,15 @@
+---
+import Base from "../layouts/Base.astro";
+const { t, ctx } = Astro.locals; const r = ctx.commercial.retention;
+---
+<Base index title={t("Privacidade", "Privacy")}>
+  <div class="page wrap stack">
+    <h1>{t("Privacidade e seus dados", "Privacy and your data")}</h1>
+    <p class="lead">{t("Texto de trabalho, ainda sem revisão jurídica.", "Working text, not yet legally reviewed.")}</p>
+    <h2 style="margin-top:2.5rem">{t("O que lemos", "What we read")}</h2><p>{t("Dados públicos do GitHub. Repositórios privados, só os que você escolher, com acesso de leitura. O código é lido em memória, não é executado e não é guardado por inteiro.", "Public GitHub data. Private repositories only the ones you choose, with read access. Code is read in memory, never executed and never stored whole.")}</p>
+    <h2 style="margin-top:2.5rem">{t("O que guardamos", "What we store")}</h2><p>{t(`Resultados e trechos curtos usados como evidência. Relatórios de repositórios privados ficam cifrados e o texto é apagado após ${r.private_evidence_days} dias; as notas permanecem no seu histórico.`, `Results and short excerpts used as evidence. Private repository reports are encrypted and their text is deleted after ${r.private_evidence_days} days; scores stay in your history.`)}</p>
+    <h2 style="margin-top:2.5rem">{t("Com quem compartilhamos", "Who we share with")}</h2><p>{t("Na análise profunda, trechos do código podem ir ao provedor de IA, e nomes de pacotes à base de vulnerabilidades OSV. Para repositórios privados, os dois dependem do seu consentimento e vêm desligados.", "In the deep analysis, code excerpts may go to the AI provider and package names to the OSV vulnerability database. For private repositories both require your consent and are off by default.")}</p>
+    <h2 style="margin-top:2.5rem">{t("O que você controla", "What you control")}</h2><p>{t("Reivindicar, corrigir, ocultar, exportar e excluir seu perfil. Depois da exclusão, o perfil não volta a ser indexado por buscas de outras pessoas.", "Claim, correct, hide, export and delete your profile. After deletion, the profile is not indexed again by other people's searches.")}</p>
+    <h2 style="margin-top:2.5rem">{t("Uso em contratação", "Use in hiring")}</h2><p>{t("Os resultados não devem ser usados como decisão automática sobre pessoas.", "Results must not be used as an automated decision about people.")}</p>
+  </div>
+</Base>

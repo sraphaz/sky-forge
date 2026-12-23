@@ -1,0 +1,31 @@
+---
+import { xpForLevel } from "@sky-forge/engine";
+import Base from "../../../layouts/Base.astro";
+import { profile } from "../../../server/portfolio.ts";
+import { date, num } from "../../../lib/labels.ts";
+const { t, lang, ctx, viewer } = Astro.locals;
+const d = profile(ctx, Astro.params.login!, viewer);
+const g = ctx.progression, got = new Map(d.achievements.map((a) => [a.achievement, a]));
+const label = (e: any) => e.kind === "achievement" ? `${t("Conquista", "Achievement")}: ${g.achievements.find((a) => a.id === e.ref)?.name[lang] ?? e.ref}` : `${ctx.methodology.criteria.find((c) => c.id === e.ref.split(":")[0])?.name[lang]}, ${t("nível", "level")} ${e.ref.split(":")[1]}`;
+---
+<Base title={t("Níveis e conquistas", "Levels and achievements")}>
+  <div class="page wrap">
+    <p><a href={`/p/${d.p.login}`}>{d.p.name ?? d.p.login}</a></p>
+    <h1>{t("Níveis e conquistas", "Levels and achievements")}</h1>
+    {d.progress ? <p class="lead" style="margin-top:1rem"><span class="gold">{d.progress.tier.name[lang]}, {t("nível", "level")} {d.progress.level}</span>, {num(d.progress.xp, lang)} XP. {d.progress.next && t(`Próximo nível em ${num(d.progress.next, lang)} XP.`, `Next level at ${num(d.progress.next, lang)} XP.`)}</p> : <p class="lead" style="margin-top:1rem">{t("A trajetória começa quando a pessoa reivindica o perfil.", "The trajectory starts once the person claims the profile.")}</p>}
+    <div class="cols two section">
+      <section><h2>{t("Conquistas", "Achievements")}</h2><ul class="items" style="margin-top:1rem">{g.achievements.map((a) => { const x = got.get(a.id); return <li><div class="head"><h3 class={x ? "gold" : "dim"}>{a.name[lang]}</h3><span class="dim">{x ? date(x.earned_at, lang) : t("Ainda não", "Not yet")}</span></div><p class="hint">{a.rule[lang]} {x && <a href={`/r/${x.repository}`}>{x.repository.split("/")[1]}</a>}</p></li>; })}</ul></section>
+      <section class="stack"><h2>{t("Estágios", "Stages")}</h2><ul class="levels">{g.tiers.map((x) => <li aria-current={d.progress?.tier.id === x.id ? "step" : undefined}><span>{x.name[lang]}</span><span>{t("níveis", "levels")} {x.from}–{x.to}, {t("a partir de", "from")} {num(xpForLevel(g, x.from), lang)} XP</span></li>)}</ul>
+        <h3 style="margin-top:2rem">{t("Como o XP é concedido", "How XP is granted")}</h3>
+        <ul class="stack" style="--gap:.5rem;padding-left:1.2rem">
+          <li>{t(`Na primeira vez que um critério atinge nível 3 (${g.xp.criterion_milestones["3"]} XP) ou 4 (mais ${g.xp.criterion_milestones["4"]} XP) em um projeto próprio.`, `The first time a criterion reaches level 3 (${g.xp.criterion_milestones["3"]} XP) or 4 (${g.xp.criterion_milestones["4"]} more XP) in an own project.`)}</li>
+          <li>{t(`Em cada conquista, uma única vez (${g.xp.achievement} XP).`, `For each achievement, once (${g.xp.achievement} XP).`)}</li>
+          <li>{t("Pagar, repetir análises, commitar mais ou copiar projetos não gera XP.", "Paying, repeating analyses, committing more or copying projects grants no XP.")}</li>
+          <li>{t("Não há sequência diária nem perda por inatividade.", "There are no daily streaks and no loss for inactivity.")}</li>
+        </ul></section>
+    </div>
+    <section class="section"><h2>{t("Histórico", "History")}</h2>
+      {d.events.length ? <div class="scroll" tabindex="0" role="region" aria-label={t("Histórico de XP", "XP history")}><table style="margin-top:1rem"><thead><tr><th>{t("Reconhecimento", "Recognition")}</th><th>{t("Projeto", "Project")}</th><th>{t("Data", "Date")}</th><th class="n">XP</th></tr></thead><tbody>{d.events.map((e) => <tr><td>{label(e)}</td><td><a href={`/r/${e.repository}`}>{e.repository.split("/")[1]}</a></td><td>{date(e.created_at, lang)}</td><td class="n">{e.xp}</td></tr>)}</tbody></table></div> : <p style="margin-top:1rem">{t("Nada registrado ainda.", "Nothing recorded yet.")}</p>}
+    </section>
+  </div>
+</Base>

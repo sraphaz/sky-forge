@@ -1,0 +1,76 @@
+---
+import Base from "../layouts/Base.astro";
+import Orbit from "../components/Orbit.astro";
+import Pips from "../components/Pips.astro";
+import { money } from "../lib/labels.ts";
+const { t, lang, ctx } = Astro.locals;
+const demo = ctx.cfg.mode === "demo";
+const values = [84, 71, 90, 78, 66, 88, 81, null], cover = [1, 0.8, 0.75, 1, 1, 0.8, 1, 0];
+const example = ctx.methodology.dimensions.map((d, i) => ({ label: d.name[lang], value: values[i]!, coverage: cover[i]! }));
+const c = ctx.commercial, prices = c.size_classes.map((s) => s.one_off_cents);
+const questions = lang === "en"
+  ? ["What are we building?", "Why are we building it?", "Who is it for?", "Which problem does it solve?", "What consequences does it produce?", "Does it widen autonomy or dependence?", "Can others maintain and evolve it?", "Is it accessible to the people who need it?"]
+  : ["O que estamos construindo?", "Por que estamos construindo?", "Para quem?", "Qual problema resolve?", "Que consequências produz?", "Amplia autonomia ou dependência?", "Outras pessoas conseguem manter e evoluir?", "É acessível para quem precisa?"];
+---
+<Base index title={t("Reconheça o que seus projetos demonstram", "See what your projects demonstrate")} description={t("Avaliação de projetos de software com evidências rastreáveis: engenharia, propósito e impacto.", "Software project assessment with traceable evidence: engineering, purpose and impact.")}>
+  <section class="hero wrap">
+    <div class="cols hero-grid">
+      <div>
+        <h1>{t("O que seus projetos demonstram, com a prova ao lado", "What your projects demonstrate, with the proof beside it")}</h1>
+        <p class="lead" style="margin-top:1.3rem">{t("O Skyforge lê repositórios do GitHub e mostra a engenharia, o propósito e o impacto que eles sustentam com evidências. Estrelas não contam. Pessoas não recebem nota.", "Skyforge reads GitHub repositories and shows the engineering, purpose and impact they back with evidence. Stars do not count. People are not scored.")}</p>
+        <form class="search" action="/buscar" method="get" role="search">
+          <label for="q">{t("Perfil ou repositório do GitHub", "GitHub profile or repository")}</label>
+          <div class="row"><input id="q" name="q" required maxlength="200" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder={demo ? "demo-ana" : "github.com/…"} /><button class="btn">{t("Analisar", "Analyze")}</button></div>
+          <p class="hint">{demo ? t("Nesta demonstração, use demo-ana, demo-bia ou demo-caio.", "In this demo, use demo-ana, demo-bia or demo-caio.") : t("Grátis e sem cadastro. Só lemos o que já é público.", "Free, no sign-up. We only read what is already public.")}</p>
+        </form>
+      </div>
+      <figure>
+        <Orbit items={example} title={t("Exemplo ilustrativo de leitura de um projeto", "Illustrative example of a project reading")} />
+        <figcaption class="reading"><strong style="color:var(--ink)">{t("Exemplo ilustrativo, não é um projeto real.", "Illustrative example, not a real project.")}</strong><span>{t("Quanto mais longe do centro, maior a nota. O anel claro mostra quanto da dimensão tem evidência. O círculo tracejado não é zero: é falta de prova.", "The farther from the center, the higher the score. The light ring shows how much of the dimension has evidence. A dashed circle is not zero: it is missing proof.")}</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section wrap">
+    <div class="cols wide">
+      <div class="specimen">
+        <h2>{t("Toda nota abre até a linha que a sustenta", "Every score opens to the line behind it")}</h2>
+        <div class="row" style="justify-content:space-between;margin-top:1.4rem"><strong>{t("Decisões arquiteturais documentadas", "Documented architecture decisions")}</strong><Pips score={4} status="scored" /></div>
+        <p class="dim" style="margin-top:.4rem">{t("Exemplo:", "Example:")} {t("3 decisões registradas; 3 com alternativas e consequências.", "3 decisions on record; 3 with alternatives and consequences.")}</p>
+        <pre tabindex="0"><code>docs/adr/ADR-0001-postgres.md
+commit 4f1c9a7e02bd
+{t("método", "method")} deterministic:B3@0.1.0</code></pre>
+      </div>
+      <div class="stack">
+        <h3>{t("Sem prova, sem nota", "No proof, no score")}</h3>
+        <p class="dim">{t("Falta de evidência reduz a cobertura e aparece como falta. Nunca vira zero nem é preenchida por suposição.", "Missing evidence lowers coverage and is shown as missing. It never becomes zero and is never guessed.")}</p>
+        <h3>{t("IA não decide sozinha", "AI does not decide alone")}</h3>
+        <p class="dim">{t("Quando um modelo lê o código, cada citação é conferida no arquivo. Citação que não existe derruba a nota.", "When a model reads the code, each quote is checked against the file. A quote that does not exist voids the score.")}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section wrap">
+    <h2>{t("Perguntas que o código sozinho não responde", "Questions code alone does not answer")}</h2>
+    <p class="lead" style="margin:.8rem 0 1.6rem">{t("Com IA, escrever software ficou ao alcance de muita gente. O que diferencia um projeto passa a ser o que ele responde aqui.", "With AI, writing software is within reach of many. What sets a project apart is how it answers these.")}</p>
+    <ul class="questions">{questions.map((q) => <li>{q}</li>)}</ul>
+  </section>
+
+  <section class="section wrap">
+    <h2>{t("Duas análises, dois propósitos", "Two analyses, two purposes")}</h2>
+    <div class="scroll" style="margin-top:1.4rem">
+      <table class="fold">
+        <thead><tr><th><span class="sr">{t("Característica", "Feature")}</span></th><th>{t("Análise inicial", "Initial analysis")}</th><th>{t("Análise profunda", "Deep analysis")}</th></tr></thead>
+        <tbody>
+          <tr><th>{t("Para quê", "What for")}</th><td data-l={t("Inicial", "Initial")}>{t("Conhecer um perfil ou projeto e participar de rankings", "Get to know a profile or project and join rankings")}</td><td data-l={t("Profunda", "Deep")}>{t("Decidir o que melhorar e acompanhar a evolução", "Decide what to improve and track progress")}</td></tr>
+          <tr><th>{t("O que lê", "What it reads")}</th><td data-l={t("Inicial", "Initial")}>{t("Sinais automáticos em repositórios públicos", "Automatic signals in public repositories")}</td><td data-l={t("Profunda", "Deep")}>{t("Tudo da inicial, leitura do código, vulnerabilidades, issues e pull requests", "Everything above plus code reading, vulnerabilities, issues and pull requests")}</td></tr>
+          <tr><th>{t("Índice geral", "Overall index")}</th><td data-l={t("Inicial", "Initial")}>{t("Não publica", "Not published")}</td><td data-l={t("Profunda", "Deep")}>{t("Só com cobertura mínima de 70%", "Only with at least 70% coverage")}</td></tr>
+          <tr><th>{t("Repositórios privados", "Private repositories")}</th><td data-l={t("Inicial", "Initial")}>{t("Não", "No")}</td><td data-l={t("Profunda", "Deep")}>{t("Sim, um a um, com sua autorização", "Yes, one by one, with your authorization")}</td></tr>
+          <tr><th>{t("Preço", "Price")}</th><td data-l={t("Inicial", "Initial")}>{t("Grátis", "Free")}</td><td data-l={t("Profunda", "Deep")}>{t("De", "From")} {money(Math.min(...prices), lang)} {t("a", "to")} {money(Math.max(...prices), lang)}{t(", ou por plano", ", or by plan")}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="row" style="margin-top:1.6rem"><a class="btn quiet" href="/planos">{t("Ver planos", "See plans")}</a><a href="/metodologia">{t("Ler a metodologia", "Read the methodology")}</a></p>
+    <p class="hint" style="margin-top:1rem">{t("Contratar não muda posição em ranking, nível nem conquista: tudo isso usa só a análise inicial, igual para todos.", "Paying does not change rankings, levels or achievements: those use only the initial analysis, the same for everyone.")}</p>
+  </section>
+</Base>

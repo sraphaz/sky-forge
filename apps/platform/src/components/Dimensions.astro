@@ -1,0 +1,34 @@
+---
+import type { Assessment } from "@sky-forge/engine";
+import Pips from "./Pips.astro";
+import Evidence from "./Evidence.astro";
+import { CONF, ORIGIN, num, pct } from "../lib/labels.ts";
+interface Props { a: Assessment; runId: string; canDispute?: boolean }
+const { a, runId, canDispute = false } = Astro.props;
+const { t, lang, ctx } = Astro.locals;
+const m = ctx.methodology;
+const dimOf = (id: string) => m.dimensions.find((d) => d.id === id)!;
+const critOf = (id: string) => m.criteria.find((c) => c.id === id);
+---
+{a.dimensions.map((d) => (
+  <section class="dim-block" id={`dim-${d.dimension}`} aria-labelledby={`h-${d.dimension}`}>
+    <div class="dim-head">
+      <h3 id={`h-${d.dimension}`}>{dimOf(d.dimension).name[lang]}</h3>
+      {!d.applicable ? <span class="dim">{t("Não se aplica a este projeto", "Does not apply to this project")}</span> : d.score == null ? <span class="dim">{t("Sem evidência suficiente para uma nota", "Not enough evidence for a score")}</span> : (
+        <div><strong>{num(d.score, lang)}</strong> <span class="dim">{t("de 100, com", "of 100, with")} {pct(d.coverage)} {t("de cobertura e confiança", "coverage and")} {CONF[d.confidence!]![lang]}{lang === "en" && " confidence"}</span><span class="bar" aria-hidden="true"><i style={`width:${d.score}%`} /></span></div>)}
+    </div>
+    <div style="margin-top:1rem">
+      {a.criteria.filter((c) => c.dimension === d.dimension).map((c) => (
+        <details class="crit" id={c.criterionId}>
+          <summary><span class="name">{critOf(c.criterionId)?.name[lang] ?? c.criterionId}</span><Pips score={c.score} status={c.status} /><span class="why">{c.rationale[lang]}</span></summary>
+          <div class="more stack">
+            {c.status === "scored" && <p class="hint">{t("Nível atingido:", "Level reached:")} {critOf(c.criterionId)?.rubric[lang][c.score!]}. {t("Confiança", "Confidence")}: {CONF[c.confidence!]![lang]}. {t("Origem", "Origin")}: {ORIGIN[c.origin]![lang]}.</p>}
+            {c.evidence.length > 0 && <Evidence list={c.evidence} />}
+            {c.recommendation && <p>{c.recommendation[lang]}</p>}
+            <p class="hint"><a href={`/analises/${runId}/evidencias#${c.criterionId}`}>{t("Ver a proveniência completa", "See full provenance")}</a>{canDispute && <>{" "}<a href={`/analises/${runId}/contestar?criterio=${c.criterionId}`} style="margin-left:1rem">{t("Contestar este resultado", "Dispute this result")}</a></>}</p>
+          </div>
+        </details>
+      ))}
+    </div>
+  </section>
+))}

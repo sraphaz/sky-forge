@@ -1,0 +1,15 @@
+---
+import Base from "../../layouts/Base.astro";
+import { ranking } from "../../server/portfolio.ts";
+const { t, lang, ctx } = Astro.locals;
+const m = ctx.methodology;
+const list = m.rankings.themes.map((x) => { const r = ranking(ctx, x.id); return { x, n: r.cohorts.reduce((s, c) => s + c.entries.length, 0), open: r.cohorts.filter((c) => c.open).length }; });
+---
+<Base index title="Rankings">
+  <div class="page wrap">
+    <h1>{t("Rankings por tema", "Rankings by theme")}</h1>
+    <p class="lead" style="margin-top:.8rem">{t("Cada tema compara projetos do mesmo tipo e estágio, com os mesmos critérios. A participação é voluntária.", "Each theme compares projects of the same kind and stage, with the same criteria. Taking part is voluntary.")}</p>
+    <ul class="items" style="margin-top:2rem">{list.map(({ x, n, open }) => <li><div class="head"><h2 style="font-size:1.2rem"><a href={`/rankings/${x.id}`}>{x.name[lang]}</a></h2><span class="dim">{x.closed ? t("Fechado", "Closed") : open ? t(`${n} projetos`, `${n} projects`) : n ? t(`${n} projeto(s), reunindo participantes`, `${n} project(s), gathering participants`) : t("Sem participantes elegíveis", "No eligible participants")}</span></div><p class="hint">{x.closed ? x.closed[lang] : x.criteria.map((id) => m.criteria.find((c) => c.id === id)!.name[lang]).join(", ")}</p></li>)}</ul>
+    <section class="section stack"><h2>{t("Regras de participação", "Participation rules")}</h2><ul class="stack" style="--gap:.5rem;padding-left:1.2rem"><li>{t("Só a análise inicial, gratuita e igual para todos, define posições. Análises pagas não entram.", "Only the free initial analysis, the same for everyone, sets positions. Paid analyses do not count.")}</li><li>{t(`Cobertura mínima de ${m.rankings.min_coverage * 100}% e ao menos ${m.rankings.min_cohort} projetos por grupo.`, `At least ${m.rankings.min_coverage * 100}% coverage and ${m.rankings.min_cohort} projects per group.`)}</li><li>{t("Estrelas, downloads e volume de commits não têm peso.", "Stars, downloads and commit volume carry no weight.")}</li><li>{t("Quem é titular pode contestar um resultado ou sair a qualquer momento.", "Owners can dispute a result or leave at any time.")}</li></ul></section>
+  </div>
+</Base>

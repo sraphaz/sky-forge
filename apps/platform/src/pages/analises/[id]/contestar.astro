@@ -1,0 +1,16 @@
+---
+import Base from "../../../layouts/Base.astro";
+import Post from "../../../components/Post.astro";
+import { signIn } from "../../../server/errors.ts";
+import { getRun } from "../../../server/runs.ts";
+const { t, lang, ctx, viewer } = Astro.locals; if (!viewer) throw signIn();
+const run = getRun(ctx, Astro.params.id!, viewer), sel = Astro.url.searchParams.get("criterio");
+---
+<Base title={t("Contestar resultado", "Dispute result")}><div class="page wrap" style="max-width:46rem">
+  <p><a href={`/analises/${run.id}`}>{run.full_name}</a></p><h1>{t("Contestar um resultado", "Dispute a result")}</h1>
+  <p class="lead" style="margin:.8rem 0 1.6rem">{t("Diga o que o Skyforge não viu e onde está a evidência. Uma pessoa vai revisar. Se for aceita, o resultado sai dos rankings.", "Tell us what Skyforge missed and where the evidence is. A person will review it. If accepted, the result leaves the rankings.")}</p>
+  <Post action="contestar" back={`/analises/${run.id}`} class="stack"><input type="hidden" name="run" value={run.id} />
+    <div><label for="criterio">{t("Critério", "Criterion")}</label><select id="criterio" name="criterio">{ctx.methodology.criteria.filter((c) => run.depth === "deep" || c.depth === "index").map((c) => <option value={c.id} selected={c.id === sel}>{c.name[lang]}</option>)}</select></div>
+    <div><label for="mensagem">{t("O que está errado e onde está a evidência", "What is wrong and where the evidence is")}</label><textarea id="mensagem" name="mensagem" required minlength="15" maxlength="2000"></textarea></div>
+    <button class="btn">{t("Enviar contestação", "Send dispute")}</button></Post>
+</div></Base>

@@ -1,0 +1,36 @@
+---
+import Base from "../../../../layouts/Base.astro";
+import { history } from "../../../../server/runs.ts";
+import { notFound } from "../../../../server/errors.ts";
+import { date, num, pct } from "../../../../lib/labels.ts";
+const { t, lang, ctx, viewer } = Astro.locals;
+const row = ctx.db.get("SELECT r.* FROM repositories r WHERE full_name = ?", `${Astro.params.owner}/${Astro.params.repo}`);
+if (!row) throw notFound();
+const depth = Astro.url.searchParams.get("tipo") === "profunda" ? "deep" as const : "index" as const;
+const all = history(ctx, row.id, viewer, depth);
+if (row.is_private && !history(ctx, row.id, viewer).length) throw notFound();
+const version = all.at(-1)?.methodology_version, runs = all.filter((r) => r.methodology_version === version), older = all.length - runs.length;
+const name = (id: string) => ctx.methodology.criteria.find((c) => c.id === id)?.name[lang] ?? id;
+const last = runs.at(-1), prev = runs.at(-2);
+const changes: { id: string; from: any; to: any }[] = last && prev ? last.criteria.flatMap((c: any) => { const p = prev.criteria.find((x: any) => x.criterion === c.criterion); return p && (p.score !== c.score || p.status !== c.status) ? [{ id: c.criterion, from: p, to: c }] : []; }) : [];
+const say = (c: any) => c.status === "scored" ? String(c.score) : c.status === "not_applicable" ? t("não se aplica", "not applicable") : t("sem evidência", "no evidence");
+const W = 240, H = 90, x = (i: number) => (runs.length < 2 ? W / 2 : 12 + (i * (W - 24)) / (runs.length - 1)), y = (v: number) => 10 + (1 - v / 100) * (H - 28);
+---
+<Base title={t("Evolução", "History")}>
+  <div class="page wrap">
+    <p>{row.is_private ? row.full_name : <a href={`/r/${row.full_name}`}>{row.full_name}</a>}</p>
+    <h1>{t("Evolução do projeto", "Project history")}</h1>
+    <p class="row" style="margin-top:1rem"><a href="?tipo=inicial" aria-current={depth === "index" ? "true" : undefined}>{t("Análises iniciais", "Initial analyses")}</a><a href="?tipo=profunda" aria-current={depth === "deep" ? "true" : undefined}>{t("Análises profundas", "Deep analyses")}</a></p>
+    {!runs.length ? <p class="section">{t("Nenhuma análise concluída deste tipo que você possa ver.", "No finished analysis of this kind that you can see.")}</p> : <>
+      {older > 0 && <p class="flash">{t(`${older} análise(s) usaram outra versão da metodologia e não entram na comparação.`, `${older} analysis(es) used another methodology version and are left out of the comparison.`)}</p>}
+      <section class="section"><h2>{t("Nota por dimensão", "Score by dimension")}</h2>
+        <div class="small-multiples" style="margin-top:1.4rem">{ctx.methodology.dimensions.map((d) => { const pts = runs.map((r, i) => ({ i, v: r.dims.find((k: any) => k.dimension === d.id)?.score as number | null, at: r.finished_at })).filter((p) => p.v != null); return (
+          <figure><figcaption><strong>{d.name[lang]}</strong></figcaption>
+            {pts.length ? <svg class="trend" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${d.name[lang]}: ${pts.map((p) => `${date(p.at, lang)} ${p.v}`).join(", ")}`}><line class="base" x1="0" x2={W} y1={y(0)} y2={y(0)} /><line class="base" x1="0" x2={W} y1={y(100)} y2={y(100)} />{pts.length > 1 && <polyline class="line" points={pts.map((p) => `${x(p.i)},${y(p.v!)}`).join(" ")} />}{pts.map((p) => <circle class="dot" cx={x(p.i)} cy={y(p.v!)} r="5"><title>{date(p.at, lang)}: {p.v}</title></circle>)}<text x="0" y={H - 2}>{num(pts[0]!.v!, lang)}</text>{pts.length > 1 && <text x={W} y={H - 2} text-anchor="end">{num(pts.at(-1)!.v!, lang)}</text>}</svg> : <p class="dim">{t("Sem evidência", "No evidence")}</p>}
+          </figure>); })}</div></section>
+      {prev && <section class="section"><h2>{t("O que mudou na última análise", "What changed in the last analysis")}</h2>
+        {changes.length ? <table style="margin-top:1rem"><thead><tr><th>{t("Critério", "Criterion")}</th><th>{t("Antes", "Before")}</th><th>{t("Agora", "Now")}</th></tr></thead><tbody>{changes.map((c) => <tr><td><a href={`/analises/${last!.id}#${c.id}`}>{name(c.id)}</a></td><td>{say(c.from)}</td><td><strong>{say(c.to)}</strong></td></tr>)}</tbody></table> : <p style="margin-top:1rem">{t("Nenhum critério mudou.", "No criterion changed.")}</p>}</section>}
+      <section class="section"><h2>{t("Análises", "Analyses")}</h2><table class="fold" style="margin-top:1rem"><thead><tr><th>{t("Data", "Date")}</th><th>Commit</th><th>{t("Metodologia", "Methodology")}</th><th class="n">{t("Cobertura", "Coverage")}</th>{depth === "deep" && <th class="n">{t("Índice", "Index")}</th>}</tr></thead><tbody>{[...all].reverse().map((r) => <tr><td><a href={`/analises/${r.id}`}>{date(r.finished_at, lang)}</a></td><td data-l="Commit"><code>{r.commit_sha.slice(0, 10)}</code></td><td data-l={t("Metodologia", "Methodology")}>SAF {r.methodology_version}</td><td class="n" data-l={t("Cobertura", "Coverage")}>{pct(r.coverage)}</td>{depth === "deep" && <td class="n" data-l={t("Índice", "Index")}>{r.index_score == null ? t("não publicado", "not published") : num(r.index_score, lang)}</td>}</tr>)}</tbody></table></section>
+    </>}
+  </div>
+</Base>

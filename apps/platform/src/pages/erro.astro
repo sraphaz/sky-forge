@@ -1,0 +1,9 @@
+---
+import Base from "../layouts/Base.astro";
+const { t } = Astro.locals;
+const s = Number(Astro.url.searchParams.get("s")) || 404;
+---
+<Base title={t("Não foi possível abrir", "Could not open")}>
+  <section class="page wrap stack"><h1>{s === 404 ? t("Página não encontrada", "Page not found") : s === 401 ? t("É preciso entrar", "Sign-in required") : t("Não foi possível continuar", "Could not continue")}</h1>
+  <p class="row"><a class="btn" href={s === 401 ? "/entrar" : "/"}>{s === 401 ? t("Entrar", "Sign in") : t("Voltar ao início", "Back to start")}</a></p></section>
+</Base>

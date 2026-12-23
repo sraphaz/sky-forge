@@ -40,7 +40,8 @@ export function impactClaims(results: CriterionResult[], cls: Classification): I
   const e1 = by.get("E1"), e2 = by.get("E2"), e3 = by.get("E3");
   if (e1?.status === "scored" && e1.score! > 0) out.push({ stage: "declared", statement: e1.evidence.find((e) => e.excerpt)?.excerpt ?? null, note: { pt: "O que o projeto diz que pretende. Não comprova efeito.", en: "What the project says it intends. Does not prove effect." }, evidence: e1.evidence });
   if (e2?.status === "scored" && e3?.status === "scored" && e3.score! >= 2 && cls.sourceFiles > 0) out.push({ stage: "potential", statement: null, note: { pt: "Há público ou problema declarado e implementação correspondente: o efeito é possível, ainda não observado.", en: "There is a declared audience or problem and a matching implementation: effect is possible, not yet observed." }, evidence: [...e2.evidence, ...e3.evidence].slice(0, 5) });
-  for (const id of ["H1", "H2", "H3"]) {
+  // Participação externa (H3) indica uso, mas não prova efeito; por isso não vira "demonstrado".
+  for (const id of ["H1", "H2"]) {
     const h = by.get(id);
     if (h?.status === "scored" && h.score! >= 2) out.push({ stage: "demonstrated", statement: h.evidence.find((e) => e.excerpt)?.excerpt ?? null, note: h.rationale, evidence: h.evidence });
   }

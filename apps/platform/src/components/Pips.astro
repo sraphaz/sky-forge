@@ -1,0 +1,7 @@
+---
+interface Props { score: number | null; status: string }
+const { score, status } = Astro.props;
+const { t } = Astro.locals;
+---
+{status === "scored" ? <span class="row" style="gap:.6rem;flex-wrap:nowrap"><span class="pips" aria-hidden="true">{[1, 2, 3, 4].map((n) => <i class:list={[n <= score! && "on"]} />)}</span><span>{score} {t("de", "of")} 4</span></span>
+  : <span class="dim">{status === "not_applicable" ? t("não se aplica", "not applicable") : t("evidência insuficiente", "insufficient evidence")}</span>}

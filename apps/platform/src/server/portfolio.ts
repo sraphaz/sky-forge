@@ -59,7 +59,7 @@ export function profile(ctx: Ctx, login: string, v: Viewer | null) {
   const owned = work.filter((w) => w.kind === "owned").map((w) => {
     const report = w.repo_id ? latestReport(ctx, w.repo_id, null, "index") : null;
     const run = w.repo_id ? ctx.db.get("SELECT u.id, u.state, u.stage FROM assessment_runs u JOIN assessments a ON a.id = u.assessment_id WHERE a.repository_id = ? AND a.account_id IS NULL AND u.depth = 'index' ORDER BY u.created_at DESC, u.rowid DESC LIMIT 1", w.repo_id) : null;
-    return { ...w, role: w.role as WorkRole, repository: w.repository as string, report, run };
+    return { ...w, role: w.role as WorkRole, repository: w.repository as string, share: w.share as number | null, description: w.description as string | null, pushed_at: w.pushed_at as string | null, report, run };
   });
   const analyzed = owned.filter((o) => o.report);
   const xp = ctx.db.get<{ n: number }>("SELECT COALESCE(SUM(xp), 0) AS n FROM experience_events WHERE login = ?", p.login)!.n;
@@ -112,7 +112,7 @@ export function discover(ctx: Ctx, q: { kind?: string; term?: string; purpose?: 
   const rows = ctx.db.all("SELECT r.*, s.kind, s.stage, p.login FROM repositories r JOIN portfolios p ON p.login = r.owner JOIN repository_snapshots s ON s.repository_id = r.id WHERE r.is_private = 0 AND r.is_fork = 0 AND p.visibility = 'public' AND p.user_id IS NOT NULL AND s.collected_at = (SELECT MAX(collected_at) FROM repository_snapshots WHERE repository_id = r.id) ORDER BY r.pushed_at DESC LIMIT 300");
   const term = q.term?.trim().toLowerCase().slice(0, 80);
   return rows.filter((r) => (!q.kind || r.kind === q.kind) && (!term || `${r.full_name} ${r.description ?? ""} ${r.topics}`.toLowerCase().includes(term)))
-    .map((r) => ({ ...r, full_name: r.full_name as string, report: latestReport(ctx, r.id, null, "index") })).filter((r) => r.report && (!q.purpose || r.report.impact.some((i) => i.stage !== "declared")));
+    .map((r) => ({ ...r, full_name: r.full_name as string, owner: r.owner as string, description: r.description as string | null, pushed_at: r.pushed_at as string | null, report: latestReport(ctx, r.id, null, "index") })).filter((r) => r.report && (!q.purpose || r.report.impact.some((i) => i.stage !== "declared")));
 }
 
 export function forgetProfile(ctx: Ctx, login: string) {

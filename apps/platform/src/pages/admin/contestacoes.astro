@@ -1,0 +1,10 @@
+---
+import Base from "../../layouts/Base.astro";
+import Post from "../../components/Post.astro";
+import { notFound } from "../../server/errors.ts";
+import { date } from "../../lib/labels.ts";
+const { t, lang, ctx, viewer } = Astro.locals; if (!viewer?.isAdmin) throw notFound();
+// Contestação de repositório privado aparece sem o nome do projeto: a revisão não dá acesso ao conteúdo.
+const list = ctx.db.all("SELECT d.*, r.full_name, r.is_private FROM disputes d JOIN assessment_runs u ON u.id = d.run_id JOIN assessments a ON a.id = u.assessment_id JOIN repositories r ON r.id = a.repository_id ORDER BY d.state = 'open' DESC, d.id DESC LIMIT 100");
+---
+<Base title={t("Contestações", "Disputes")}><div class="page wrap"><h1>{t("Contestações", "Disputes")}</h1><ul class="items" style="margin-top:1.6rem">{list.map((d) => <li class="stack" style="--gap:.6rem"><div class="head"><strong>{d.is_private ? t("Repositório privado", "Private repository") : <a href={`/analises/${d.run_id}#${d.criterion}`}>{d.full_name}</a>}, {ctx.methodology.criteria.find((c) => c.id === d.criterion)?.name[lang]}</strong><span class="dim">{date(d.created_at, lang)}, {d.state === "open" ? t("em aberto", "open") : d.state === "accepted" ? t("aceita", "accepted") : t("não aceita", "not accepted")}</span></div><p>{d.message}</p>{d.state === "open" ? <Post action="contestacao-resolver" class="stack"><input type="hidden" name="id" value={d.id} /><div><label for={`r${d.id}`}>{t("Decisão e motivo", "Decision and reason")}</label><textarea id={`r${d.id}`} name="resolucao" required minlength="10"></textarea></div><div class="row"><button class="btn small" name="aceitar" value="1">{t("Aceitar", "Accept")}</button><button class="btn quiet small" name="aceitar" value="0">{t("Não aceitar", "Reject")}</button></div></Post> : <p class="hint">{d.resolution}</p>}</li>)}{!list.length && <li>{t("Nenhuma contestação.", "No disputes.")}</li>}</ul></div></Base>

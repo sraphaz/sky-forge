@@ -5,11 +5,11 @@ version: "1.0.0"
 xp:
   criterion_milestones: { 3: 10, 4: 15 }   # primeira vez que um critério atinge a nota, por repositório
   max_criterion_xp_per_repository: 300
-  max_repositories_counted: 12
+  max_repositories_counted: 24
   achievement: 60
 levels:
   # XP necessário para o nível n = base * (n-1)^exponent
-  base: 9
+  base: 15
   exponent: 1.35
   max: 100
 tiers:
