@@ -12,3 +12,5 @@ Validação local:
 ./scripts/harness/run-harness.ps1
 ./scripts/sky/sky.ps1 validate -Slug example-horta
 ```
+
+Mudanças em `packages/engine`, `apps/platform`, `methodology/` ou `commercial/`: ver [TESTES](docs/platform/TESTES.md).

@@ -1,0 +1,60 @@
+---
+import Base from "../../../layouts/Base.astro";
+import Orbit from "../../../components/Orbit.astro";
+import Dimensions from "../../../components/Dimensions.astro";
+import Purpose from "../../../components/Purpose.astro";
+import Post from "../../../components/Post.astro";
+import { getRun, reportOf } from "../../../server/runs.ts";
+import { EFFORT, KIND, STATE, date, num, pct } from "../../../lib/labels.ts";
+const { t, lang, ctx, viewer } = Astro.locals;
+const run = getRun(ctx, Astro.params.id!, viewer), a = reportOf(ctx, run);
+const active = ["queued", "running"].includes(run.state), member = !!run.account_id && viewer?.accounts.some((x) => x.id === run.account_id);
+const isOwner = viewer?.login.toLowerCase() === String(run.owner).toLowerCase();
+const ORDER = ["collect", "inventory", "deterministic", "semantic", "consistency", "report"];
+const LABEL: Record<string, string> = { collect: t("Ler o commit no GitHub", "Read the commit from GitHub"), inventory: t("Identificar finalidade e tecnologias", "Identify purpose and technologies"), deterministic: t("Medir os critérios automáticos", "Measure automatic criteria"), semantic: t("Ler o código com IA e conferir as citações", "Read the code with AI and check quotes"), consistency: t("Cruzar resultados e descartar o que não tem prova", "Cross-check results and discard what lacks proof"), report: t("Montar o relatório", "Build the report") };
+const steps = ORDER.filter((s) => s !== "semantic" || run.model !== "none"), at = steps.indexOf(run.stage);
+const disputes = run.state === "succeeded" ? ctx.db.all("SELECT criterion, state, resolution, created_at FROM disputes WHERE run_id = ? ORDER BY id", run.id) : [];
+const dims = a?.dimensions.map((d) => ({ label: ctx.methodology.dimensions.find((x) => x.id === d.dimension)!.name[lang], value: d.score, coverage: d.coverage, na: !d.applicable }));
+const critName = (id: string) => ctx.methodology.criteria.find((c) => c.id === id)?.name[lang] ?? id;
+const title = run.depth === "deep" ? t("Análise profunda", "Deep analysis") : t("Análise inicial", "Initial analysis");
+---
+<Base title={`${title}: ${run.full_name}`}>
+  <div class="page wrap">
+    <p>{run.is_private ? run.full_name : <a href={`/r/${run.full_name}`}>{run.full_name}</a>}</p>
+    <h1>{title}</h1>
+    <p class="dim" style="margin-top:.7rem">{t("Commit", "Commit")} <code>{run.commit_sha.slice(0, 12)}</code>, {t("metodologia", "methodology")} SAF {run.methodology_version}, {t("pedida em", "requested on")} {date(run.created_at, lang)}. {run.is_private ? t("Privada.", "Private.") : run.account_id && (run.published ? t("Publicada por quem é titular.", "Published by the owner.") : t("Visível só para sua conta.", "Visible only to your account."))}</p>
+    {active && <section class="section cols two" data-watch={`/api/v1/runs/${run.id}/status`} style="align-items:center">
+      <div><h2 aria-live="polite">{run.cancel_requested ? t("Cancelando", "Cancelling") : run.stage === "waiting" ? t("Aguardando o limite do GitHub", "Waiting for GitHub's limit") : run.stage === "retrying" ? t("Nova tentativa em instantes", "Retrying shortly") : STATE[run.state]![lang]}</h2>
+        <ol class="steps" style="margin-top:1rem">{steps.map((s, i) => <li data-step={s} class:list={[at > i && "done", at === i && "now"]}>{LABEL[s]}</li>)}</ol>
+        <p class="hint" style="margin-top:1rem">{t("Você pode fechar esta página. A análise continua e aparece em Sua conta.", "You can close this page. The analysis continues and appears in Your account.")}</p>
+        <div class="row" style="margin-top:1.2rem"><a class="btn quiet" href={Astro.url.pathname}>{t("Atualizar", "Refresh")}</a>{member && !run.cancel_requested && <Post action="analise-cancelar"><input type="hidden" name="run" value={run.id} /><button class="btn danger">{t("Cancelar análise", "Cancel analysis")}</button></Post>}</div></div>
+      <Orbit live items={ctx.methodology.dimensions.map((d) => ({ label: d.name[lang], value: null }))} title={t("Análise em andamento", "Analysis running")} />
+    </section>}
+    {run.state === "failed" && <div class="flash error" role="alert"><p>{run.error}</p>{run.account_id && <p>{t("Nada foi cobrado: os créditos ou a compra voltaram para sua conta.", "Nothing was charged: credits or the purchase went back to your account.")}</p>}</div>}
+    {run.state === "cancelled" && <p class="flash">{t("Análise cancelada. Os créditos ou a compra voltaram para sua conta.", "Analysis cancelled. Credits or the purchase went back to your account.")}</p>}
+    {run.state === "succeeded" && !a && <p class="flash">{t("O texto deste relatório foi apagado ao fim do prazo de retenção. As notas continuam no histórico.", "This report's text was deleted at the end of the retention period. Scores remain in the history.")} <a href={`/r/${run.full_name}/historico?tipo=profunda`}>{t("Ver histórico", "See history")}</a></p>}
+    {a && <>
+      <section class="section cols two" style="align-items:center">
+        <figure><Orbit items={dims!} title={t("Notas por dimensão", "Scores by dimension")} /></figure>
+        <div class="stack">
+          {a.aggregate.eligible ? <><h2>{t("Índice geral", "Overall index")}: {num(a.aggregate.score!, lang)}</h2><p>{t(`Cobertura de ${pct(a.aggregate.coverage)}. Se a evidência que falta aparecesse, o índice ficaria entre ${num(a.aggregate.range!.low, lang)} e ${num(a.aggregate.range!.high, lang)}.`, `Coverage of ${pct(a.aggregate.coverage)}. If the missing evidence turned up, the index would fall between ${num(a.aggregate.range!.low, lang)} and ${num(a.aggregate.range!.high, lang)}.`)}</p></>
+            : <><h2>{t("Sem índice geral", "No overall index")}</h2><ul style="padding-left:1.2rem">{a.aggregate.blockers.map((b) => <li>{b[lang]}</li>)}</ul></>}
+          <table><thead><tr><th>{t("Dimensão", "Dimension")}</th><th class="n">{t("Nota", "Score")}</th><th class="n">{t("Cobertura", "Coverage")}</th></tr></thead><tbody>{a.dimensions.map((d, i) => <tr><td><a href={`#dim-${d.dimension}`}>{dims![i]!.label}</a></td><td class="n">{d.score == null ? "—" : num(d.score, lang)}</td><td class="n">{d.applicable ? pct(d.coverage) : "n/a"}</td></tr>)}</tbody></table>
+          <div class="row noprint"><a class="btn quiet small" href={`/analises/${run.id}/exportar.md`}>{t("Baixar em Markdown", "Download Markdown")}</a><a class="btn quiet small" href={`/analises/${run.id}/exportar.json`}>{t("Baixar em JSON", "Download JSON")}</a><button class="btn quiet small" type="button" data-print hidden>{t("Imprimir ou salvar PDF", "Print or save PDF")}</button></div>
+          {member && isOwner && !run.is_private && run.depth === "deep" && <Post action="analise-publicar"><input type="hidden" name="run" value={run.id} /><input type="hidden" name="publicar" value={run.published ? "0" : "1"} /><button class="link">{run.published ? t("Despublicar esta análise", "Unpublish this analysis") : t("Publicar esta análise no projeto", "Publish this analysis on the project")}</button></Post>}
+        </div>
+      </section>
+      {run.depth === "deep" && <section class="section"><h2>{t("O que melhorar primeiro", "What to improve first")}</h2>
+        <p class="dim" style="margin-top:.6rem">{t("Em ordem de ganho por esforço. O ganho é o máximo possível no índice se o critério chegar a 4.", "Ordered by gain per effort. The gain is the most the index could rise if the criterion reached 4.")}</p>
+        <ol class="items" style="margin-top:1.2rem">{a.recommendations.slice(0, 8).map((r) => <li><div class="head"><h3><a href={`#${r.criterionId}`}>{critName(r.criterionId)}</a></h3><span class="dim">{t("até", "up to")} +{num(r.gain, lang)} {t("pontos, esforço", "points, effort")} {EFFORT[r.effort]![lang]}</span></div><p>{r.text[lang]}</p></li>)}</ol>
+        {!a.recommendations.length && <p>{t("Nenhuma melhoria prioritária identificada.", "No priority improvement identified.")}</p>}
+        <p class="row noprint" style="margin-top:1.4rem"><a class="btn" href={`/analisar/${run.repository_id}`}>{t("Reavaliar após melhorias", "Reassess after improvements")}</a><a href={`/r/${run.full_name}/historico?tipo=profunda`}>{t("Comparar com análises anteriores", "Compare with previous analyses")}</a></p></section>}
+      <section class="section"><h2>{t("Propósito e impacto", "Purpose and impact")}</h2><div style="margin-top:1.4rem"><Purpose a={a} /></div></section>
+      <section class="section"><div class="row" style="justify-content:space-between"><h2>{t("Critérios e evidências", "Criteria and evidence")}</h2><a href={`/analises/${run.id}/evidencias`}>{t("Todas as evidências", "All evidence")}</a></div><div style="margin-top:1.4rem"><Dimensions a={a} runId={run.id} canDispute={isOwner || member} /></div></section>
+      {disputes.length > 0 && <section class="section"><h2>{t("Contestações", "Disputes")}</h2><ul class="items" style="margin-top:1rem">{disputes.map((d) => <li><div class="head"><strong>{critName(d.criterion)}</strong><span>{d.state === "open" ? t("em análise", "under review") : d.state === "accepted" ? t("aceita, resultado fora dos rankings", "accepted, result out of rankings") : t("não aceita", "not accepted")}</span></div>{d.resolution && <p>{d.resolution}</p>}</li>)}</ul></section>}
+      <section class="section cols two"><div class="stack"><h2>{t("Limitações", "Limitations")}</h2><ul class="stack" style="--gap:.5rem;padding-left:1.2rem">{a.limitations.map((l) => <li>{l[lang]}</li>)}</ul></div>
+        <div class="stack"><h2>{t("Como foi feita", "How it was done")}</h2><p>{KIND[a.classification.kind][lang]}, {a.classification.sourceFiles} {t("arquivos de código", "source files")}. {t("Motor", "Engine")} {a.engineVersion}{a.usage.model && `, ${a.usage.model}`}.</p><p class="hint">{t("Impressão do relatório", "Report fingerprint")} <code>{run.report_hash?.slice(0, 24)}</code></p></div></section>
+    </>}
+  </div>
+  <script src="../../../scripts/run.ts"></script>
+</Base>

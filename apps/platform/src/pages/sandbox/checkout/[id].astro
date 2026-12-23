@@ -1,0 +1,16 @@
+---
+import Base from "../../../layouts/Base.astro";
+import Post from "../../../components/Post.astro";
+import { signIn } from "../../../server/errors.ts";
+import { ORDER, money } from "../../../lib/labels.ts";
+const { t, lang, ctx, viewer } = Astro.locals; if (!viewer) throw signIn();
+const o = ctx.billing.order(Astro.params.id!, viewer.accounts.map((a) => a.id));
+const what = o.kind === "subscription" ? `${t("Plano", "Plan")} ${ctx.commercial.plans.find((p) => p.id === o.plan)!.name[lang]}, ${t("por mês", "monthly")}` : `${t("Análise profunda de", "Deep analysis of")} ${o.full_name}`;
+---
+<Base title={t("Pagamento simulado", "Simulated payment")}><div class="page wrap" style="max-width:40rem">
+  <h1>{t("Pagamento simulado", "Simulated payment")}</h1>
+  <p class="lead" style="margin-top:.8rem">{t("Ambiente de testes. Nenhum dinheiro é movimentado e nenhum dado de cartão é pedido.", "Test environment. No money moves and no card data is requested.")}</p>
+  <table style="margin:1.8rem 0"><tbody><tr><th>{t("Item", "Item")}</th><td>{what}</td></tr><tr><th>{t("Valor", "Amount")}</th><td>{money(o.amount_cents, lang, o.currency)}</td></tr><tr><th>{t("Estado", "State")}</th><td>{ORDER[o.state]![lang]}</td></tr></tbody></table>
+  {["pending", "failed"].includes(o.state) ? <div class="row"><Post action="sandbox-pagar"><input type="hidden" name="pedido" value={o.id} /><input type="hidden" name="resultado" value="ok" /><button class="btn">{t("Simular pagamento aprovado", "Simulate approved payment")}</button></Post><Post action="sandbox-pagar"><input type="hidden" name="pedido" value={o.id} /><input type="hidden" name="resultado" value="recusado" /><button class="btn quiet">{t("Simular recusa", "Simulate decline")}</button></Post></div>
+  : <p><a class="btn" href={o.kind === "one_off" ? `/analisar/${o.repository_id}?conta=${o.account_id}` : `/conta/creditos?conta=${o.account_id}`}>{o.kind === "one_off" ? t("Continuar para a análise", "Continue to the analysis") : t("Ver plano e créditos", "See plan and credits")}</a></p>}
+</div></Base>

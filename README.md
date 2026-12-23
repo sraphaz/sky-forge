@@ -86,6 +86,17 @@ Detalhes: [OUTPUTS_AND_SHOWCASE.md](docs/_meta/OUTPUTS_AND_SHOWCASE.md) · [USER
 | **delivery-steward** | Export e pasta externa |
 | **showcase-curator** | Galeria visual (opt-in) |
 
+## Plataforma: Index e Assessment
+
+Além do funil de propostas, o repositório traz uma plataforma que avalia repositórios existentes com evidência por commit, arquivo e linha. Ainda não está em produção.
+
+```sh
+cd packages/engine && npm ci
+cd ../../apps/platform && npm ci && npm run build && npm run demo   # http://127.0.0.1:4330, dados fictícios
+```
+
+[Arquitetura](docs/platform/ARQUITETURA.md) · [Metodologia SAF](docs/methodology/SAF_V1.md) · [Calibração](docs/methodology/CALIBRACAO.md) · [Pendências e riscos](docs/platform/RELATORIO.md)
+
 ## Licença
 
 - **Core**: MIT — [LICENSE](LICENSE)

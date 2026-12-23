@@ -1,0 +1,53 @@
+openapi: 3.1.0
+info:
+  title: Skyforge API
+  version: "1.0.0"
+  description: Leitura pública. Recursos privados usam a sessão do navegador e respondem 404 a quem não tem acesso. Em demonstração, `demonstration` é true.
+servers: [{ url: http://127.0.0.1:4330 }]
+paths:
+  /api/health: { get: { summary: Saúde do serviço, responses: { "200": { description: Em operação } } } }
+  /api/v1/methodology: { get: { summary: Metodologia vigente com hash, responses: { "200": { description: Metodologia SAF } } } }
+  /api/card/{login}.svg:
+    get:
+      summary: Carta em SVG para README, só de perfis reivindicados e públicos
+      parameters: [{ name: login, in: path, required: true, schema: { type: string } }, { name: lang, in: query, schema: { type: string, enum: [pt, en] } }]
+      responses: { "200": { description: Imagem SVG }, "404": { $ref: "#/components/responses/NotFound" } }
+  /api/v1/profiles/{login}:
+    get:
+      summary: Portfólio já indexado
+      parameters: [{ name: login, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: "Projetos, papéis, competências e trajetória" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /api/v1/rankings/{theme}:
+    get:
+      summary: Ranking por tema e coorte
+      parameters: [{ name: theme, in: path, required: true, schema: { type: string, examples: [engineering] } }]
+      responses: { "200": { description: Coortes; a ordem só aparece quando há participantes suficientes }, "404": { $ref: "#/components/responses/NotFound" } }
+  /api/v1/runs/{id}:
+    get:
+      summary: Relatório completo com evidências
+      parameters: [{ $ref: "#/components/parameters/Run" }]
+      responses: { "200": { description: "`report` segue o tipo Assessment em packages/engine/src/types.ts" }, "404": { $ref: "#/components/responses/NotFound" } }
+  /api/v1/runs/{id}/status:
+    get:
+      summary: Andamento
+      parameters: [{ $ref: "#/components/parameters/Run" }]
+      responses:
+        "200":
+          description: Estado atual
+          content: { application/json: { schema: { type: object, properties: { state: { enum: [queued, running, succeeded, failed, cancelled] }, stage: { type: string }, progress: { type: object }, attempts: { type: integer }, cancel_requested: { type: boolean } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/webhooks/billing:
+    post:
+      summary: Eventos de cobrança, idempotentes por id
+      parameters: [{ name: x-skyforge-signature, in: header, required: true, description: HMAC-SHA256 do corpo bruto, schema: { type: string } }]
+      responses: { "200": { description: "applied, duplicate ou ignored" }, "401": { description: Assinatura inválida }, "409": { description: Valor diferente do pedido } }
+  /api/webhooks/github:
+    post:
+      summary: Remoção de instalação ou de repositórios
+      parameters: [{ name: x-hub-signature-256, in: header, required: true, schema: { type: string } }]
+      responses: { "204": { description: Processado }, "401": { description: Assinatura inválida }, "404": { description: Webhook não configurado } }
+components:
+  parameters:
+    Run: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  responses:
+    NotFound: { description: Não existe ou não há acesso }

@@ -1,0 +1,22 @@
+---
+import Base from "../layouts/Base.astro";
+import { discover } from "../server/portfolio.ts";
+import { KIND, STAGE, date } from "../lib/labels.ts";
+const { t, lang, ctx } = Astro.locals;
+const q = Astro.url.searchParams, kind = q.get("finalidade") ?? "", term = q.get("termo") ?? "", purpose = q.get("proposito") === "1";
+const list = discover(ctx, { kind, term, purpose }), people = ctx.db.all("SELECT login, name FROM portfolios WHERE user_id IS NOT NULL AND visibility = 'public' ORDER BY claimed_at DESC LIMIT 24");
+---
+<Base index title={t("Explorar projetos", "Explore projects")}>
+  <div class="page wrap">
+    <h1>{t("Explorar projetos", "Explore projects")}</h1>
+    <p class="lead" style="margin-top:.8rem">{t("Projetos de pessoas que escolheram aparecer aqui, do mais recente ao mais antigo. Sem ordenar por popularidade.", "Projects from people who chose to appear here, newest first. Never sorted by popularity.")}</p>
+    <form class="panel" method="get" style="margin-top:1.8rem"><div class="cols two" style="gap:1rem">
+      <div><label for="termo">{t("Buscar", "Search")}</label><input id="termo" name="termo" value={term} maxlength="80" /></div>
+      <div><label for="finalidade">{t("Finalidade", "Purpose type")}</label><select id="finalidade" name="finalidade"><option value="">{t("Todas", "All")}</option>{Object.entries(KIND).map(([k, v]) => <option value={k} selected={k === kind}>{v[lang]}</option>)}</select></div></div>
+      <label class="check" style="margin-top:.6rem"><input type="checkbox" name="proposito" value="1" checked={purpose} />{t("Só projetos com público ou problema declarado e implementação correspondente", "Only projects with a declared audience or problem and a matching implementation")}</label>
+      <button class="btn" style="margin-top:.8rem">{t("Filtrar", "Filter")}</button></form>
+    <ul class="items" style="margin-top:2rem">{list.map((r) => { const e = r.report!.impact.find((i) => i.stage === "declared")?.statement; return <li><div class="head"><h2 style="font-size:1.2rem"><a href={`/r/${r.full_name}`}>{r.full_name.split("/")[1]}</a></h2><span class="dim">{t("por", "by")} <a href={`/p/${r.owner}`}>{r.owner}</a></span></div><p>{e ?? r.description}</p><p class="hint">{KIND[r.report!.classification.kind][lang]}, {STAGE[r.report!.classification.stage][lang]}. {t("Atualizado em", "Updated")} {date(r.pushed_at, lang)}.</p></li>; })}
+      {!list.length && <li>{term || kind || purpose ? t("Nenhum projeto com esses filtros. Remova um deles para ampliar a busca.", "No project matches these filters. Remove one to widen the search.") : t("Ninguém publicou projetos ainda. Analise seu perfil e reivindique-o para ser a primeira pessoa.", "Nobody has published projects yet. Analyze your profile and claim it to be the first.")}</li>}</ul>
+    {people.length > 0 && <section class="section"><h2>{t("Perfis", "Profiles")}</h2><p style="margin-top:.8rem" class="row">{people.map((p) => <a href={`/p/${p.login}`}>{p.name ?? p.login}</a>)}</p></section>}
+  </div>
+</Base>

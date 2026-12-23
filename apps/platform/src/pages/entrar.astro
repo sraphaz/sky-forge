@@ -1,0 +1,16 @@
+---
+import Base from "../layouts/Base.astro";
+import Post from "../components/Post.astro";
+import { DEMO_PEOPLE } from "../server/demo.ts";
+import { GitHubClient } from "../server/github.ts";
+import { safePath } from "../server/http.ts";
+const { t, ctx, viewer } = Astro.locals; const back = safePath(Astro.url.searchParams.get("volta"), "/conta");
+if (viewer) return Astro.redirect(back);
+const ready = ctx.gh instanceof GitHubClient && ctx.gh.canSignIn;
+---
+<Base title={t("Entrar", "Sign in")}><div class="page wrap stack" style="max-width:40rem">
+  <h1>{t("Entrar", "Sign in")}</h1>
+  {ctx.cfg.mode === "demo" ? <><p class="lead">{t("Login simulado. Escolha uma pessoa fictícia; nenhuma senha é pedida.", "Simulated sign-in. Pick a fictional person; no password is asked.")}</p>{DEMO_PEOPLE.map((p) => <Post action="entrar-demo" back={back}><input type="hidden" name="login" value={p.login} /><button class="btn quiet">{t("Entrar como", "Sign in as")} {p.login}</button></Post>)}</>
+  : ready ? <><p class="lead">{t("Usamos o GitHub só para confirmar quem você é. O acesso a repositórios privados é um passo separado, que você decide depois.", "We use GitHub only to confirm who you are. Access to private repositories is a separate step you decide later.")}</p><p><a class="btn" href={`/auth/github?volta=${encodeURIComponent(back)}`}>{t("Entrar com o GitHub", "Sign in with GitHub")}</a></p></>
+  : <p class="lead">{t("O login com GitHub ainda não foi configurado neste servidor.", "GitHub sign-in is not configured on this server yet.")}</p>}
+</div></Base>

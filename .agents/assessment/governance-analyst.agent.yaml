@@ -1,0 +1,14 @@
+id: governance-analyst
+name: Governance Analyst
+description: Avalia documentação, licença, contribuição e continuidade. Não penaliza projeto individual.
+type: domain
+autonomy:
+  - observe
+  - consult
+runtime: packages/engine
+dimension: D
+methodology: methodology/saf
+guardrails:
+  read_only: true
+  untrusted_repository_content: true
+  executes_third_party_code: false

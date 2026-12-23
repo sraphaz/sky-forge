@@ -1,0 +1,52 @@
+---
+import "../styles/global.css";
+import Mark from "../components/Mark.astro";
+interface Props { title: string; description?: string; index?: boolean }
+const { title, description, index = false } = Astro.props;
+const { t, lang, viewer, flash, ctx } = Astro.locals;
+const path = Astro.url.pathname;
+const other = new URL(Astro.url); other.searchParams.set("lang", lang === "pt" ? "en" : "pt");
+const nav = [["/explorar", t("Explorar", "Explore")], ["/rankings", "Rankings"], ["/metodologia", t("Metodologia", "Methodology")], ["/planos", t("Planos", "Plans")]] as const;
+const demo = ctx.cfg.mode === "demo";
+---
+<!doctype html>
+<html lang={lang === "pt" ? "pt-BR" : "en"}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} | Skyforge</title>
+    {description && <meta name="description" content={description} />}
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    {(!index || demo) && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#1f2426" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip" href="#conteudo">{t("Ir para o conteúdo", "Skip to content")}</a>
+    {demo && <aside class="demo" aria-label={t("Aviso de demonstração", "Demo notice")}><div class="wrap">{t("Demonstração: pessoas, projetos e pagamentos são fictícios. As notas vêm do motor real sobre esses arquivos inventados.", "Demo: people, projects and payments are fictional. Scores come from the real engine running on these invented files.")}</div></aside>}
+    <header class="top">
+      <div class="wrap">
+        <a class="brand" href="/"><Mark />Skyforge</a>
+        <nav aria-label={t("Principal", "Main")}>
+          {nav.map(([h, l]) => <a href={h} aria-current={path.startsWith(h) ? "page" : undefined}>{l}</a>)}
+          {viewer ? <a href="/conta" aria-current={path.startsWith("/conta") ? "page" : undefined}>{t("Sua conta", "Your account")}</a> : <a href={`/entrar?volta=${encodeURIComponent(path)}`}>{t("Entrar", "Sign in")}</a>}
+        </nav>
+      </div>
+    </header>
+    <main id="conteudo" tabindex="-1">
+      {flash && <div class="wrap"><p class:list={["flash", flash.kind === "error" && "error"]} role={flash.kind === "error" ? "alert" : "status"}>{flash.text}</p></div>}
+      <slot />
+    </main>
+    <footer class="foot">
+      <div class="wrap">
+        <p>{t("O Skyforge avalia projetos e evidências. Não mede o valor de pessoas e não deve decidir contratações.", "Skyforge assesses projects and evidence. It does not measure people's worth and must not decide hiring.")}</p>
+        <nav aria-label={t("Rodapé", "Footer")}>
+          <a class="plain" href="/privacidade">{t("Privacidade", "Privacy")}</a>
+          <a class="plain" href="/metodologia">{t("Como avaliamos", "How we assess")}</a>
+          <a class="plain" href={other.pathname + other.search} hreflang={lang === "pt" ? "en" : "pt-BR"} lang={lang === "pt" ? "en" : "pt-BR"}>{lang === "pt" ? "English" : "Português"}</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

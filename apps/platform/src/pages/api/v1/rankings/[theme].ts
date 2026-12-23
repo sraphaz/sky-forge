@@ -1,0 +1,3 @@
+import type { APIRoute } from "astro";
+import { ranking } from "../../../../server/portfolio.ts";
+export const GET: APIRoute = ({ params, locals: { ctx } }) => { const r = ranking(ctx, params.theme!); return Response.json({ demonstration: ctx.cfg.mode === "demo", theme: r.theme.id, methodology: ctx.methodology.version, closed: r.theme.closed ?? null, cohorts: r.cohorts.map((c) => ({ id: c.id, open: c.open, participants: c.entries.length, entries: c.open ? c.entries.map((e) => ({ position: e.position, repository: e.full_name, score: e.score, coverage: e.coverage, run: e.run_id })) : [] })) }); };

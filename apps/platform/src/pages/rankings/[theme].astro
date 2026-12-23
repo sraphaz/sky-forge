@@ -1,0 +1,21 @@
+---
+import Base from "../../layouts/Base.astro";
+import { ranking } from "../../server/portfolio.ts";
+import { BAND, KIND, num, pct } from "../../lib/labels.ts";
+const { t, lang, ctx, viewer } = Astro.locals;
+const r = ranking(ctx, Astro.params.theme!), m = ctx.methodology;
+const name = (id: string) => { const [k, b] = id.split("/") as [keyof typeof KIND, string]; return `${KIND[k][lang]}, ${BAND[b]![lang]}`; };
+---
+<Base index title={`${t("Ranking", "Ranking")}: ${r.theme.name[lang]}`}>
+  <div class="page wrap">
+    <p><a href="/rankings">Rankings</a></p><h1>{r.theme.name[lang]}</h1>
+    {r.theme.closed ? <p class="lead" style="margin-top:1rem">{r.theme.closed[lang]} {t("Preferimos deixar o tema fechado a publicar uma ordem sem fundamento.", "We would rather keep the theme closed than publish an unfounded order.")}</p> : <>
+      <p class="dim" style="margin-top:.8rem">{t("Critérios:", "Criteria:")} {r.theme.criteria.map((id, i) => <>{i > 0 && ", "}<a href={`/metodologia#${id}`}>{m.criteria.find((c) => c.id === id)!.name[lang]}</a></>)}. SAF {m.version}.</p>
+      {r.cohorts.map((c) => <section class="section"><h2>{name(c.id)}</h2>
+        {c.open ? <table class="fold" style="margin-top:1rem"><thead><tr><th class="n" style="width:4rem;text-align:left">{t("Posição", "Position")}</th><th>{t("Projeto", "Project")}</th><th class="n">{t("Nota", "Score")}</th><th class="n">{t("Cobertura", "Coverage")}</th></tr></thead><tbody>{c.entries.map((e) => <tr><td data-l={t("Posição", "Position")}>{e.position}</td><td><a href={`/r/${e.full_name}`}><strong>{e.full_name}</strong></a><br /><span class="dim">{e.description}</span></td><td class="n" data-l={t("Nota", "Score")}>{num(e.score, lang)}</td><td class="n" data-l={t("Cobertura", "Coverage")}>{pct(e.coverage)}</td></tr>)}</tbody></table>
+          : <p style="margin-top:.8rem">{t(`${c.entries.length} de ${m.rankings.min_cohort} projetos necessários para publicar uma ordem neste grupo.`, `${c.entries.length} of ${m.rankings.min_cohort} projects needed to publish an order in this group.`)}</p>}</section>)}
+      {!r.cohorts.length && <p class="section">{t("Nenhum projeto elegível ainda.", "No eligible project yet.")}</p>}
+    </>}
+    <p class="section">{viewer ? <a class="btn quiet" href="/conta/perfil">{t("Gerenciar minha participação", "Manage my participation")}</a> : <a class="btn quiet" href="/entrar?volta=/conta/perfil">{t("Participar com meu perfil", "Take part with my profile")}</a>}</p>
+  </div>
+</Base>

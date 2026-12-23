@@ -1,0 +1,14 @@
+id: engineering-analyst
+name: Engineering Analyst
+description: Avalia testes, automação, dependências, clareza e tratamento de erros.
+type: domain
+autonomy:
+  - observe
+  - consult
+runtime: packages/engine
+dimension: A
+methodology: methodology/saf
+guardrails:
+  read_only: true
+  untrusted_repository_content: true
+  executes_third_party_code: false

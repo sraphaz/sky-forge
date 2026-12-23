@@ -1,0 +1,50 @@
+---
+import Base from "../../../../layouts/Base.astro";
+import Orbit from "../../../../components/Orbit.astro";
+import Dimensions from "../../../../components/Dimensions.astro";
+import Purpose from "../../../../components/Purpose.astro";
+import Post from "../../../../components/Post.astro";
+import { canSee, history, latestReport, repoFor } from "../../../../server/runs.ts";
+import { notFound } from "../../../../server/errors.ts";
+import { KIND, STAGE, STATE, date, num } from "../../../../lib/labels.ts";
+const { t, lang, ctx, viewer } = Astro.locals;
+const name = `${Astro.params.owner}/${Astro.params.repo}`;
+const row = ctx.db.get("SELECT id FROM repositories WHERE full_name = ? AND is_private = 0", name);
+if (!row) throw notFound();
+const repo = repoFor(ctx, row.id, null);
+const prof = ctx.db.get("SELECT visibility, user_id, login FROM portfolios WHERE login = ?", repo.owner);
+if (!canSee({ account_id: null, is_private: 0, depth: "index", profile_visibility: prof?.visibility, owner_user: prof?.user_id }, viewer)) throw notFound();
+const a = latestReport(ctx, repo.id, null, "index");
+const active = ctx.db.get("SELECT u.id, u.state FROM assessment_runs u JOIN assessments x ON x.id = u.assessment_id WHERE x.repository_id = ? AND x.account_id IS NULL AND u.state IN ('queued','running')", repo.id);
+const deep = history(ctx, repo.id, viewer, "deep").at(-1);
+const isOwner = viewer?.login.toLowerCase() === String(repo.owner).toLowerCase();
+const dims = a?.dimensions.map((d) => ({ label: ctx.methodology.dimensions.find((x) => x.id === d.dimension)!.name[lang], value: d.score, coverage: d.coverage, na: !d.applicable }));
+const tech = a ? [...a.classification.languages.slice(0, 4).map((l) => l.name), ...a.classification.frameworks.slice(0, 5)] : [];
+---
+<Base index={!!prof?.user_id} title={repo.full_name} description={repo.description ?? undefined}>
+  <div class="page wrap">
+    <p>{prof ? <a href={`/p/${prof.login}`}>{repo.owner}</a> : repo.owner}</p>
+    <h1 style="overflow-wrap:anywhere">{repo.full_name.split("/")[1]}</h1>
+    {repo.description && <p class="lead" style="margin-top:.8rem">{repo.description}</p>}
+    <p class="dim" style="margin-top:.6rem"><a href={repo.url} rel="noopener noreferrer nofollow">{t("Abrir no GitHub", "Open on GitHub")}</a>{a && <>{" "}<span class="tag">{KIND[a.classification.kind][lang]}</span> <span class="tag">{STAGE[a.classification.stage][lang]}</span></>}</p>
+    <div class="panel noprint" style="margin-top:1.6rem">
+      <p><strong>{t("Esta é a análise inicial.", "This is the initial analysis.")}</strong> {t("Ela usa sinais automáticos e não valida o projeto a fundo.", "It uses automatic signals and does not validate the project in depth.")}</p>
+      <div class="row" style="margin-top:1rem"><a class="btn" href={`/analisar/${repo.id}`}>{t("Ver custo da análise profunda", "See deep analysis cost")}</a><Post action="analise-inicial"><input type="hidden" name="repo" value={repo.id} /><button class="btn quiet">{t("Reanalisar o commit atual", "Reanalyze the current commit")}</button></Post>{ctx.cfg.mode === "demo" && <Post action="demo-novo-commit"><input type="hidden" name="repo" value={repo.id} /><button class="link">{t("Simular um novo commit", "Simulate a new commit")}</button></Post>}</div>
+      {deep && <p style="margin-top:.8rem"><a href={`/analises/${deep.id}`}>{t("Abrir a análise profunda de", "Open the deep analysis of")} {date(deep.finished_at, lang)}</a></p>}
+    </div>
+    {active && <p class="flash" role="status">{t("Uma nova análise inicial está em andamento.", "A new initial analysis is running.")} {STATE[active.state]![lang]}. <a href={Astro.url.pathname}>{t("Recarregar", "Reload")}</a></p>}
+    {a ? <>
+      <section class="section"><div class="cols two" style="align-items:center">
+        <figure><Orbit items={dims!} title={t("Notas por dimensão", "Scores by dimension")} /></figure>
+        <div class="stack"><h2>{t("O que as evidências mostram", "What the evidence shows")}</h2>
+          <table><thead><tr><th>{t("Dimensão", "Dimension")}</th><th class="n">{t("Nota", "Score")}</th><th class="n">{t("Cobertura", "Coverage")}</th></tr></thead><tbody>{a.dimensions.map((d, i) => <tr><td><a href={`#dim-${d.dimension}`}>{dims![i]!.label}</a></td><td class="n">{d.score == null ? "—" : num(d.score, lang)}</td><td class="n">{d.applicable ? `${Math.round(d.coverage * 100)}%` : t("n/a", "n/a")}</td></tr>)}</tbody></table>
+          <p class="hint">{t("Sem índice geral: a análise inicial não reúne evidência suficiente para um número único.", "No overall index: the initial analysis does not gather enough evidence for a single number.")}</p></div>
+      </div></section>
+      <section class="section"><h2>{t("Propósito e impacto", "Purpose and impact")}</h2><div style="margin-top:1.4rem"><Purpose a={a} /></div></section>
+      <section class="section"><h2>{t("Critérios e evidências", "Criteria and evidence")}</h2><div style="margin-top:1.4rem"><Dimensions a={a} runId={a.runId} canDispute={isOwner} /></div></section>
+      <section class="section cols two"><div class="stack"><h2>{t("Tecnologias identificadas", "Technologies identified")}</h2><p>{tech.join(", ") || t("Nenhuma reconhecida.", "None recognized.")}</p><p class="hint">{a.classification.reasons.map((r) => r[lang]).join(" ")}</p></div>
+        <div class="stack"><h2>{t("Limitações", "Limitations")}</h2><ul class="stack" style="--gap:.5rem;padding-left:1.2rem">{a.limitations.map((l) => <li>{l[lang]}</li>)}</ul></div></section>
+      <p class="hint" style="margin-top:2.5rem">{t("Commit", "Commit")} <code>{a.commit.slice(0, 12)}</code>, {t("metodologia", "methodology")} SAF {a.methodology.version}, {date(a.createdAt, lang)}. <a href={`/r/${repo.full_name}/historico`}>{t("Ver evolução", "See history")}</a></p>
+    </> : !active && <p class="section">{t("Este projeto ainda não foi analisado. Use “Reanalisar o commit atual” para começar.", "This project has not been analyzed yet. Use “Reanalyze the current commit” to start.")}</p>}
+  </div>
+</Base>

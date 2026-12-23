@@ -1,0 +1,91 @@
+---
+import { COMPETENCES } from "@sky-forge/engine";
+import Base from "../../../layouts/Base.astro";
+import Orbit from "../../../components/Orbit.astro";
+import "../../../../../../packages/ui/src/sky-card.css";
+import { renderCard } from "../../../../../../packages/ui/src/card.ts";
+import { cardOf } from "../../../lib/card.ts";
+import Post from "../../../components/Post.astro";
+import { profile } from "../../../server/portfolio.ts";
+import { CONF, KIND, ROLE, STAGE, STATE, date, num } from "../../../lib/labels.ts";
+const { t, lang, ctx, viewer } = Astro.locals;
+const d = profile(ctx, Astro.params.login!, viewer);
+const { p } = d;
+const isMe = viewer?.login.toLowerCase() === String(p.login).toLowerCase();
+const comp = COMPETENCES.map((c) => { const x = d.competences.find((k) => k.id === c.id); return { label: c.name[lang], value: x?.score ?? null }; });
+const own = d.owned.filter((o) => !["fork"].includes(o.role)), forks = d.owned.filter((o) => o.role === "fork");
+const top = (a: NonNullable<(typeof own)[number]["report"]>) => a.dimensions.filter((x) => x.score != null).sort((x, y) => y.score! - x.score!).slice(0, 2).map((x) => ctx.methodology.dimensions.find((k) => k.id === x.dimension)!.name[lang]).join(t(" e ", " and "));
+const themeName = (id: string) => ctx.methodology.rankings.themes.find((x) => x.id === id)!.name[lang];
+const card = cardOf(d, ctx, lang);
+const purposes = [...Map.groupBy(own.filter((o) => o.report), (o) => o.report!.classification.kind)];
+---
+<Base index={d.claimed} title={p.name ?? p.login} description={t(`Portfólio de ${p.name ?? p.login} com evidências verificáveis.`, `${p.name ?? p.login}'s portfolio with verifiable evidence.`)}>
+  <div class="page wrap">
+    <div class="who">
+      {p.avatar_url ? <img src={p.avatar_url} alt="" width="72" height="72" /> : <span class="mono" aria-hidden="true">{String(p.name ?? p.login)[0]!.toUpperCase()}</span>}
+      <div>
+        <h1 style="font-size:clamp(1.8rem,1.3rem + 2vw,2.6rem)">{p.name ?? p.login}</h1>
+        <p class="dim" style="margin-top:.45rem"><a href={`https://github.com/${p.login}`} rel="noopener noreferrer">{p.login}</a>{" "}{d.claimed ? <span class="tag">{t("Perfil reivindicado", "Claimed profile")}</span> : <span class="tag">{t("Perfil não reivindicado", "Unclaimed profile")}</span>}{p.visibility === "private" && <> <span class="tag">{t("Visível só para você", "Visible only to you")}</span></>}</p>
+      </div>
+    </div>
+    {p.bio && <p style="margin-top:1rem">{p.bio}</p>}
+    {p.statement && <p class="hint" style="margin-top:.5rem">{t("Declarado pela própria pessoa, não verificado:", "Self-reported, not verified:")} {p.statement}</p>}
+
+    {!d.claimed && <div class="panel stack" style="margin-top:1.8rem;--gap:.7rem">
+      <h2 style="font-size:1.3rem">{isMe ? t("Este perfil é seu", "This profile is yours") : t("É você?", "Is this you?")}</h2>
+      <p>{t("Reivindicar permite corrigir, contestar, ocultar ou excluir o perfil, e acompanhar níveis e conquistas.", "Claiming lets you correct, dispute, hide or delete the profile, and follow levels and achievements.")}</p>
+      {isMe ? <Post action="perfil-reivindicar"><button class="btn">{t("Reivindicar perfil", "Claim profile")}</button></Post> : <p><a class="btn" href={`/entrar?volta=/p/${p.login}`}>{t("Entrar com o GitHub", "Sign in with GitHub")}</a></p>}
+    </div>}
+    {d.mine && <div class="row noprint" style="margin-top:1.4rem"><a class="btn quiet small" href="/conta/perfil">{t("Editar perfil e privacidade", "Edit profile and privacy")}</a><Post action="perfil-atualizar-dados"><button class="btn quiet small">{t("Buscar novidades no GitHub", "Fetch updates from GitHub")}</button></Post></div>}
+
+    <section class="section">
+      <div class="cols two" style="align-items:center">
+        <div>
+          <h2>{t("Competências demonstradas", "Demonstrated skills")}</h2>
+          <p class="dim" style="margin:.7rem 0 1.2rem">{t("Média dos três melhores projetos próprios. Só entram projetos em que a autoria foi verificada pelos commits. Não é possível afirmar se o código foi escrito com ou sem IA, e isso não muda a nota.", "Average of the three best own projects. Only projects whose authorship was verified through commits count. It is not possible to tell whether code was written with or without AI, and that does not change the score.")}</p>
+          {d.competences.length ? <table><thead><tr><th>{t("Competência", "Skill")}</th><th class="n">{t("Nota", "Score")}</th><th class="n">{t("Projetos", "Projects")}</th><th>{t("Confiança", "Confidence")}</th></tr></thead><tbody>{d.competences.map((c) => <tr><td>{c.name[lang]}</td><td class="n">{c.score}</td><td class="n">{c.projects}</td><td>{CONF[c.confidence]![lang]}</td></tr>)}</tbody></table>
+            : <p>{d.pending ? t("As competências aparecem quando as análises terminarem.", "Skills appear once the analyses finish.") : t("Ainda não há projeto próprio analisado com autoria verificada.", "No analyzed own project with verified authorship yet.")}</p>}
+        </div>
+        {card ? <div class="sky-card" id="sky-card" data-card={JSON.stringify(card)} data-lang={lang} style="margin-inline:auto"><div class="sky-flip"><div class="sky-face" set:html={renderCard(card, { lang, id: "p" })} /><span class="sky-shine" aria-hidden="true"></span></div></div> : d.competences.length > 0 && <figure><Orbit items={comp} area title={t("Radar de competências", "Skills radar")} /><figcaption class="sr">{t("Os mesmos valores estão na tabela ao lado.", "The same values are in the adjacent table.")}</figcaption></figure>}
+      </div>
+    </section>
+
+    {d.progress && <section class="section">
+      <h2>{t("Trajetória", "Trajectory")}</h2>
+      <div class="cols wide" style="margin-top:1rem">
+        <div class="stack" style="--gap:.5rem"><p style="font:600 1.5rem var(--display)" class="gold">{d.progress.tier.name[lang]}, {t("nível", "level")} {d.progress.level}</p>
+          {d.progress.next && <span class="bar path" role="img" aria-label={t(`${d.progress.xp} de ${d.progress.next} XP para o próximo nível`, `${d.progress.xp} of ${d.progress.next} XP to the next level`)}><i style={`width:${Math.round(100 * (d.progress.xp - d.progress.floor) / (d.progress.next - d.progress.floor))}%`} /></span>}
+          <p class="hint">{num(d.progress.xp, lang)} XP. {t("O nível registra realizações reconhecidas ao longo do tempo. Não é nota de qualidade nem compara pessoas.", "The level records recognized achievements over time. It is not a quality score and does not compare people.")}</p></div>
+        <div class="stack" style="--gap:.4rem"><p>{d.achievements.length ? d.achievements.map((x) => ctx.progression.achievements.find((a) => a.id === x.achievement)!.name[lang]).join(", ") : t("Nenhuma conquista ainda.", "No achievements yet.")}</p><p><a href={`/p/${p.login}/evolucao`}>{t("Ver níveis e conquistas", "See levels and achievements")}</a></p>
+          {d.rankings.length > 0 && <p class="hint">{t("Participa de:", "Takes part in:")} {[...new Set(d.rankings.map((r) => r.theme as string))].map(themeName).join(", ")}</p>}</div>
+      </div>
+    </section>}
+
+    <section class="section">
+      <div class="row" style="justify-content:space-between"><h2>{t("Projetos", "Projects")}</h2><a href={`/juntos?a=${p.login}`}>{t("Somar com outro perfil", "Combine with another profile")}</a></div>
+      {purposes.length > 0 && <p class="dim" style="margin-top:.6rem">{t("Por finalidade:", "By purpose:")} {purposes.map(([k, l]) => `${KIND[k][lang]} (${l.length})`).join(", ")}</p>}
+      {d.pending > 0 && <p class="flash" role="status">{t(`${d.pending} análise(s) inicial(is) em andamento. Recarregue em alguns segundos.`, `${d.pending} initial analysis(es) running. Reload in a few seconds.`)} <a href={Astro.url.pathname}>{t("Recarregar", "Reload")}</a></p>}
+      <ul class="items" style="margin-top:1.2rem">
+        {own.map((o) => <li>
+          <div class="head"><h3><a href={`/r/${o.repository}`}>{o.repository.split("/")[1]}</a></h3><span class="dim">{ROLE[o.role]![lang]}{o.share != null && o.share < 1 && t(`, ${Math.round(o.share * 100)}% dos commits`, `, ${Math.round(o.share * 100)}% of commits`)}</span></div>
+          {o.description && <p>{o.description}</p>}
+          <p class="hint">{o.report ? <>{KIND[o.report.classification.kind][lang]}, {STAGE[o.report.classification.stage][lang]}. {top(o.report) && <>{t("Mais sustentado em", "Best supported in")} {top(o.report)}.</>}</> : o.run ? `${t("Análise inicial", "Initial analysis")}: ${STATE[o.run.state]![lang].toLowerCase()}.` : t("Ainda não analisado.", "Not analyzed yet.")} {t("Atualizado em", "Updated")} {date(o.pushed_at, lang)}.</p>
+        </li>)}
+        {!own.length && <li>{t("Nenhum repositório público próprio.", "No own public repositories.")}</li>}
+      </ul>
+    </section>
+
+    {(d.external.length > 0 || forks.length > 0) && <section class="section">
+      <h2>{t("Contribuições e forks", "Contributions and forks")}</h2>
+      <ul class="items" style="margin-top:1.2rem">
+        {d.external.map((e) => <li><div class="head"><h3><a href={e.url} rel="noopener noreferrer nofollow">{e.repository}</a></h3><span>{e.merged_pulls} {t("pull requests incorporados", "merged pull requests")}</span></div></li>)}
+        {forks.length > 0 && <li><p><strong>{t("Forks", "Forks")}:</strong> {forks.map((f) => f.repository.split("/")[1]).join(", ")}</p><p class="hint">{t("Aparecem para completar o portfólio. O conteúdo original não é atribuído a este perfil.", "Shown to complete the portfolio. The original content is not attributed to this profile.")}</p></li>}
+      </ul>
+    </section>}
+  </div>
+</Base>
+<script>
+  import { SkyCard } from "../../../../../../packages/ui/src/sky-card.ts";
+  const el = document.getElementById("sky-card");
+  if (el) { const d = JSON.parse(el.dataset.card!); void new SkyCard(el, d, 0, el.dataset.lang as "pt" | "en").update(d, 1300); }
+</script>

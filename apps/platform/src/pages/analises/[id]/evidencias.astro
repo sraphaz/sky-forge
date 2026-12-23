@@ -1,0 +1,14 @@
+---
+import Base from "../../../layouts/Base.astro";
+import Evidence from "../../../components/Evidence.astro";
+import { notFound } from "../../../server/errors.ts";
+import { getRun, reportOf } from "../../../server/runs.ts";
+const { t, lang, ctx, viewer } = Astro.locals;
+const run = getRun(ctx, Astro.params.id!, viewer), a = reportOf(ctx, run); if (!a) throw notFound();
+const list = a.criteria.filter((c) => c.evidence.length);
+---
+<Base title={t("Evidências", "Evidence")}><div class="page wrap">
+  <p><a href={`/analises/${run.id}`}>{t("Voltar à análise de", "Back to the analysis of")} {run.full_name}</a></p><h1>{t("Evidências", "Evidence")}</h1>
+  <p class="lead" style="margin-top:.8rem">{t(`${list.reduce((s, c) => s + c.evidence.length, 0)} registros sustentam ${list.length} critérios.`, `${list.reduce((s, c) => s + c.evidence.length, 0)} records support ${list.length} criteria.`)}</p>
+  {list.map((c) => <section class="section" id={c.criterionId}><h2 style="font-size:1.35rem">{ctx.methodology.criteria.find((x) => x.id === c.criterionId)?.name[lang]}</h2><p style="margin:.5rem 0 .8rem">{c.rationale[lang]}</p><Evidence list={c.evidence} full /></section>)}
+</div></Base>

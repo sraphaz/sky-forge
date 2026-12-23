@@ -1,0 +1,24 @@
+---
+import Base from "../../layouts/Base.astro";
+import Post from "../../components/Post.astro";
+import { pendingRepos } from "../../server/accounts.ts";
+import { GitHubClient } from "../../server/github.ts";
+import { date } from "../../lib/labels.ts";
+const { t, lang, ctx, viewer, sessionToken } = Astro.locals; if (!viewer) return Astro.redirect("/entrar?volta=/conta/repositorios");
+const manage = viewer.accounts.filter((a) => a.role !== "member"), ids = viewer.accounts.map((a) => a.id);
+const granted = ctx.db.all(`SELECT g.*, r.full_name FROM repository_grants g JOIN repositories r ON r.id = g.repository_id WHERE g.account_id IN (${ids.map(() => "?").join(",")}) ORDER BY r.full_name`, ...ids);
+const offered = pendingRepos(ctx, sessionToken).filter((p) => p.repo.isPrivate && !granted.some((g) => g.full_name === p.repo.fullName));
+const canInstall = ctx.gh instanceof GitHubClient && ctx.gh.canInstall, accName = (id: number) => viewer.accounts.find((a) => a.id === id)!.name;
+---
+<Base title={t("Repositórios privados", "Private repositories")}><div class="page wrap" style="max-width:52rem">
+  <p><a href="/conta">{t("Sua conta", "Your account")}</a></p><h1>{t("Repositórios privados", "Private repositories")}</h1>
+  <p class="lead" style="margin-top:.8rem">{t("Você escolhe um a um. O acesso é só de leitura e pode ser retirado quando quiser.", "You choose one by one. Access is read-only and can be withdrawn at any time.")}</p>
+  <section class="section"><h2>{t("Autorizados", "Authorized")}</h2><ul class="items" style="margin-top:1rem">{granted.map((g) => <li><div class="head"><strong>{g.full_name}</strong><span class="dim">{accName(g.account_id)}, {t("desde", "since")} {date(g.granted_at, lang)}</span></div><p class="hint">{t("Leitura por IA", "AI reading")}: {g.allow_ai ? t("autorizada", "authorized") : t("não autorizada", "not authorized")}. {t("Consulta de vulnerabilidades", "Vulnerability lookup")}: {g.allow_osv ? t("autorizada", "authorized") : t("não autorizada", "not authorized")}.</p><div class="row" style="margin-top:.6rem"><a class="btn small" href={`/analisar/${g.repository_id}?conta=${g.account_id}`}>{t("Ver custo da análise", "See analysis cost")}</a><Post action="repo-revogar"><input type="hidden" name="conta" value={g.account_id} /><input type="hidden" name="repo" value={g.repository_id} /><button class="btn danger small">{t("Retirar acesso", "Withdraw access")}</button></Post></div></li>)}{!granted.length && <li>{t("Nenhum repositório privado autorizado.", "No private repository authorized.")}</li>}</ul></section>
+  <section class="section"><h2>{t("Autorizar", "Authorize")}</h2>
+    {offered.length ? <Post action="repo-autorizar" class="stack"><fieldset style="border:0;padding:0;margin:1rem 0 0"><legend>{t("Repositórios que o GitHub liberou para o Skyforge", "Repositories GitHub released to Skyforge")}</legend>{offered.map((o) => <label class="check"><input type="checkbox" name="repo" value={o.repo.id} />{o.repo.fullName}</label>)}</fieldset>
+      <div><label for="conta">{t("Guardar em", "Store in")}</label><select id="conta" name="conta">{manage.map((a) => <option value={a.id}>{a.name}</option>)}</select></div>
+      <fieldset style="border:0;padding:0;margin:0"><legend><strong>{t("Compartilhamento opcional", "Optional sharing")}</strong></legend><label class="check"><input type="checkbox" name="ia" value="1" />{t("Permitir que trechos do código sejam enviados ao provedor de IA. Sem isso, quatro critérios ficam sem nota.", "Allow code excerpts to be sent to the AI provider. Without it, four criteria are left unscored.")}</label><label class="check"><input type="checkbox" name="osv" value="1" />{t("Permitir consultar nomes e versões de pacotes na base pública OSV.", "Allow package names and versions to be looked up in the public OSV database.")}</label></fieldset>
+      <button class="btn">{t("Autorizar selecionados", "Authorize selected")}</button></Post>
+    : <p style="margin-top:.8rem">{t("Nenhum repositório novo disponível.", "No new repository available.")}</p>}
+    {canInstall && <p style="margin-top:1.4rem"><a class="btn quiet" href="/auth/github?instalar=1">{t("Escolher repositórios no GitHub", "Choose repositories on GitHub")}</a></p>}</section>
+</div></Base>

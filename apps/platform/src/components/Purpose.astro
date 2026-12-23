@@ -1,0 +1,15 @@
+---
+import type { Assessment } from "@sky-forge/engine";
+import Evidence from "./Evidence.astro";
+interface Props { a: Assessment }
+const { a } = Astro.props;
+const { t, lang } = Astro.locals;
+const cols = [["declared", t("O que declara", "What it declares"), t("Nenhuma intenção declarada foi encontrada.", "No declared intent was found.")], ["potential", t("O que pode causar", "What it could cause"), t("Sem base para estimar potencial.", "No basis to estimate potential.")], ["demonstrated", t("O que demonstrou", "What it has shown"), t("Nenhum efeito demonstrado até aqui. Isso não é uma nota baixa: é falta de evidência.", "No effect shown so far. This is not a low score: it is missing evidence.")]] as const;
+---
+<div class="purpose">
+  {cols.map(([stage, title, empty]) => { const list = a.impact.filter((i) => i.stage === stage); return (
+    <div class:list={[list.length && "has"]}>
+      <h3>{title}</h3>
+      {list.length ? list.map((i) => <div class="stack" style="--gap:.6rem;margin-top:.7rem">{i.statement && <p>“{i.statement}”</p>}<p class="hint">{i.note[lang]}</p><Evidence list={i.evidence.filter((e) => e.path).slice(0, 2).map(({ excerpt: _, ...e }) => e)} /></div>) : <p class="dim" style="margin-top:.7rem">{empty}</p>}
+    </div>); })}
+</div>

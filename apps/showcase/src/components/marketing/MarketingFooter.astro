@@ -1,9 +1,13 @@
 ---
+import { footerNav } from "../../lib/landing-content";
 import { withBase } from "../../lib/paths";
 ---
 
 <footer class="mk-footer">
-  <span class="mk-logo-text">SKY-FORGE</span>
-  <span class="mk-footer-meta">Core MIT · sky-cloud-design proprietário · elevação sempre com permissão</span>
-  <a href={withBase("/hub/")} class="mk-footer-link">Abrir hub de projetos →</a>
+  <span class="mk-logo-text">Skyforge</span>
+  <nav class="mk-footer-nav" aria-label="Rodapé">
+    {footerNav.map((l) => <a href={withBase(l.href)} class="mk-footer-link">{l.label}</a>)}
+    <a href="https://github.com/sraphaz/sky-forge" class="mk-footer-link" rel="noopener">Código no GitHub</a>
+  </nav>
+  <span class="mk-footer-meta">Núcleo aberto sob licença MIT. O módulo sky-cloud-design é proprietário.</span>
 </footer>
