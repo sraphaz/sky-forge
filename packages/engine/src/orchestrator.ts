@@ -37,6 +37,12 @@ export async function assess(snap: Snapshot, o: RunOptions): Promise<Assessment>
     const run = EVALUATORS[c.id];
     const f: Finding = run ? await run(ctx) : { status: "insufficient_evidence", rationale: NEEDS_MODEL, evidence: [], confidence: "low" };
     if (f.status === "scored" && c.deterministic_cap != null) f.score = Math.min(f.score!, c.deterministic_cap);
+    // Procura por ocorrência em parte dos arquivos não prova ausência no resto.
+    if (p.snap.partial && p.readShare < 0.98 && f.status === "scored" && SAMPLED.has(c.id)) {
+      const n = p.source.filter((x) => x.text != null).length;
+      f.confidence = "low";
+      f.rationale = { pt: `${f.rationale.pt} Leitura por amostra: ${n} de ${p.source.length} arquivos.`, en: `${f.rationale.en} Sampled reading: ${n} of ${p.source.length} files.` };
+    }
     findings.set(c.id, { ...f, origin: c.method === "semantic" ? "semantic" : "deterministic", model: null });
     o.onStage?.("deterministic", { done: ++done, total: applicable.length });
   }
@@ -44,6 +50,7 @@ export async function assess(snap: Snapshot, o: RunOptions): Promise<Assessment>
   const limitations: Text[] = [{ pt: "A metodologia é provisória: pesos e limiares ainda passam por calibração.", en: "The methodology is provisional: weights and thresholds are still being calibrated." }];
   if (o.depth === "deep") await semanticStage(p, cls, applicable, findings, o, limitations);
   else limitations.push({ pt: "Análise inicial: sinais automáticos, sem leitura semântica do código nem histórico de issues.", en: "Initial analysis: automatic signals, with no semantic reading of the code or issue history." });
+  if (snap.partial && p.readShare < 0.98) limitations.push({ pt: `Leitura por amostra: ${Math.round(p.readShare * 100)}% dos arquivos de código tiveram o conteúdo lido.`, en: `Sampled reading: the content of ${Math.round(p.readShare * 100)}% of source files was read.` });
   if (snap.truncated) limitations.push({ pt: "Repositório grande: parte dos arquivos não foi lida.", en: "Large repository: some files were not read." });
 
   const at = now.toISOString();
@@ -119,6 +126,7 @@ async function semanticStage(p: Project, cls: ReturnType<typeof classify>, appli
   await Promise.all(Array.from({ length: Math.min(o.concurrency ?? 3, queue.length) }, async () => { for (let g; (g = queue.shift()); ) await run(g); }));
 }
 
+const SAMPLED = new Set(["A1", "A4", "A5", "B5", "C1", "C4", "C5", "F1", "F3", "G4"]);
 const NEEDS_MODEL: Text = { pt: "Este critério depende de avaliação semântica, que não foi executada.", en: "This criterion depends on semantic evaluation, which was not run." };
 const NOT_APPLICABLE: Partial<Record<Criterion["requires"], Text>> = {
   source: { pt: "O projeto não contém código-fonte próprio.", en: "The project has no own source code." },

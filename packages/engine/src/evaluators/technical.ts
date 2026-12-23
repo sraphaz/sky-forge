@@ -8,7 +8,9 @@ const TEST_CMD = /\b(npm|pnpm|yarn|bun)\s+(run\s+)?[\w:-]*test|\bpytest\b|\bgo t
 export const A1: Evaluator = ({ p }) => {
   if (!p.tests.length) return scored(0, T(`Nenhum teste entre ${p.source.length} arquivos de código.`, `No tests among ${p.source.length} source files.`), [absence("arquivos de teste nas convenções usuais", "test files under usual conventions")]);
   const withAssert = p.tests.filter((f) => ASSERT.test(f.text ?? ""));
-  const testBytes = withAssert.reduce((s, f) => s + f.size, 0);
+  // Por amostra, supõe-se nos testes não lidos a mesma proporção de asserções dos lidos.
+  const readTests = p.tests.filter((f) => f.text != null), share = readTests.length ? withAssert.length / readTests.length : 0;
+  const testBytes = p.snap.partial ? share * p.tests.reduce((s, f) => s + f.size, 0) : withAssert.reduce((s, f) => s + f.size, 0);
   const ratio = testBytes / Math.max(1, p.source.reduce((s, f) => s + f.size, 0));
   const inCi = p.grep(p.workflows, TEST_CMD, 1);
   const base = ratio >= 0.25 ? 3 : ratio >= 0.08 ? 2 : 1;
@@ -47,7 +49,7 @@ export const A3: Evaluator = ({ p }) => {
 };
 
 export const A4: Evaluator = ({ p }) => {
-  const sized = p.source.map((f) => ({ path: f.path, n: p.snap.lines(f.path).length })).sort((a, b) => b.n - a.n);
+  const sized = p.source.map((f) => ({ path: f.path, n: f.text == null ? Math.round(f.size / 34) : p.snap.lines(f.path).length })).sort((a, b) => b.n - a.n);
   const total = sized.reduce((s, f) => s + f.n, 0);
   const long = sized.filter((f) => f.n > 500);
   const share = long.reduce((s, f) => s + f.n, 0) / Math.max(1, total);
@@ -110,6 +112,7 @@ export const B1: Evaluator = ({ p }) => {
 
 /** Grafo de imports relativos (JS/TS/Python) e componentes fortemente conexos (Tarjan iterativo). */
 export const B2: Evaluator = ({ p }) => {
+  if (p.readShare < 0.98) return insufficient(T("Ciclos só podem ser avaliados com todo o código lido; esta leitura foi por amostra.", "Cycles can only be assessed with all code read; this reading was sampled."));
   const files = p.source.filter((f) => /\.(ts|tsx|js|jsx|mjs|cjs|py|vue|svelte|astro)$/.test(f.path));
   if (files.length < 5 || files.length < p.source.length * 0.5) return insufficient(T("O grafo de dependências é calculado para JavaScript, TypeScript e Python; a maior parte deste código está em outra linguagem.", "The dependency graph is computed for JavaScript, TypeScript and Python; most of this code is in another language."));
   const set = new Set(files.map((f) => f.path));
@@ -179,8 +182,9 @@ export const B3: Evaluator = ({ p }) => {
     return mention.length ? scored(1, T("Decisões mencionadas, sem registro próprio.", "Decisions mentioned, with no dedicated record."), hits(mention), "medium")
       : scored(0, T("Nenhum registro de decisão arquitetural.", "No architecture decision on record."), [absence("diretórios de ADR ou decisões", "ADR or decision directories")]);
   }
-  const rich = adrs.filter((f) => /alternativ/i.test(f.text ?? "") && /consequ[êe]nc/i.test(f.text ?? ""));
-  const score = adrs.length < 3 ? 2 : rich.length >= adrs.length / 2 ? 4 : 3;
+  const read = adrs.filter((f) => f.text != null);
+  const rich = read.filter((f) => /alternativ/i.test(f.text ?? "") && /consequ[êe]nc/i.test(f.text ?? ""));
+  const score = adrs.length < 3 ? 2 : rich.length >= read.length / 2 ? 4 : 3;
   return scored(score, T(`${adrs.length} decisões registradas; ${rich.length} com alternativas e consequências.`, `${adrs.length} decisions on record; ${rich.length} with alternatives and consequences.`), adrs.slice(0, 6).map((f) => fileEv(f.path, undefined, undefined, "adr")));
 };
 
@@ -263,7 +267,7 @@ export const C3: Evaluator = ({ p }) => {
 const RISKY = /\beval\s*\(|new Function\s*\(|shell\s*=\s*True|os\.system\s*\(|verify\s*=\s*False|rejectUnauthorized\s*:\s*false|NODE_TLS_REJECT_UNAUTHORIZED|pickle\.loads?\s*\(|yaml\.load\s*\((?!.*Safe)|dangerouslySetInnerHTML|\bInvoke-Expression\b|child_process["'].*\bexec\b|(query|execute|ExecuteSqlRaw)\s*\(\s*(f["']|`[^`]*\$\{|["'][^"']*["']\s*\+)/;
 export const C4: Evaluator = ({ p }) => {
   const found = p.grep(p.source, RISKY, 200).filter((h) => !/^\s*(\/\/|#|\*)/.test(h.text));
-  const density = found.length / Math.max(1, p.source.length);
+  const density = found.length / Math.max(1, p.source.length * p.readShare);
   const score = !found.length ? 4 : found.length === 1 ? 3 : density < 0.05 ? 2 : density < 0.2 ? 1 : 0;
   return scored(score, T(`${found.length} construção(ões) de risco em ${p.source.length} arquivos. Cada uma pede revisão humana; o uso pode ser legítimo.`, `${found.length} risky construct(s) in ${p.source.length} files. Each needs human review; the use may be legitimate.`),
     found.length ? hits(found) : [{ type: "repository", note: T(`padrões de execução dinâmica, TLS desativado e SQL concatenado procurados em ${p.source.length} arquivos`, `dynamic execution, disabled TLS and concatenated SQL searched in ${p.source.length} files`) }], "medium");

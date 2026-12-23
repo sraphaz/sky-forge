@@ -1,9 +1,9 @@
 name: Platform
 on:
   push:
-    paths: ["packages/engine/**", "apps/platform/**", "methodology/**", "commercial/**", ".agents/assessment/**", ".github/workflows/platform.yml"]
+    paths: ["packages/engine/**", "packages/ui/**", "apps/showcase/**", "apps/platform/**", "methodology/**", "commercial/**", ".agents/assessment/**", ".github/workflows/platform.yml"]
   pull_request:
-    paths: ["packages/engine/**", "apps/platform/**", "methodology/**", "commercial/**", ".agents/assessment/**", ".github/workflows/platform.yml"]
+    paths: ["packages/engine/**", "packages/ui/**", "apps/showcase/**", "apps/platform/**", "methodology/**", "commercial/**", ".agents/assessment/**", ".github/workflows/platform.yml"]
 permissions:
   contents: read
 concurrency:
@@ -28,3 +28,24 @@ jobs:
         working-directory: apps/platform
       - run: npx playwright install --with-deps chromium && npm run test:e2e
         working-directory: apps/platform
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/showcase
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/showcase/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile && pnpm exec astro build
+      # O teste usa os repositórios fictícios de calibração do motor.
+      - run: npm ci
+        working-directory: packages/engine
+      - run: pnpm exec playwright install --with-deps chromium && pnpm test:e2e

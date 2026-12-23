@@ -16,17 +16,16 @@ const phase = featuredPreview?.journey_phase ?? "showcase";
 
 <LandingLayout
   title="Showcase"
-  description="Galeria de propostas elevadas — resumos sanitizados publicados com consentimento."
+  description="Projetos — resumos sanitizados publicados com consentimento."
 >
-  <MarketingNav active="galeria" badge="SHOWCASE" />
+  <MarketingNav active="galeria" />
 
   <header class="mk-page-hero">
     <div class="mk-page-hero-inner" style="max-width: 68rem; margin: 0 auto; padding: 0 1.5rem;">
-      <p class="mk-kicker">GALERIA DE PROPOSTAS ELEVADAS</p>
-      <h1>O que o funil já elevou.</h1>
+      <p class="mk-kicker">Projetos</p>
+      <h1>Projetos planejados com o Skyforge</h1>
       <p style="max-width: 42rem;">
-        Cada projeto aqui atravessou intake, elevação e pipeline de maturidade — e foi publicado com
-        consentimento explícito. Brief completo e artefatos proprietários ficam privados até você optar.
+        Cada um foi publicado com a autorização de quem o criou. O material completo continua privado.
       </p>
     </div>
   </header>
@@ -43,11 +42,11 @@ const phase = featuredPreview?.journey_phase ?? "showcase";
           {featured && (
             <article class="mk-featured-card">
               <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
-                <span class="mk-project-chip">DESTAQUE</span>
+                <span class="mk-project-chip">Destaque</span>
                 <span class="mk-project-chip">{phase}</span>
               </div>
               <h2 class="mk-h2" style="margin-bottom: 0.5rem;">{featured.title ?? featured.slug}</h2>
-              <p class="mk-body">{featured.excerpt ?? "Proposta elevada pelo funil Sky-Forge."}</p>
+              <p class="mk-body">{featured.excerpt ?? "Proposta elevada pelo funil Skyforge."}</p>
               <div style="display: flex; gap: 1.5rem; margin: 1.25rem 0; flex-wrap: wrap;">
                 <div>
                   <p class="mk-kicker" style="margin: 0;">SKY_SCORE</p>
@@ -55,8 +54,8 @@ const phase = featuredPreview?.journey_phase ?? "showcase";
                 </div>
                 {featured.gap_count != null && (
                   <div>
-                    <p class="mk-kicker" style="margin: 0;">LACUNAS</p>
-                    <span style="font-family: Sora, sans-serif; font-size: 2rem; font-weight: 700;">{featured.gap_count}</span>
+                    <p class="mk-kicker" style="margin: 0;">Lacunas</p>
+                    <span style="font-family: var(--display); font-size: 2rem; font-weight: 700;">{featured.gap_count}</span>
                   </div>
                 )}
               </div>

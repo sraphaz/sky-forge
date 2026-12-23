@@ -2,6 +2,9 @@
 import { COMPETENCES } from "@sky-forge/engine";
 import Base from "../../../layouts/Base.astro";
 import Orbit from "../../../components/Orbit.astro";
+import "../../../../../../packages/ui/src/sky-card.css";
+import { renderCard } from "../../../../../../packages/ui/src/card.ts";
+import { cardOf } from "../../../lib/card.ts";
 import Post from "../../../components/Post.astro";
 import { profile } from "../../../server/portfolio.ts";
 import { CONF, KIND, ROLE, STAGE, STATE, date, num } from "../../../lib/labels.ts";
@@ -13,6 +16,7 @@ const comp = COMPETENCES.map((c) => { const x = d.competences.find((k) => k.id =
 const own = d.owned.filter((o) => !["fork"].includes(o.role)), forks = d.owned.filter((o) => o.role === "fork");
 const top = (a: NonNullable<(typeof own)[number]["report"]>) => a.dimensions.filter((x) => x.score != null).sort((x, y) => y.score! - x.score!).slice(0, 2).map((x) => ctx.methodology.dimensions.find((k) => k.id === x.dimension)!.name[lang]).join(t(" e ", " and "));
 const themeName = (id: string) => ctx.methodology.rankings.themes.find((x) => x.id === id)!.name[lang];
+const card = cardOf(d, ctx, lang);
 const purposes = [...Map.groupBy(own.filter((o) => o.report), (o) => o.report!.classification.kind)];
 ---
 <Base index={d.claimed} title={p.name ?? p.login} description={t(`Portfólio de ${p.name ?? p.login} com evidências verificáveis.`, `${p.name ?? p.login}'s portfolio with verifiable evidence.`)}>
@@ -42,7 +46,7 @@ const purposes = [...Map.groupBy(own.filter((o) => o.report), (o) => o.report!.c
           {d.competences.length ? <table><thead><tr><th>{t("Competência", "Skill")}</th><th class="n">{t("Nota", "Score")}</th><th class="n">{t("Projetos", "Projects")}</th><th>{t("Confiança", "Confidence")}</th></tr></thead><tbody>{d.competences.map((c) => <tr><td>{c.name[lang]}</td><td class="n">{c.score}</td><td class="n">{c.projects}</td><td>{CONF[c.confidence]![lang]}</td></tr>)}</tbody></table>
             : <p>{d.pending ? t("As competências aparecem quando as análises terminarem.", "Skills appear once the analyses finish.") : t("Ainda não há projeto próprio analisado com autoria verificada.", "No analyzed own project with verified authorship yet.")}</p>}
         </div>
-        {d.competences.length > 0 && <figure><Orbit items={comp} area title={t("Radar de competências", "Skills radar")} /><figcaption class="sr">{t("Os mesmos valores estão na tabela ao lado.", "The same values are in the adjacent table.")}</figcaption></figure>}
+        {card ? <div class="sky-card" id="sky-card" data-card={JSON.stringify(card)} data-lang={lang} style="margin-inline:auto"><div class="sky-flip"><div class="sky-face" set:html={renderCard(card, { lang, id: "p" })} /><span class="sky-shine" aria-hidden="true"></span></div></div> : d.competences.length > 0 && <figure><Orbit items={comp} area title={t("Radar de competências", "Skills radar")} /><figcaption class="sr">{t("Os mesmos valores estão na tabela ao lado.", "The same values are in the adjacent table.")}</figcaption></figure>}
       </div>
     </section>
 
@@ -80,3 +84,8 @@ const purposes = [...Map.groupBy(own.filter((o) => o.report), (o) => o.report!.c
     </section>}
   </div>
 </Base>
+<script>
+  import { SkyCard } from "../../../../../../packages/ui/src/sky-card.ts";
+  const el = document.getElementById("sky-card");
+  if (el) { const d = JSON.parse(el.dataset.card!); void new SkyCard(el, d, 0, el.dataset.lang as "pt" | "en").update(d, 1300); }
+</script>

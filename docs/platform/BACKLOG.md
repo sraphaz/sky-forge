@@ -16,6 +16,16 @@ Fases 1 a 5 da missão em ambiente de demonstração. Ver [RELATORIO](RELATORIO.
 | P-05 | Rodar o harness PowerShell na branch | `run-harness.ps1` verde e grafo de agentes regenerado |
 | P-06 | Construir a imagem e ensaiar restauração | Imagem sobe; backup restaurado com relatório legível |
 
+## Site
+
+| ID | Item | Critério de aceite |
+|---|---|---|
+| S-01 | Conferir a carta com a API real do GitHub depois de publicar | Três perfis lidos sem erro, inclusive um grande |
+| S-02 | Entrar com GitHub para ampliar o limite de consultas | Leitura de 24 projetos sem token manual |
+| S-03 | Selo vivo no README | `/api/card/{login}.svg` hospedado e com atualização diária |
+| S-04 | Site em inglês | Todas as páginas públicas com os dois idiomas |
+| S-05 | Levar a nova identidade e linguagem ao hub de projetos | Mesmos tokens, fontes e glossário |
+
 ## Antes de cobrar
 
 | ID | Item | Critério de aceite |

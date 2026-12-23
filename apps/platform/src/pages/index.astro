@@ -16,8 +16,8 @@ const questions = lang === "en"
   <section class="hero wrap">
     <div class="cols hero-grid">
       <div>
-        <h1>{t("O que seus projetos demonstram, com a prova ao lado", "What your projects demonstrate, with the proof beside it")}</h1>
-        <p class="lead" style="margin-top:1.3rem">{t("O Skyforge lê repositórios do GitHub e mostra a engenharia, o propósito e o impacto que eles sustentam com evidências. Estrelas não contam. Pessoas não recebem nota.", "Skyforge reads GitHub repositories and shows the engineering, purpose and impact they back with evidence. Stars do not count. People are not scored.")}</p>
+        <h1>{t("Seu código mostra mais do que estrelas", "Your code shows more than stars")}</h1>
+        <p class="lead" style="margin-top:1.3rem">{t("Digite um perfil ou repositório do GitHub. O Skyforge lê os projetos e mostra o que cada um faz bem, o que melhorar primeiro e os arquivos que sustentam cada nota.", "Enter a GitHub profile or repository. Skyforge reads the projects and shows what each one does well, what to improve first, and the files behind every score.")}</p>
         <form class="search" action="/buscar" method="get" role="search">
           <label for="q">{t("Perfil ou repositório do GitHub", "GitHub profile or repository")}</label>
           <div class="row"><input id="q" name="q" required maxlength="200" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder={demo ? "demo-ana" : "github.com/…"} /><button class="btn">{t("Analisar", "Analyze")}</button></div>

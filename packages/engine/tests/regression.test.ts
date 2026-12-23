@@ -40,3 +40,7 @@ test("Next.js sem rotas de API é aplicação, não serviço", async () => {
   assert.equal((await run(f)).classification.kind, "application");
   assert.equal((await run({ ...f, "app/api/x/route.ts": "export const GET = () => 1;\n" })).classification.kind, "service");
 });
+test("plugin de editor versionado não é código do projeto", async () => {
+  const a = await run({ "src/a.ts": "export const a = 1;\n", ".obsidian/plugins/x/main.js": "module.exports = {};\n".repeat(500) });
+  assert.equal(a.classification.sourceFiles, 1);
+});

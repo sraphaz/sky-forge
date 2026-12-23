@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
+import { people } from "./project.ts";
 import type { Assessment, Methodology, Text, Theme } from "./types.ts";
 
 // ── Rankings ────────────────────────────────────────────────────────
@@ -35,7 +36,7 @@ export type Role = "author" | "maintainer" | "collaborator" | "contributor" | "f
 export function attribute(login: string, repo: { owner: string; isFork: boolean; contributors?: { login: string; contributions: number; bot: boolean }[] }): { role: Role; share: number | null; note: Text } {
   const eq = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
   if (repo.isFork) return { role: "fork", share: null, note: { pt: "Fork: o conteúdo original não é atribuído a este perfil.", en: "Fork: the original content is not attributed to this profile." } };
-  const humans = repo.contributors?.filter((c) => !c.bot);
+  const humans = repo.contributors && people(repo.contributors);
   if (!humans?.length) return { role: "unverified", share: null, note: { pt: "Contribuições não verificadas.", en: "Contributions not verified." } };
   const total = humans.reduce((s, c) => s + c.contributions, 0);
   const share = (humans.find((c) => eq(c.login, login))?.contributions ?? 0) / total;
@@ -80,7 +81,8 @@ export interface Progression {
   tiers: { id: string; from: number; to: number; name: Text }[];
   achievements: { id: string; when: Record<string, number>; name: Text; rule: Text }[];
 }
-export const loadProgression = (root: string, version = "1.0.0"): Progression => parse(readFileSync(join(root, "methodology", "progression", `v${version}.yaml`), "utf8")) as Progression;
+export const parseProgression = (raw: string): Progression => parse(raw) as Progression;
+export const loadProgression = (root: string, version = "1.0.0"): Progression => parseProgression(readFileSync(join(root, "methodology", "progression", `v${version}.yaml`), "utf8"));
 export interface XpEvent { key: string; kind: "milestone" | "achievement"; ref: string; repository: string; fingerprint: string; xp: number }
 
 /** Eventos possíveis para uma avaliação. A chave é estável: gravar de novo não concede XP outra vez. */

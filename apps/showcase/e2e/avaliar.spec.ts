@@ -1,0 +1,58 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { CASES } from "../../../packages/engine/tests/helpers.ts";
+
+// Repositórios fictícios do conjunto de calibração, servidos no lugar do GitHub.
+const REPOS: Record<string, Record<string, string>> = { vazao: CASES.smallExcellent!.files, rascunho: { "README.md": "# Rascunho\n", "index.js": "console.log('oi')\n" }, quebrado: {} };
+const cors = { "access-control-allow-origin": "*", "access-control-expose-headers": "x-ratelimit-reset" };
+async function github(ctx: BrowserContext, name = "Ana <img src=x onerror=alert(1)>") {
+  await ctx.route("https://api.github.com/**", (r) => {
+    const p = new URL(r.request().url()).pathname, s = p.split("/"), json = (b: unknown) => r.fulfill({ json: b, headers: cors });
+    if (s[1] === "users" && s[2] === "ninguem") return r.fulfill({ status: 404, json: {}, headers: cors });
+    if (s[1] === "users" && s[2] === "limite") return r.fulfill({ status: 403, json: {}, headers: { ...cors, "x-ratelimit-reset": String(Math.ceil(Date.now() / 1000) + 600) } });
+    if (s[1] === "users" && s.length === 3) return json({ login: s[2], name: s[2] === "ana" ? name : "Beto", type: "User", avatar_url: "https://avatars.githubusercontent.com/u/1?v=4", public_repos: 3 });
+    if (s[1] === "users") return json((s[2] === "ana" ? ["vazao", "rascunho", "quebrado"] : ["rascunho", "vazao"]).map((n) => ({ name: n, full_name: `${s[2]}/${n}`, html_url: `https://github.com/${s[2]}/${n}`, description: null, fork: false, archived: false, default_branch: "main", size: 9, language: null, stargazers_count: 0, license: null, topics: [], created_at: "2026-01-01T00:00:00Z", pushed_at: "2026-12-01T00:00:00Z" })));
+    if (s[4] === "contributors") return json([{ login: "cursoragent", contributions: 90, type: "User" }, { login: s[2], contributions: 9, type: "User" }]);
+    if (s[3] === "quebrado") return r.fulfill({ status: 409, json: {}, headers: cors });
+    if (s[4] === "branches") return json({ commit: { sha: "a".repeat(40) } });
+    return json({ truncated: false, tree: Object.entries(REPOS[s[3]!]!).map(([path, t]) => ({ path, mode: "100644", type: "blob", size: Buffer.byteLength(t) })) });
+  });
+  await ctx.route("https://raw.githubusercontent.com/**", (r) => { const [, , n, , ...p] = new URL(r.request().url()).pathname.split("/"); return r.fulfill({ body: REPOS[n!]![decodeURIComponent(p.join("/"))]!, headers: cors }); });
+  await ctx.route("https://avatars.githubusercontent.com/**", (r) => r.fulfill({ status: 404 }));
+}
+const wide = (p: Page) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const axe = async (p: Page) => { await p.waitForTimeout(1600); const r = await new AxeBuilder({ page: p }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze(); expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]); };
+
+test("da capa à carta: busca, leitura, evidência e imagem", async ({ page, context }) => {
+  await github(context);
+  const foreign: string[] = []; page.on("request", (r) => { const h = new URL(r.url()).hostname; if (!/^(localhost|api\.github\.com|raw\.githubusercontent\.com|avatars\.githubusercontent\.com|)$/.test(h)) foreign.push(h); });
+  let alerts = 0; page.on("dialog", (d) => { alerts++; void d.dismiss(); });
+  await page.goto("/sky-forge/");
+  await page.getByLabel("Usuário do GitHub").fill("https://github.com/ana"); await page.getByRole("button", { name: "Ver carta" }).click();
+  await expect(page.locator("#r-name")).toContainText("Ana", { timeout: 20_000 });
+  await expect(page.locator("#r-projects > details")).toHaveCount(2);
+  await expect(page.locator("#r-projects")).toContainText("Autoria");   // o agente de IA não vira coautor
+  await page.locator("#r-projects .crits details").first().locator("summary").click();
+  await expect(page.locator("#r-projects .evid a").first()).toHaveAttribute("href", /^https:\/\/github\.com\/ana\//);
+  await page.getByRole("button", { name: "Ver o verso" }).click(); await expect(page.locator(".sky-back")).toContainText("Não é uma nota da pessoa");
+  await page.getByRole("button", { name: "Ver a frente" }).click();
+  const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Baixar imagem" }).click()]); expect(d.suggestedFilename()).toBe("skyforge-ana.png");
+  expect(alerts).toBe(0); expect(foreign).toEqual([]); expect(await wide(page)).toBeLessThanOrEqual(0); await axe(page);
+});
+test("dois perfis lado a lado, sem vencedor", async ({ page, context }) => {
+  await github(context, "Ana"); await page.goto("/sky-forge/avaliar/?u=ana&vs=beto");
+  await expect(page.locator("#v-title")).toHaveText("Ana e Beto", { timeout: 20_000 });
+  await expect(page.locator("#v-rows tbody tr")).toHaveCount(7); expect(await wide(page)).toBeLessThanOrEqual(0); await axe(page);
+});
+for (const [u, m] of [["ninguem", "não encontrou"], ["limite", /em (9|10|11) min/], ["nome inválido!", "não parece"]] as const) test(`erro com saída: ${u}`, async ({ page, context }) => {
+  await github(context); await page.goto(`/sky-forge/avaliar/?u=${encodeURIComponent(u)}`); await expect(page.locator("#p-text")).toContainText(m); await axe(page);
+});
+test("páginas de entrada: temas, movimento reduzido e largura", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const path of ["/", "/avaliar/", "/avaliar/metodo/", "/produto/", "/galeria/", "/design-system/", "/evolucao/"]) for (const theme of ["dark", "light"]) {
+    await page.goto(`/sky-forge${path}`); await page.evaluate((t) => localStorage.setItem("sf-mk-theme", t), theme); await page.reload();
+    expect(await wide(page), path).toBeLessThanOrEqual(0);
+    if (["/", "/avaliar/", "/avaliar/metodo/"].includes(path)) await axe(page);
+  }
+  await page.goto("/sky-forge/avaliar/"); await page.getByRole("radio", { name: "Arquiteto" }).check(); await expect(page.locator("#demo-card")).toContainText("nível 58");
+});

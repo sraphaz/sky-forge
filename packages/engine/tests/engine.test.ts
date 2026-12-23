@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
-import { Budget, ProviderError, Snapshot, aggregate, attribute, estimate, level, loadCommercial, loadProgression, localFacts, mergeHybrid, parseMethodology, rank, readTarball, redactSecrets, scoreDimensions, themeScore, usd, xpEvents, xpForLevel, type CriterionResult } from "../src/index.ts";
+import { assess, Budget, ProviderError, Snapshot, aggregate, attribute, estimate, level, loadCommercial, loadProgression, localFacts, mergeHybrid, parseMethodology, rank, readTarball, redactSecrets, scoreDimensions, themeScore, usd, xpEvents, xpForLevel, type CriterionResult } from "../src/index.ts";
 import { CASES, FakeModel, ROOT, crit, methodology, run, snap } from "./helpers.ts";
 
 const raw = readFileSync(join(ROOT, "methodology/saf/v1.0.0.yaml"), "utf8");
@@ -171,6 +171,19 @@ test("empate divide posição", () => assert.deepEqual(rank([{ score: 80 }, { sc
 test("titular sem commits não recebe competências", () => {
   assert.equal(attribute("ana", { owner: "ana", isFork: false, contributors: [{ login: "bia", contributions: 9, bot: false }] }).role, "unverified");
   assert.equal(attribute("ana", { owner: "ana", isFork: false, contributors: [{ login: "Ana", contributions: 9, bot: false }, { login: "dependabot[bot]", contributions: 90, bot: true }] }).role, "author");
+});
+test("agente de IA não vira coautor nem transforma projeto individual em equipe", async () => {
+  const contributors = [{ login: "cursoragent", contributions: 38, bot: false }, { login: "ana", contributions: 37, bot: false }, { login: "claude", contributions: 19, bot: false }];
+  assert.equal(attribute("ana", { owner: "ana", isFork: false, contributors }).role, "author");
+  assert.equal(crit(await run(CASES.smallExcellent!.files, "index", { history: { contributors } }), "D3").status, "not_applicable");
+});
+test("leitura por amostra: conta tudo, avisa e não afirma o que não leu", async () => {
+  const files = Object.entries(CASES.smallExcellent!.files).map(([path, text]) => ({ path, size: text.length, text: path === "src/vazao.ts" ? null : text }));
+  const a = await assess(new Snapshot(localFacts("ana/p"), "c".repeat(40), files, false, true), { methodology, depth: "index" });
+  assert.equal(a.classification.sourceFiles, 3);
+  assert.equal(crit(a, "B2").status, "insufficient_evidence");
+  assert.equal(crit(a, "C1").confidence, "low");
+  assert.ok(crit(a, "C1").rationale.pt.includes("2 de 3") && a.limitations.some((l) => l.pt.includes("amostra")));
 });
 test("progressão: níveis 1 a 100, faixas contíguas, XP estável e só da análise inicial", async () => {
   const g = loadProgression(ROOT);

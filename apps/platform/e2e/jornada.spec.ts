@@ -37,7 +37,8 @@ test("reivindica, participa de rankings e vê níveis e conquistas", async ({ br
     await page.goto("/conta/perfil"); await page.getByLabel(/Participar dos rankings/).check(); await page.getByRole("button", { name: "Salvar" }).click(); await expect(page.getByRole("status")).toContainText("Perfil salvo");
     if (who === "demo-ana") {
       await check(page, "05-conta-perfil");
-      await page.goto("/p/demo-ana"); await expect(page.getByRole("heading", { name: "Trajetória" })).toBeVisible(); await check(page, "06-perfil-reivindicado");
+      await page.goto("/p/demo-ana"); await expect(page.getByRole("heading", { name: "Trajetória" })).toBeVisible(); await expect(page.locator("#sky-card svg")).toHaveAttribute("aria-label", /nível \d+/); await page.waitForTimeout(1500);
+      const badge = await page.request.get("/api/card/demo-ana.svg"); expect(badge.headers()["content-type"]).toContain("image/svg+xml"); expect(await badge.text()).toContain("Exemplo fictício"); expect((await page.request.get("/api/card/ninguem-aqui.svg")).status()).toBe(404); await check(page, "06-perfil-reivindicado");
       await page.goto("/p/demo-ana/evolucao"); await check(page, "07-niveis-conquistas");
       await page.goto("/rankings"); await check(page, "08-rankings"); await page.goto("/rankings/engineering"); await expect(page.getByRole("cell", { name: /demo-ana\/medidas-de-campo/ })).toBeVisible(); await check(page, "09-ranking-tema");
       await page.goto("/explorar?proposito=1"); await check(page, "10-explorar"); await page.goto("/comparar?a=demo-ana&b=demo-bia"); await check(page, "11-comparar"); await page.goto("/metodologia"); await check(page, "12-metodologia");
@@ -96,5 +97,5 @@ test("segurança HTTP: origem, redirecionamento, webhook e cabeçalhos", async (
   expect((await request.post("/api/webhooks/billing", { headers: { origin: baseURL!, "content-type": "application/json", "x-skyforge-signature": "0".repeat(64) }, data: "{}" })).status()).toBe(401);
   expect((await request.post("/api/webhooks/billing", { headers: { "content-type": "application/json", "x-skyforge-signature": "0".repeat(64) }, data: "{}" })).status(), "provedor não envia Origin").toBe(401);
   expect((await page.goto("/"))!.headers()["content-security-policy"]).toContain("script-src 'self'");
-  await page.goto("/?lang=en"); await expect(page.getByRole("heading", { level: 1 })).toContainText("What your projects demonstrate"); await check(page, "26-landing-en", false);
+  await page.goto("/?lang=en"); await expect(page.getByRole("heading", { level: 1 })).toContainText("Your code shows more than stars"); await check(page, "26-landing-en", false);
 });

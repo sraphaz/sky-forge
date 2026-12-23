@@ -7,6 +7,11 @@ servers: [{ url: http://127.0.0.1:4330 }]
 paths:
   /api/health: { get: { summary: Saúde do serviço, responses: { "200": { description: Em operação } } } }
   /api/v1/methodology: { get: { summary: Metodologia vigente com hash, responses: { "200": { description: Metodologia SAF } } } }
+  /api/card/{login}.svg:
+    get:
+      summary: Carta em SVG para README, só de perfis reivindicados e públicos
+      parameters: [{ name: login, in: path, required: true, schema: { type: string } }, { name: lang, in: query, schema: { type: string, enum: [pt, en] } }]
+      responses: { "200": { description: Imagem SVG }, "404": { $ref: "#/components/responses/NotFound" } }
   /api/v1/profiles/{login}:
     get:
       summary: Portfólio já indexado

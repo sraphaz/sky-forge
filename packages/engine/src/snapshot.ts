@@ -19,21 +19,24 @@ export interface SnapshotLimits { maxArchiveBytes: number; maxFiles: number; max
 export const DEFAULT_LIMITS: SnapshotLimits = { maxArchiveBytes: 200 * 1024 * 1024, maxFiles: 20_000, maxTextFileBytes: 400 * 1024 };
 
 /** Conteúdo gerado ou de terceiros: entra no inventário, nunca nos critérios de código. */
-const VENDORED = /(^|\/)(node_modules|bower_components|vendor|third_party|dist|build|out|target|\.next|\.astro|\.dart_tool|coverage|Pods|__pycache__|\.venv|venv)\/|\.min\.(js|css)$|\.(g|freezed)\.dart$|\.generated\.|_pb2\.py$|\.pb\.go$|\.designer\.cs$|\/Migrations\//i;
-const TEXT_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|vue|svelte|astro|py|rb|go|rs|java|kt|kts|cs|php|dart|swift|c|h|cc|cpp|hpp|ex|exs|scala|sh|ps1|psm1|sql|html|css|scss|md|mdx|rst|txt|adoc|ya?ml|json|toml|lock|xml|csproj|gradle|cfg|ini|env|example|tf|cedar|c4|gitignore|dockerignore|mod|sum|properties|editorconfig)$/i;
-const TEXT_NAME = /(^|\/)(Dockerfile|Makefile|LICENSE|LICENCE|COPYING|NOTICE|CODEOWNERS|Gemfile|Procfile|\.env[^/]*|\.gitignore|\.eslintrc|\.prettierrc|README|CHANGELOG|SECURITY)$/i;
+export const VENDORED = /(^|\/)(node_modules|\.obsidian|\.yarn|bower_components|vendor|third_party|dist|build|out|target|\.next|\.astro|\.dart_tool|coverage|Pods|__pycache__|\.venv|venv)\/|\.min\.(js|css)$|\.(g|freezed)\.dart$|\.generated\.|_pb2\.py$|\.pb\.go$|\.designer\.cs$|\/Migrations\//i;
+export const TEXT_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|vue|svelte|astro|py|rb|go|rs|java|kt|kts|cs|php|dart|swift|c|h|cc|cpp|hpp|ex|exs|scala|sh|ps1|psm1|sql|html|css|scss|md|mdx|rst|txt|adoc|ya?ml|json|toml|lock|xml|csproj|gradle|cfg|ini|env|example|tf|cedar|c4|gitignore|dockerignore|mod|sum|properties|editorconfig)$/i;
+export const TEXT_NAME = /(^|\/)(Dockerfile|Makefile|LICENSE|LICENCE|COPYING|NOTICE|CODEOWNERS|Gemfile|Procfile|\.env[^/]*|\.gitignore|\.eslintrc|\.prettierrc|README|CHANGELOG|SECURITY)$/i;
 
 export class Snapshot {
   facts: RepoFacts;
   commit: string;
   files: Map<string, FileEntry>;
   truncated: boolean;
+  /** Só parte dos arquivos teve o texto lido; os demais entram com caminho e tamanho. */
+  partial: boolean;
   #lines = new Map<string, string[]>();
-  constructor(facts: RepoFacts, commit: string, files: Iterable<FileEntry>, truncated = false) {
+  constructor(facts: RepoFacts, commit: string, files: Iterable<FileEntry>, truncated = false, partial = false) {
     this.facts = facts;
     this.commit = commit;
     this.files = new Map([...files].sort((a, b) => (a.path < b.path ? -1 : 1)).map((f) => [f.path, f]));
     this.truncated = truncated;
+    this.partial = partial;
   }
   /** Arquivos próprios do projeto (sem código de terceiros nem gerado). */
   get own(): FileEntry[] { return [...this.files.values()].filter((f) => !VENDORED.test(f.path)); }

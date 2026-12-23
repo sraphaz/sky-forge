@@ -2,6 +2,7 @@
 FROM node:22-slim AS build
 WORKDIR /app
 COPY packages/engine packages/engine
+COPY packages/ui packages/ui
 COPY apps/platform apps/platform
 RUN cd packages/engine && npm ci && cd ../../apps/platform && npm ci && npm run build && npm prune --omit=dev
 

@@ -1,0 +1,23 @@
+/* Carta */
+.sky-card { --rx: 0deg; --ry: 0deg; --px: 50%; --py: 0%; width: min(100%, 380px); perspective: 1200px; }
+.sky-flip { position: relative; transform-style: preserve-3d; transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .5s cubic-bezier(.2, .8, .2, 1); border-radius: 20px; }
+.sky-card.held .sky-flip { transition-duration: .08s; }
+.sky-face, .sky-back { backface-visibility: hidden; }
+.sky-face svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 22px 34px rgb(0 0 0 / .34)); }
+.sky-shine { position: absolute; inset: 0; border-radius: 20px; pointer-events: none; opacity: 0; transition: opacity .3s; background: radial-gradient(circle at var(--px) var(--py), rgb(255 255 255 / .26), transparent 42%); mix-blend-mode: overlay; }
+.held .sky-shine { opacity: 1; }
+.sky-back { position: absolute; inset: 0; transform: rotateY(180deg); border-radius: 20px; overflow: auto; background: #1b2022; color: #edf0ec; border: 2px solid #5bd0a5; }
+.flipped .sky-flip { transform: rotateX(var(--rx)) rotateY(calc(180deg + var(--ry))); }
+.flipped .sky-shine { opacity: 0; }
+.back { padding: 1.4rem; font-size: .9rem; line-height: 1.4; } .back h3 { margin: 0 0 .8rem; font: 600 1.25rem/1.2 "Familjen Grotesk Variable", sans-serif; }
+.back dl { margin: 0; } .back dl div { padding: .5rem 0; border-bottom: 1px solid #434c4d; } .back dt { font-weight: 700; } .back dd { margin: 0; color: #b4bdba; }
+.sky-card .cr { transform-box: view-box; transform-origin: 210px 222px; }
+.scanning .cr { animation: sky-turn 14s linear infinite; }
+.scanning .ca { animation: sky-breathe 2.4s ease-in-out infinite alternate; }
+.flare .sky-flip::after { content: ""; position: absolute; inset: 0; border-radius: 20px; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .5) 50%, transparent 65%) no-repeat 180% 0 / 250% 100%; animation: sky-flare 1.3s .5s ease-out 1 both; mix-blend-mode: overlay; }
+.cs { transition: opacity .2s; }
+@keyframes sky-turn { to { transform: rotate(360deg); } }
+@keyframes sky-breathe { from { fill-opacity: .06; } to { fill-opacity: .24; } }
+@keyframes sky-flare { from { background-position: 180% 0; } to { background-position: -80% 0; } }
+
+@media (prefers-reduced-motion: reduce) { .sky-card *, .sky-card *::after { animation: none !important; transition: none !important; } }

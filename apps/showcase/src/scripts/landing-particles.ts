@@ -35,7 +35,7 @@ export function initLandingParticles(canvas: HTMLCanvasElement) {
     sp: rand(0.00035, 0.0011),
     rot: rand(0.0015, 0.005),
     sz: rand(0.7, 2.2),
-    teal: Math.random() < 0.35,
+    teal: Math.random() < 0.7,
   });
 
   const particles = Array.from({ length: 90 }, () => spawn(Math.random()));
@@ -45,8 +45,8 @@ export function initLandingParticles(canvas: HTMLCanvasElement) {
     const H = c.height;
     context.clearRect(0, 0, W, H);
     const dark = document.documentElement.getAttribute("data-mk-theme") !== "light";
-    const blue = dark ? "150,195,255" : "46,111,224";
-    const teal = dark ? "110,230,200" : "15,169,139";
+    const blue = dark ? "216,181,111" : "123,91,23";
+    const teal = dark ? "91,208,165" : "20,107,80";
 
     for (const p of particles) {
       p.y += p.sp;
@@ -62,13 +62,19 @@ export function initLandingParticles(canvas: HTMLCanvasElement) {
       context.fillStyle = `rgba(${p.teal ? teal : blue},${alpha.toFixed(3)})`;
       context.fill();
     }
-    raf = requestAnimationFrame(tick);
+    if (!still && visible) raf = requestAnimationFrame(tick);
   };
+  // Sem movimento para quem pediu menos; sem gasto quando a capa saiu da tela.
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let visible = true;
+  const watch = new IntersectionObserver(([e]) => { const was = visible; visible = !!e?.isIntersecting; if (visible && !was) tick(); });
+  watch.observe(c);
 
   tick();
 
   return () => {
     cancelAnimationFrame(raf);
+    watch.disconnect();
     window.removeEventListener("resize", resize);
   };
 }
