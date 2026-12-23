@@ -42,6 +42,7 @@ export class GitHubClient implements GitHubSource {
       const reset = Number(res.headers.get("x-ratelimit-reset")) * 1000, after = Number(res.headers.get("retry-after")) * 1000;
       throw new RateLimited(after || Math.max(60_000, reset - Date.now() || 0));
     }
+    if (res.status === 202) throw new GitHubPending(Math.max(60_000, Number(res.headers.get("retry-after")) * 1000 || 0));
     if (res.status === 404 || res.status === 451) throw new AppError(404, "github_not_found", "O GitHub não encontrou esse perfil ou repositório.", "GitHub could not find that profile or repository.");
     if (res.status === 403 || res.status === 401) throw new AppError(403, "github_denied", "O GitHub negou o acesso a esse recurso.", "GitHub denied access to that resource.");
     if (!res.ok && res.status !== 304 && res.status !== 409) throw new AppError(502, "github_error", `O GitHub respondeu com erro ${res.status}. Tente de novo em alguns minutos.`, `GitHub returned error ${res.status}. Try again in a few minutes.`);
@@ -149,6 +150,10 @@ export class GitHubClient implements GitHubSource {
 export class RateLimited extends AppError {
   waitMs: number;
   constructor(waitMs: number) { super(503, "rate_limited", `O limite de consultas ao GitHub foi atingido. Tente de novo em ${Math.ceil(waitMs / 60_000)} minutos.`, `The GitHub query limit was reached. Try again in ${Math.ceil(waitMs / 60_000)} minutes.`); this.waitMs = waitMs; }
+}
+export class GitHubPending extends AppError {
+  waitMs: number;
+  constructor(waitMs: number) { super(503, "github_pending", "O GitHub ainda está preparando as estatísticas desse repositório. Tente de novo em alguns minutos.", "GitHub is still preparing that repository's statistics. Try again in a few minutes."); this.waitMs = waitMs; }
 }
 function toRepo(r: Json): GhRepo {
   return { id: r.id, fullName: r.full_name, owner: r.owner.login, url: r.html_url, description: r.description, isPrivate: r.private, isFork: r.fork, archived: r.archived, stars: r.stargazers_count, licenseSpdx: r.license?.spdx_id ?? null, topics: r.topics ?? [], homepage: r.homepage || null, createdAt: r.created_at, pushedAt: r.pushed_at, language: r.language, defaultBranch: r.default_branch, sizeKb: r.size };

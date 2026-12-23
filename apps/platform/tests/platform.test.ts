@@ -6,7 +6,7 @@ import { claimProfile, createOrg, deleteAccount, exportData, grantRepos, install
 import { SandboxProvider } from "../src/server/billing.ts";
 import { open, seal } from "../src/server/crypto.ts";
 import { Db } from "../src/server/db.ts";
-import { GitHubClient, RateLimited, parseTarget } from "../src/server/github.ts";
+import { GitHubClient, GitHubPending, RateLimited, parseTarget } from "../src/server/github.ts";
 import { GoogleClient } from "../src/server/google.ts";
 import { plan } from "@sky-forge/engine";
 import { AppError } from "../src/server/errors.ts";
@@ -307,6 +307,7 @@ test("cliente GitHub: ETag, limite de consultas, token mínimo e nada privado em
   const f = (async (url: string, init: RequestInit) => {
     seen.push({ url, init });
     if (mode === "limit") return new Response("{}", { status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 120) } });
+    if (mode === "pending" && url.includes("/contributors")) return new Response(null, { status: 202 });
     if ((init.headers as Record<string, string>)["if-none-match"]) return new Response(null, { status: 304 });
     if (url.includes("access_tokens")) return Response.json({ token: "ghs_x" }, { status: 201 });
     return Response.json({ sha: "a".repeat(40), id: 1, login: "ana", type: "User" }, { headers: { etag: '"1"' } });
@@ -324,6 +325,8 @@ test("cliente GitHub: ETag, limite de consultas, token mínimo e nada privado em
   const denied = new GitHubClient(db, {}, (async (url: string) => url.includes("/issues") ? new Response("{}", { status: 403 }) : Response.json([])) as unknown as typeof fetch);
   const h = await denied.history("ana/privado", true, "ghs_x");
   assert.deepEqual([h.contributors, h.issues], [[], undefined], "sem permissão de issues a análise continua");
+  mode = "pending";
+  await assert.rejects(gh.history("ana/pendente", false), (e) => e instanceof GitHubPending && e.waitMs >= 60_000);
   mode = "limit";
   await assert.rejects(gh.user("bia"), (e) => e instanceof RateLimited && e.waitMs > 60_000);
 });

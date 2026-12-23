@@ -5,7 +5,7 @@ import { actorOf, audit, json, type Ctx, type Viewer } from "./context.ts";
 import { DAY, later, now, type Row } from "./db.ts";
 import { AppError, invalid, notFound, signIn } from "./errors.ts";
 import { requireAccount } from "./accounts.ts";
-import { GitHubClient, RateLimited } from "./github.ts";
+import { GitHubClient, GitHubPending, RateLimited } from "./github.ts";
 import { refreshRecognition, revalidate } from "./portfolio.ts";
 
 const MAX_ATTEMPTS = 3, RUN_TIMEOUT = 10 * 60_000;
@@ -248,7 +248,7 @@ export async function execute(ctx: Ctx, runId: string): Promise<void> {
   } catch (e) {
     spent();
     if (ctl.signal.aborted || (e as Error).message === "cancelled") return finish(ctx, run, "cancelled", null);
-    if (e instanceof RateLimited) { db.run("UPDATE assessment_runs SET state = 'queued', stage = 'waiting', not_before = ?, attempts = attempts - 1, lease_until = NULL WHERE id = ? AND state = 'running'", later(Math.min(e.waitMs, 3_600_000) + 5000), runId); return; }
+    if (e instanceof RateLimited || e instanceof GitHubPending) { db.run("UPDATE assessment_runs SET state = 'queued', stage = 'waiting', not_before = ?, attempts = attempts - 1, lease_until = NULL WHERE id = ? AND state = 'running'", later(Math.min(e.waitMs, 3_600_000) + 5000), runId); return; }
     const permanent = e instanceof AppError && e.status < 500;
     if (permanent || run.attempts >= MAX_ATTEMPTS) return finish(ctx, run, "failed", e instanceof AppError ? e.message : "A análise falhou por um erro interno.");
     console.error(`[run ${runId}] tentativa ${run.attempts}:`, e);
